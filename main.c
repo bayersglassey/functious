@@ -10,7 +10,9 @@ bool startswith(const char *str1, const char *str2){
 
 void print_help(){
     const char *HELP =
-        "Lol it's the halp.\n"
+        "Options:\n"
+        "\n"
+        " -? -h   Displays this help message\n"
     ;
     printf(HELP);
 }

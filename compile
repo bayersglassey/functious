@@ -1,0 +1,5 @@
+
+GCC=gcc
+CFLAGS="-Wall -g -std=c99"
+
+"$GCC" -o main main.c $CFLAGS

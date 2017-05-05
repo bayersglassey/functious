@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 #include "lexer.h"
+#include "parser.h"
 
 
 bool startswith(const char *str1, const char *str2){
@@ -23,11 +24,13 @@ void lexer_test(){
     struct functious_lexer_t lexer;
     functious_lexer_init(&lexer, stdin);
     while(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_ERROR && lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF){
-        functious_token_print(lexer.token);
+        functious_token_print(&lexer.token);
+        printf("\n");
         functious_lexer_get_token(&lexer);
     }
     printf("Last token!\n");
-    functious_token_print(lexer.token);
+    functious_token_print(&lexer.token);
+    printf("\n");
 }
 
 int main(int argc, char *argv[]){

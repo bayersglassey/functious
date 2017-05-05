@@ -22,18 +22,18 @@ void print_help(){
 void lexer_test(){
     struct functious_lexer_t lexer;
     functious_lexer_init(&lexer, stdin);
-    while(lexer->token.type != FUNCTIOUS_TOKEN_ERROR && lexer->token.type != FUNCTIOUS_TOKEN_EOF){
-        functious_token_print(lexer->token);
-        functious_lexer_get_token();
+    while(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_ERROR && lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF){
+        functious_token_print(lexer.token);
+        functious_lexer_get_token(&lexer);
     }
-    print("Last token!\n");
-    functious_token_print(lexer->token);
+    printf("Last token!\n");
+    functious_token_print(lexer.token);
 }
 
 int main(int argc, char *argv[]){
     if(argc <= 1){
-        print_help();
-        return 0;
+        // print_help();
+        // return 0;
     }else{
         int i;
         int ignore_options = false;

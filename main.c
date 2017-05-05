@@ -3,21 +3,37 @@
 #include <string.h>
 #include <stdbool.h>
 
+#include "string_utils.h"
 #include "lexer.h"
 #include "parser.h"
 
 
-bool startswith(const char *str1, const char *str2){
-    return strncmp(str1, str2, strlen(str1)) == 0;
-}
+void parser_test(){
+    printf(
+        "Parser test!\n"
+        "-----------\n"
+    );
+    struct functious_lexer_t lexer;
+    functious_lexer_init(&lexer, stdin);
+    printf("x");
+    struct functious_parser_t parser;
+    functious_parser_init(&parser, &lexer);
 
-void print_help(){
-    const char *HELP =
-        "Options:\n"
-        "\n"
-        " -? -h   Displays this help message\n"
-    ;
-    printf(HELP);
+    struct functious_term_t *term;
+    do{
+    printf("x");
+        term = functious_parser_get_term(&parser);
+        if(term == NULL){
+            printf("Got NULL term!\n");
+        }else{
+            functious_term_print(term);
+        }
+    }while(term != NULL);
+
+    printf(
+        "----------------\n"
+        "Done parser test!\n"
+    );
 }
 
 void lexer_test(){
@@ -27,6 +43,7 @@ void lexer_test(){
     );
     struct functious_lexer_t lexer;
     functious_lexer_init(&lexer, stdin);
+
     while(
         lexer.token.type != FUNCTIOUS_TOKEN_TYPE_ERROR &&
         lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF
@@ -35,28 +52,24 @@ void lexer_test(){
         printf("\n");
         functious_lexer_get_token(&lexer);
     }
+
     printf("Last token was:\n");
     functious_token_print(&lexer.token);
     printf("\n");
+
     printf(
         "----------------\n"
         "Done lexer test!\n"
     );
 }
 
-void parser_test(){
-    printf(
-        "Parser test!\n"
-        "-----------\n"
-    );
-    struct functious_lexer_t lexer;
-    functious_lexer_init(&lexer, stdin);
-    struct functious_parser_t parser;
-    functious_parser_init(&parser, &lexer);
-    printf(
-        "----------------\n"
-        "Done parser test!\n"
-    );
+void print_help(){
+    const char *HELP =
+        "Options:\n"
+        "\n"
+        " -? -h   Displays this help message\n"
+    ;
+    printf(HELP);
 }
 
 int main(int argc, char *argv[]){

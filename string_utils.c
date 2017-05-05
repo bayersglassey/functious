@@ -5,6 +5,10 @@
 #include <stdbool.h>
 
 
+bool startswith(const char *str1, const char *str2){
+    return strncmp(str1, str2, strlen(str1)) == 0;
+}
+
 int isgraph2(int c){
     /* Obviously ' ' is graphical... siigh */
     if(c == ' ')return true;

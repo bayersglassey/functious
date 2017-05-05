@@ -15,13 +15,11 @@ void parser_test(){
     );
     struct functious_lexer_t lexer;
     functious_lexer_init(&lexer, stdin);
-    printf("x");
     struct functious_parser_t parser;
     functious_parser_init(&parser, &lexer);
 
     struct functious_term_t *term;
     do{
-    printf("x");
         term = functious_parser_get_term(&parser);
         if(term == NULL){
             printf("Got NULL term!\n");

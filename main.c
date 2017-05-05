@@ -21,16 +21,42 @@ void print_help(){
 }
 
 void lexer_test(){
+    printf(
+        "Lexer test!\n"
+        "-----------\n"
+    );
     struct functious_lexer_t lexer;
     functious_lexer_init(&lexer, stdin);
-    while(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_ERROR && lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF){
+    while(
+        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_ERROR &&
+        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF
+    ){
         functious_token_print(&lexer.token);
         printf("\n");
         functious_lexer_get_token(&lexer);
     }
-    printf("Last token!\n");
+    printf("Last token was:\n");
     functious_token_print(&lexer.token);
     printf("\n");
+    printf(
+        "----------------\n"
+        "Done lexer test!\n"
+    );
+}
+
+void parser_test(){
+    printf(
+        "Parser test!\n"
+        "-----------\n"
+    );
+    struct functious_lexer_t lexer;
+    functious_lexer_init(&lexer, stdin);
+    struct functious_parser_t parser;
+    functious_parser_init(&parser, &lexer);
+    printf(
+        "----------------\n"
+        "Done parser test!\n"
+    );
 }
 
 int main(int argc, char *argv[]){
@@ -56,6 +82,14 @@ int main(int argc, char *argv[]){
                                 print_help();
                                 return 0;
                             }
+                            case 'L': {
+                                lexer_test();
+                                return 0;
+                            }
+                            case 'P': {
+                                parser_test();
+                                return 0;
+                            }
                             default: {
                                 printf("Unrecognized option '%c' in \"%s\"\n", c, arg);
                                 return 1;
@@ -67,7 +101,11 @@ int main(int argc, char *argv[]){
         }
     }
 
-    lexer_test();
+    printf(
+        "No action taken.\n"
+        "Try -L (lexer test) or -P (parser test).\n"
+        "Try -h for help."
+    );
 
     return 0;
 }

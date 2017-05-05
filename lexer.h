@@ -17,22 +17,20 @@ struct functious_token_t {
     int type; /* FUNCTIOUS_TOKEN_TYPE_... */
     int c;
     char *text;
-    const char *errmsg;
 };
 
 struct functious_lexer_t {
     FILE *file;
     int c;
     struct functious_token_t token;
-    const char *errmsg;
 };
 
 
 
-int token_text_buffer_push(char c);
 void functious_lexer_init(struct functious_lexer_t *lexer, FILE *file);
 void functious_lexer_get_c(struct functious_lexer_t *lexer);
 void functious_lexer_get_token(struct functious_lexer_t *lexer);
+void functious_token_print(struct functious_token_t *token);
 
 
 

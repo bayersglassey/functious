@@ -3,6 +3,8 @@
 #include <string.h>
 #include <stdbool.h>
 
+#include "lexer.h"
+
 
 bool startswith(const char *str1, const char *str2){
     return strncmp(str1, str2, strlen(str1)) == 0;
@@ -15,6 +17,17 @@ void print_help(){
         " -? -h   Displays this help message\n"
     ;
     printf(HELP);
+}
+
+void lexer_test(){
+    struct functious_lexer_t lexer;
+    functious_lexer_init(&lexer, stdin);
+    while(lexer->token.type != FUNCTIOUS_TOKEN_ERROR && lexer->token.type != FUNCTIOUS_TOKEN_EOF){
+        functious_token_print(lexer->token);
+        functious_lexer_get_token();
+    }
+    print("Last token!\n");
+    functious_token_print(lexer->token);
 }
 
 int main(int argc, char *argv[]){
@@ -50,6 +63,8 @@ int main(int argc, char *argv[]){
             }
         }
     }
+
+    lexer_test();
 
     return 0;
 }

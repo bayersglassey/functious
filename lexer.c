@@ -97,11 +97,12 @@ void functious_lexer_get_token(struct functious_lexer_t *lexer){
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_OP;
     }else{
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_ERROR;
+        lexer->token.c = c;
     }
 
-    if(token_text_buffer_push('\0') < 0)goto err;
-
     if(token_text_buffer_pos > 0){
+        if(token_text_buffer_push('\0') < 0)goto err;
+
         int new_token_text_size = token_text_size + token_text_buffer_pos;
         char *new_token_text = realloc(token_text, sizeof(char) * new_token_text_size);
         if(new_token_text == NULL)goto err;
@@ -116,3 +117,10 @@ err:
     free(token_text);
 }
 
+void functious_token_print(struct functious_token_t *token){
+    printf("Token");
+    printf(" type: %i", token.type);
+    if(isgraph(token.c))printf(" c: %c", token.c);
+    if(token->text != NULL)printf(" text: %s", token.text);
+    printf("\n");
+}

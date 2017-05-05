@@ -12,7 +12,6 @@
 
 
 #define TOKEN_TEXT_BUFFER_SIZE 64
-#define TOKEN_TEXT_CHUNK_SIZE 64
 char token_text_buffer[TOKEN_TEXT_BUFFER_SIZE];
 int token_text_buffer_pos;
 int token_text_size;

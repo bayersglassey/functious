@@ -9,14 +9,16 @@
 
 
 void parser_test(){
+    int e;
+
     printf(
         "Parser test!\n"
         "-----------\n"
     );
-    int e;
     struct functious_lexer_t lexer;
     functious_lexer_init(&lexer, stdin);
     struct functious_parser_t parser;
+
     e = functious_parser_init(&parser);
     if(e < 0){
         printf("Parser test: Error %i: Couldn't initialize parser!\n", e);
@@ -25,8 +27,15 @@ void parser_test(){
 
     do{
         printf("> ");
-        functious_parser_parse_line(&parser, &lexer);
+
+        e = functious_parser_parse_line(&parser, &lexer);
+        if(e < 0){
+            printf("Parser test: Error %i: Couldn't parse line!\n", e);
+            return;
+        }
+
         printf("=> ");
+        //functious_parser_print(&parser);
         functious_term_print(functious_parser_get_term(&parser));
         printf("\n");
     }while(
@@ -53,7 +62,6 @@ void lexer_test(){
     functious_lexer_init(&lexer, stdin);
 
     do{
-        printf("> ");
         functious_lexer_get_token(&lexer);
         functious_token_print(&lexer.token);
         printf("\n");

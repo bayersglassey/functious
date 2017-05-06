@@ -21,6 +21,23 @@ struct functious_parser_frame_t *functious_parser_frame(struct functious_parser_
 void functious_parser_frame_cleanup(struct functious_parser_frame_t *frame){
 }
 
+void functious_parser_frame_print(struct functious_parser_frame_t *frame){
+    printf("Frame");
+    if(frame == NULL){
+        printf(" NULL");
+        return;
+    }
+    printf(" frame_term=%p", frame->frame_term);
+    printf(" last_term=%p", frame->last_term);
+    if(frame->parent != NULL){
+        printf(" parent=(");
+        functious_parser_frame_print(frame->parent);
+        printf(")");
+    }
+}
+
+
+
 
 int functious_parser_init(struct functious_parser_t *parser){
     parser->frame = functious_parser_frame(NULL);
@@ -36,6 +53,22 @@ void functious_parser_cleanup(struct functious_parser_t *parser){
         free(frame);
         frame = next;
     }
+}
+
+void functious_parser_print(struct functious_parser_t *parser){
+    printf("Parser");
+    if(parser == NULL){
+        printf(" NULL");
+        return;
+    }
+
+    printf(" term=(");
+    functious_term_print(functious_parser_get_term(parser));
+    printf(")");
+
+    printf(" frame=(");
+    functious_parser_frame_print(parser->frame);
+    printf(")");
 }
 
 int functious_parser_step(struct functious_parser_t *parser, struct functious_token_t token){
@@ -81,8 +114,8 @@ int functious_parser_parse_line(struct functious_parser_t *parser, struct functi
         functious_lexer_get_token(lexer);
         functious_token_print(&lexer->token);
         printf("\n");
-        //int e = functious_parser_step(parser, lexer->token);
-        //if(e < 0)return e;
+        int e = functious_parser_step(parser, lexer->token);
+        if(e < 0)return e;
     }while(
         lexer->token.type != FUNCTIOUS_TOKEN_TYPE_ERROR &&
         lexer->token.type != FUNCTIOUS_TOKEN_TYPE_EOF &&

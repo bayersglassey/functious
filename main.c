@@ -1,14 +1,26 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <stdbool.h>
+#include <getopt.h>
+#include <ctype.h>
 
-#include "string_utils.h"
 #include "lexer.h"
 #include "parser.h"
 
 
-void parser_test(){
+void test_op(){
+    printf(
+        "Op test!\n"
+        "--------\n"
+    );
+
+    printf(
+        "----------------\n"
+        "Done parser test!\n"
+    );
+}
+
+void test_parser(){
     int e;
 
     printf(
@@ -53,7 +65,7 @@ void parser_test(){
     );
 }
 
-void lexer_test(){
+void test_lexer(){
     printf(
         "Lexer test!\n"
         "-----------\n"
@@ -85,55 +97,58 @@ void print_help(){
         "Functious v0.0.0\n"
         "Options:\n"
         "\n"
-        " -? -h   Displays this help message\n"
+        " -h      Displays this help message\n"
+        "\n"
+        " -L      Lexer test\n"
+        " -P      Parser test\n"
+        " -O      Op test\n"
         "\n"
     ;
     printf(HELP);
 }
 
+
+
 int main(int argc, char *argv[]){
-    if(argc <= 1){
-        print_help();
-        return 0;
-    }else{
-        int i;
-        int ignore_options = false;
-        for(i=0; i<argc; i++){
-            char *arg = argv[i];
-            int arg_len = strlen(arg);
-            if(arg_len >= 1 && !ignore_options && arg[0] == '-'){
-                if(arg_len == 1){
-                    ignore_options = true;
-                }else{
-                    int arg_i;
-                    for(arg_i=1; arg_i<arg_len; arg_i++){
-                        char c = arg[arg_i];
-                        switch(c){
-                            case '?':
-                            case 'h': {
-                                print_help();
-                                return 0;
-                            }
-                            case 'L': {
-                                lexer_test();
-                                return 0;
-                            }
-                            case 'P': {
-                                parser_test();
-                                return 0;
-                            }
-                            default: {
-                                printf("Unrecognized option '%c' in \"%s\"\n", c, arg);
-                                return 1;
-                            }
-                        }
-                    }
-                }
-            }
+    int argi;
+    int c;
+    char action = '\0';
+    while((c = getopt(argc, argv, "LPOh")) != -1){
+        switch(c){
+            case 'L':
+            case 'P':
+            case 'O':
+            case 'h':
+                action = c;
+                break;
+            case '?':
+                break;
+            default:
+                printf("Error: Unrecognized getopt return value: %i\n", c);
+                return -1;
         }
     }
 
-    print_help();
+    for(argi = optind; argi < argc; argi++){
+        printf("Non-option argument \"%s\"\n", argv[argi]);
+    }
+
+    switch(action){
+        case 'L':
+            test_lexer();
+            break;
+        case 'P':
+            test_parser();
+            break;
+        case 'O':
+            test_op();
+            break;
+        case 'h':
+        default:
+            print_help();
+            break;
+    }
+
     return 0;
 }
 

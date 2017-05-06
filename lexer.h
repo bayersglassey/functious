@@ -2,8 +2,6 @@
 #define _FUNCTIOUS_LEXER_H_
 
 
-#define FUNCTIOUS_NO_WHITESPACE_TOKENS   1
-
 
 #define FUNCTIOUS_TOKEN_TYPE_ERROR       -1
 #define FUNCTIOUS_TOKEN_TYPE_INTEGER      0
@@ -12,6 +10,7 @@
 #define FUNCTIOUS_TOKEN_TYPE_STRING       3
 #define FUNCTIOUS_TOKEN_TYPE_OP           4
 #define FUNCTIOUS_TOKEN_TYPE_EOF          5
+#define FUNCTIOUS_TOKEN_TYPE_EOL          6
 
 
 
@@ -36,6 +35,7 @@ void functious_token_print(struct functious_token_t *token);
 
 void functious_lexer_init(struct functious_lexer_t *lexer, FILE *file);
 void functious_lexer_get_c(struct functious_lexer_t *lexer);
+void functious_lexer_unget_c(struct functious_lexer_t *lexer);
 void functious_lexer_get_token(struct functious_lexer_t *lexer);
 
 

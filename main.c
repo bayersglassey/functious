@@ -13,20 +13,30 @@ void parser_test(){
         "Parser test!\n"
         "-----------\n"
     );
+    int e;
     struct functious_lexer_t lexer;
     functious_lexer_init(&lexer, stdin);
     struct functious_parser_t parser;
-    functious_parser_init(&parser, &lexer);
+    e = functious_parser_init(&parser);
+    if(e < 0){
+        printf("Parser test: Error %i: Couldn't initialize parser!\n", e);
+        return;
+    }
 
-    struct functious_term_t *term;
     do{
-        term = functious_parser_get_term(&parser);
-        if(term == NULL){
-            printf("Got NULL term!\n");
-        }else{
-            functious_term_print(term);
-        }
-    }while(term != NULL);
+        printf("> ");
+        functious_parser_parse_line(&parser, &lexer);
+        printf("=> ");
+        functious_term_print(functious_parser_get_term(&parser));
+        printf("\n");
+    }while(
+        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_ERROR &&
+        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF
+    );
+
+    printf("Last token was:\n");
+    functious_token_print(&lexer.token);
+    printf("\n");
 
     printf(
         "----------------\n"
@@ -42,14 +52,15 @@ void lexer_test(){
     struct functious_lexer_t lexer;
     functious_lexer_init(&lexer, stdin);
 
-    while(
-        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_ERROR &&
-        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF
-    ){
+    do{
+        printf("> ");
+        functious_lexer_get_token(&lexer);
         functious_token_print(&lexer.token);
         printf("\n");
-        functious_lexer_get_token(&lexer);
-    }
+    }while(
+        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_ERROR &&
+        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF
+    );
 
     printf("Last token was:\n");
     functious_token_print(&lexer.token);
@@ -63,17 +74,19 @@ void lexer_test(){
 
 void print_help(){
     const char *HELP =
+        "Functious v0.0.0\n"
         "Options:\n"
         "\n"
         " -? -h   Displays this help message\n"
+        "\n"
     ;
     printf(HELP);
 }
 
 int main(int argc, char *argv[]){
     if(argc <= 1){
-        // print_help();
-        // return 0;
+        print_help();
+        return 0;
     }else{
         int i;
         int ignore_options = false;
@@ -112,12 +125,7 @@ int main(int argc, char *argv[]){
         }
     }
 
-    printf(
-        "No action taken.\n"
-        "Try -L (lexer test) or -P (parser test).\n"
-        "Try -h for help."
-    );
-
+    print_help();
     return 0;
 }
 

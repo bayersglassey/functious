@@ -60,12 +60,17 @@ const char *functious_token_type_str(int type){
         case FUNCTIOUS_TOKEN_TYPE_STRING: return "String";
         case FUNCTIOUS_TOKEN_TYPE_OP: return "Op";
         case FUNCTIOUS_TOKEN_TYPE_EOF: return "EOF";
+        case FUNCTIOUS_TOKEN_TYPE_EOL: return "EOL";
         default: return "Unknown";
     }
 }
 
 void functious_token_print(struct functious_token_t *token){
     printf("Token");
+    if(token == NULL){
+        printf(" NULL");
+        return;
+    }
     printf(" type=%s", functious_token_type_str(token->type));
     if(isgraph2(token->c))printf(" c='%c'", graph2(token->c));
     if(token->text != NULL){
@@ -78,35 +83,41 @@ void functious_token_print(struct functious_token_t *token){
 
 void functious_lexer_init(struct functious_lexer_t *lexer, FILE *file){
     lexer->file = file;
-    functious_lexer_get_c(lexer);
-    functious_lexer_get_token(lexer);
+    lexer->c = '\0';
+    functious_token_init(&lexer->token);
 }
 
 void functious_lexer_get_c(struct functious_lexer_t *lexer){
     lexer->c = getc(lexer->file);
 }
 
+void functious_lexer_unget_c(struct functious_lexer_t *lexer){
+    lexer->c = ungetc(lexer->c, lexer->file);
+}
+
 void functious_lexer_get_token(struct functious_lexer_t *lexer){
 
+    functious_lexer_get_c(lexer);
     functious_token_init(&lexer->token);
 
     token_text = NULL;
     token_text_size = 0;
     token_text_buffer_pos = 0;
 
-    #ifndef NO_WHITESPACE_TOKENS
-        while(isspace(lexer->c))functious_lexer_get_c(lexer);
-    #endif
 
     char c = lexer->c;
 
     if(c == EOF){
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_EOF;
+    }else if(c == '\n'){
+        lexer->token.type = FUNCTIOUS_TOKEN_TYPE_EOL;
+        lexer->token.c = '\n';
     }else if(isspace(c)){
         do{
             if(token_text_buffer_push(lexer->c) < 0)goto err;
             functious_lexer_get_c(lexer);
-        }while(isspace(lexer->c));
+        }while(lexer->c != '\n' && isspace(lexer->c));
+        functious_lexer_unget_c(lexer);
         if(token_text_buffer_push('\0') < 0)goto err;
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_WHITESPACE;
     }else if(isdigit(c)){
@@ -114,6 +125,7 @@ void functious_lexer_get_token(struct functious_lexer_t *lexer){
             if(token_text_buffer_push(lexer->c) < 0)goto err;
             functious_lexer_get_c(lexer);
         }while(isdigit(lexer->c));
+        functious_lexer_unget_c(lexer);
         if(token_text_buffer_push('\0') < 0)goto err;
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_INTEGER;
     }else if(c == '_' || isalpha(c)){
@@ -121,6 +133,7 @@ void functious_lexer_get_token(struct functious_lexer_t *lexer){
             if(token_text_buffer_push(lexer->c) < 0)goto err;
             functious_lexer_get_c(lexer);
         }while(lexer->c == '_' || isalnum(lexer->c));
+        functious_lexer_unget_c(lexer);
         if(token_text_buffer_push('\0') < 0)goto err;
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_NAME;
     }else if(c == '"'){
@@ -141,11 +154,9 @@ void functious_lexer_get_token(struct functious_lexer_t *lexer){
             if(token_text_buffer_push(c2) < 0)goto err;
             functious_lexer_get_c(lexer);
         }
-        functious_lexer_get_c(lexer);
         if(token_text_buffer_push('\0') < 0)goto err;
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_STRING;
     }else if(isgraph2(c)){
-        functious_lexer_get_c(lexer);
         lexer->token.c = c;
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_OP;
     }else{

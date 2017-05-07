@@ -1,0 +1,36 @@
+
+$x->asd
+
+x.Y@f->x->...
+
+rassoc ops have highest lprec, lowest rprec.
+
+THE RULE IS JUST THIS:
+rassoc ops always take last_term as their subterm_l. And their subterm_r becomes the new group_term.
+lassoc ops always take group_term as their subterm_l.
+
+The group_term is composed of lassoc ops.
+    (For this reason, we don't need last_term -- it's always either the group_term or its subterm_r.)
+
+Things to check:
+    group_term == NULL
+    (*group_term) == NULL
+    *(*group_term) is an atom
+    *(*group_term) is a lassoc op:
+        (*group_term)->subterm_r == NULL (e.g. if we've parsed "f@" so far)
+        (*group_term)->subterm_r != NULL
+
+lassoc and rassoc ops both look at (*group_term):
+    If it's NULL, raise syntax error.
+    If it's an atom, take it as subterm_l.
+    If it's an op,
+        rassoc takes its subterm_r.
+        lassoc replaces the whole group_term. (So group_term needs to be a **.)
+
+atoms look at frame_term:
+    If it's NULL, replace it and set group_term to &frame_term.
+    Else, look at (*group_term).
+        If it's NULL, replace it. (It's the rhs of a rassoc op.)
+        Else, concatenation!
+
+If frame_term is NULL, then group_term is NULL. (Different than (*group_term) being NULL!)

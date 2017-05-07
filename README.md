@@ -60,3 +60,8 @@ Multiple arguments/return values are achieved via pattern-matching on objects an
 
 * Syntax for methods: `$(self -> (a = ...))`. For example, `$self->(x=1 y=2 sum=self.x.add@(self.y))`.
 
+### Nil
+
+`()`.  
+The equivalent of C's `NULL`, Lua's `nil`, LISP's `'()`, etc.  
+Can be pattern-matched against, which gives us a way to express functions which take no argument: `f = () -> ...`, called with `f@()`.  

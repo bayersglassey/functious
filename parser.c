@@ -78,15 +78,14 @@ int functious_parser_step(struct functious_parser_t *parser, struct functious_to
     struct functious_parser_frame_t *frame = parser->frame;
     if(frame == NULL)return FUNCTIOUS_PARSER_ERROR_MEMORY;
 
-    switch(token.type){
-        case FUNCTIOUS_TOKEN_TYPE_WHITESPACE:
-        case FUNCTIOUS_TOKEN_TYPE_EOF:
-        case FUNCTIOUS_TOKEN_TYPE_EOL:
+    int lprec = functious_token_lprec(&token);
+    int rprec = functious_token_rprec(&token);
+
+    switch(lprec){
+        case FUNCTIOUS_OP_PREC_NONE:
             break;
 
-        case FUNCTIOUS_TOKEN_TYPE_INTEGER:
-        case FUNCTIOUS_TOKEN_TYPE_NAME:
-        case FUNCTIOUS_TOKEN_TYPE_STRING: {
+        case FUNCTIOUS_OP_PREC_ATOM: {
             if(frame->frame_term != NULL){
                 // Let's check some things before creating new_term
                 if(frame->section_term == NULL)return FUNCTIOUS_PARSER_ERROR_GENERIC;
@@ -99,6 +98,12 @@ int functious_parser_step(struct functious_parser_t *parser, struct functious_to
             }else if(token.type == FUNCTIOUS_TOKEN_TYPE_NAME){
                 new_term = functious_term_name(token);
             }else if(token.type == FUNCTIOUS_TOKEN_TYPE_STRING){
+                new_term = functious_term_string(token);
+            }else if(token.type == FUNCTIOUS_TOKEN_TYPE_OP){
+                if(token.op == NULL)return FUNCTIOUS_PARSER_ERROR_GENERIC;
+                if(token.op->type == FUNCTIOUS_OP_TYPE_PAREN){
+                }else if(token.op->type == FUNCTIOUS_OP_TYPE_OBJ){
+                }else return FUNCTIOUS_PARSER_ERROR_GENERIC;
                 new_term = functious_term_string(token);
             }
 

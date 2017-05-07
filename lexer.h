@@ -32,6 +32,8 @@ struct functious_lexer_t {
 void functious_token_init(struct functious_token_t *token);
 void functious_token_cleanup(struct functious_token_t *token);
 const char *functious_token_type_str(int type);
+int functious_token_lprec(struct functious_token_t *token);
+int functious_token_rprec(struct functious_token_t *token);
 void functious_token_print(struct functious_token_t *token);
 
 void functious_lexer_init(struct functious_lexer_t *lexer, FILE *file);

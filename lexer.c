@@ -66,6 +66,76 @@ const char *functious_token_type_str(int type){
     }
 }
 
+int functious_token_lprec(struct functious_token_t *token){
+    if(token == NULL)return FUNCTIOUS_OP_PREC_ERROR;
+    switch(token->type){
+        case FUNCTIOUS_TOKEN_TYPE_WHITESPACE:
+        case FUNCTIOUS_TOKEN_TYPE_EOF:
+        case FUNCTIOUS_TOKEN_TYPE_EOL:
+            return FUNCTIOUS_OP_PREC_NONE;
+        case FUNCTIOUS_TOKEN_TYPE_INTEGER:
+        case FUNCTIOUS_TOKEN_TYPE_NAME:
+        case FUNCTIOUS_TOKEN_TYPE_STRING:
+            return FUNCTIOUS_OP_PREC_ATOM;
+        case FUNCTIOUS_TOKEN_TYPE_OP: {
+            if(token->op == NULL)return FUNCTIOUS_TOKEN_TYPE_ERROR;
+            switch(token->op->type){
+                case FUNCTIOUS_OP_TYPE_PAREN:
+                case FUNCTIOUS_OP_TYPE_OBJ:
+                    return FUNCTIOUS_OP_PREC_ATOM;
+                case FUNCTIOUS_OP_TYPE_ENDPAREN:
+                    return FUNCTIOUS_OP_PREC_ENDPAREN;
+                case FUNCTIOUS_OP_TYPE_LAMBDA:
+                case FUNCTIOUS_OP_TYPE_ASSIGN:
+                    return FUNCTIOUS_OP_PREC_HI;
+                case FUNCTIOUS_OP_TYPE_DOT:
+                case FUNCTIOUS_OP_TYPE_APPLY:
+                case FUNCTIOUS_OP_TYPE_REVAPPLY:
+                    return FUNCTIOUS_OP_PREC_LO;
+                default: break;
+            }
+            break;
+        }
+        default: break;
+    }
+    return FUNCTIOUS_OP_PREC_ERROR;
+}
+
+int functious_token_rprec(struct functious_token_t *token){
+    if(token == NULL)return FUNCTIOUS_OP_PREC_ERROR;
+    switch(token->type){
+        case FUNCTIOUS_TOKEN_TYPE_WHITESPACE:
+        case FUNCTIOUS_TOKEN_TYPE_EOF:
+        case FUNCTIOUS_TOKEN_TYPE_EOL:
+            return FUNCTIOUS_OP_PREC_NONE;
+        case FUNCTIOUS_TOKEN_TYPE_INTEGER:
+        case FUNCTIOUS_TOKEN_TYPE_NAME:
+        case FUNCTIOUS_TOKEN_TYPE_STRING:
+            return FUNCTIOUS_OP_PREC_ATOM;
+        case FUNCTIOUS_TOKEN_TYPE_OP: {
+            if(token->op == NULL)return FUNCTIOUS_TOKEN_TYPE_ERROR;
+            switch(token->op->type){
+                case FUNCTIOUS_OP_TYPE_PAREN:
+                    return FUNCTIOUS_OP_PREC_PAREN;
+                case FUNCTIOUS_OP_TYPE_OBJ:
+                case FUNCTIOUS_OP_TYPE_ENDPAREN:
+                    return FUNCTIOUS_OP_PREC_ATOM;
+                case FUNCTIOUS_OP_TYPE_LAMBDA:
+                case FUNCTIOUS_OP_TYPE_ASSIGN:
+                    return FUNCTIOUS_OP_PREC_LO;
+                case FUNCTIOUS_OP_TYPE_DOT:
+                case FUNCTIOUS_OP_TYPE_APPLY:
+                case FUNCTIOUS_OP_TYPE_REVAPPLY:
+                    return FUNCTIOUS_OP_PREC_HI;
+                default: break;
+            }
+            break;
+        }
+        default: break;
+    }
+    return FUNCTIOUS_OP_PREC_ERROR;
+}
+
 void functious_token_print(struct functious_token_t *token){
     printf("Token");
     if(token == NULL){

@@ -12,11 +12,13 @@
 #define FUNCTIOUS_OP_TYPE_OBJ         6
 #define FUNCTIOUS_OP_TYPE_ASSIGN      7
 
-#define FUNCTIOUS_OP_PREC_ATOM      0
-#define FUNCTIOUS_OP_PREC_PAREN     1
-#define FUNCTIOUS_OP_PREC_ENDPAREN  2
-#define FUNCTIOUS_OP_PREC_HI        3
-#define FUNCTIOUS_OP_PREC_LO        4
+#define FUNCTIOUS_OP_PREC_ERROR    -1
+#define FUNCTIOUS_OP_PREC_NONE      0
+#define FUNCTIOUS_OP_PREC_ATOM      1
+#define FUNCTIOUS_OP_PREC_PAREN     2
+#define FUNCTIOUS_OP_PREC_ENDPAREN  3
+#define FUNCTIOUS_OP_PREC_HI        4
+#define FUNCTIOUS_OP_PREC_LO        5
 
 
 struct functious_op_t{

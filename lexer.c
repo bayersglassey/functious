@@ -6,6 +6,7 @@
 #include <stdbool.h>
 
 #include "string_utils.h"
+#include "op.h"
 #include "lexer.h"
 
 
@@ -43,8 +44,8 @@ int token_text_buffer_push(char c){
 
 void functious_token_init(struct functious_token_t *token){
     token->type = FUNCTIOUS_TOKEN_TYPE_ERROR;
-    token->c = EOF;
     token->text = NULL;
+    token->op = NULL;
 }
 
 void functious_token_cleanup(struct functious_token_t *token){
@@ -72,10 +73,13 @@ void functious_token_print(struct functious_token_t *token){
         return;
     }
     printf(" type=%s", functious_token_type_str(token->type));
-    if(isgraph2(token->c))printf(" c='%c'", graph2(token->c));
     if(token->text != NULL){
         printf(" text=");
         print_escaped(token->text);
+    }
+    if(token->op != NULL){
+        printf(" op=");
+        functious_op_print(token->op);
     }
 }
 
@@ -85,6 +89,7 @@ void functious_lexer_init(struct functious_lexer_t *lexer, FILE *file){
     lexer->file = file;
     lexer->c = '\0';
     functious_token_init(&lexer->token);
+    lexer->op_tree = functious_op_tree_std();
 }
 
 void functious_lexer_get_c(struct functious_lexer_t *lexer){
@@ -111,7 +116,6 @@ void functious_lexer_get_token(struct functious_lexer_t *lexer){
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_EOF;
     }else if(c == '\n'){
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_EOL;
-        lexer->token.c = '\n';
     }else if(isspace(c)){
         do{
             if(token_text_buffer_push(lexer->c) < 0)goto err;
@@ -139,7 +143,7 @@ void functious_lexer_get_token(struct functious_lexer_t *lexer){
     }else if(c == '"'){
         functious_lexer_get_c(lexer);
         while(lexer->c != '"'){
-            if(!isgraph2(lexer->c))goto err;
+            if(!isprint(lexer->c))goto err;
             char c2 = lexer->c;
             if(c2 == '\\'){
                 functious_lexer_get_c(lexer);
@@ -156,12 +160,28 @@ void functious_lexer_get_token(struct functious_lexer_t *lexer){
         }
         if(token_text_buffer_push('\0') < 0)goto err;
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_STRING;
-    }else if(isgraph2(c)){
-        lexer->token.c = c;
+    }else if(isprint(c)){
+        // NOTE: The following algorithm will only work if only 1 lookahead is ever needed.
+        // Otherwise, if e.g. we have these ops in the tree: "-" and "----",
+        // and then we try to parse "---*", then when we get to '*' and realize we
+        // need to go back, we need to unget two '-'. But ungetc() isn't guaranteed
+        // to work for more than 1 character. You see?
+        struct functious_op_tree_t *op_tree = lexer->op_tree;
+        while(op_tree != NULL){
+            struct functious_op_tree_t *new_op_tree = functious_op_tree_scan(op_tree, c);
+            if(new_op_tree == NULL){
+                // No match for this character, so put it back:
+                functious_lexer_unget_c(lexer);
+                break;
+            }
+            functious_lexer_get_c(lexer);
+            op_tree = new_op_tree;
+        }
+        if(op_tree == NULL || op_tree->op == NULL)goto err;
+        lexer->token.op = op_tree->op;
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_OP;
     }else{
         lexer->token.type = FUNCTIOUS_TOKEN_TYPE_ERROR;
-        lexer->token.c = c;
     }
 
     if(token_text_buffer_pos > 0){

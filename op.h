@@ -14,8 +14,9 @@
 
 #define FUNCTIOUS_OP_PREC_ATOM      0
 #define FUNCTIOUS_OP_PREC_PAREN     1
-#define FUNCTIOUS_OP_PREC_LO        2
+#define FUNCTIOUS_OP_PREC_ENDPAREN  2
 #define FUNCTIOUS_OP_PREC_HI        3
+#define FUNCTIOUS_OP_PREC_LO        4
 
 
 struct functious_op_t{

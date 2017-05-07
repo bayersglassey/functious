@@ -25,8 +25,9 @@ const char *functious_op_prec_str(int prec){
     switch(prec){
         case FUNCTIOUS_OP_PREC_ATOM: return "Atom";
         case FUNCTIOUS_OP_PREC_PAREN: return "Paren";
-        case FUNCTIOUS_OP_PREC_LO: return "Lo";
+        case FUNCTIOUS_OP_PREC_ENDPAREN: return "EndParen";
         case FUNCTIOUS_OP_PREC_HI: return "Hi";
+        case FUNCTIOUS_OP_PREC_LO: return "Lo";
         default: return "Unknown";
     }
 }

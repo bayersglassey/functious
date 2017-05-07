@@ -16,14 +16,15 @@
 
 struct functious_token_t {
     int type; /* FUNCTIOUS_TOKEN_TYPE_... */
-    int c;
     char *text;
+    struct functious_op_t *op;
 };
 
 struct functious_lexer_t {
     FILE *file;
     int c;
     struct functious_token_t token;
+    struct functious_op_tree_t *op_tree;
 };
 
 

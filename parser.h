@@ -17,7 +17,8 @@ struct functious_parser_t {
 struct functious_parser_frame_t {
     struct functious_parser_frame_t *parent;
     struct functious_term_t *frame_term;
-    struct functious_term_t *last_term;
+    struct functious_term_t *section_term;
+    struct functious_term_t **group_term;
 };
 
 

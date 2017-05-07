@@ -14,7 +14,8 @@ struct functious_parser_frame_t *functious_parser_frame(struct functious_parser_
     if(frame == NULL)return NULL;
     frame->parent = parent;
     frame->frame_term = NULL;
-    frame->last_term = NULL;
+    frame->section_term = NULL;
+    frame->group_term = NULL;
     return frame;
 }
 
@@ -28,7 +29,8 @@ void functious_parser_frame_print(struct functious_parser_frame_t *frame){
         return;
     }
     printf(" frame_term=%p", frame->frame_term);
-    printf(" last_term=%p", frame->last_term);
+    printf(" section_term=%p", frame->section_term);
+    printf(" group_term=%p", frame->group_term);
     if(frame->parent != NULL){
         printf(" parent=(");
         functious_parser_frame_print(frame->parent);
@@ -77,10 +79,19 @@ int functious_parser_step(struct functious_parser_t *parser, struct functious_to
     if(frame == NULL)return FUNCTIOUS_PARSER_ERROR_MEMORY;
 
     switch(token.type){
+        case FUNCTIOUS_TOKEN_TYPE_WHITESPACE:
+        case FUNCTIOUS_TOKEN_TYPE_EOF:
+        case FUNCTIOUS_TOKEN_TYPE_EOL:
+            break;
+
         case FUNCTIOUS_TOKEN_TYPE_INTEGER:
         case FUNCTIOUS_TOKEN_TYPE_NAME:
         case FUNCTIOUS_TOKEN_TYPE_STRING: {
-            if(frame->last_term != NULL && frame->last_term->subterm_r != NULL)return FUNCTIOUS_PARSER_ERROR_GENERIC;
+            if(frame->frame_term != NULL){
+                // Let's check some things before creating new_term
+                if(frame->section_term == NULL)return FUNCTIOUS_PARSER_ERROR_GENERIC;
+                if(frame->group_term == NULL)return FUNCTIOUS_PARSER_ERROR_GENERIC;
+            }
 
             struct functious_term_t *new_term = NULL;
             if(token.type == FUNCTIOUS_TOKEN_TYPE_INTEGER){
@@ -91,19 +102,51 @@ int functious_parser_step(struct functious_parser_t *parser, struct functious_to
                 new_term = functious_term_string(token);
             }
 
-            if(frame->frame_term == NULL)frame->frame_term = new_term;
-            if(frame->last_term != NULL)frame->last_term->subterm_r = new_term;
-            frame->last_term = new_term;
-            break;
-        }
-        case FUNCTIOUS_TOKEN_TYPE_OP: {
-            if(token.c == '('){
-                // push frame
+            if(frame->frame_term == NULL){
+                frame->frame_term = new_term;
+                frame->section_term = new_term;
+                frame->group_term = &frame->frame_term;
+            }else if(*(frame->group_term) == NULL){
+                // Filling in rhs of a lassoc op term
+                *(frame->group_term) = new_term;
             }else{
+                // Concatenation
+                frame->section_term->next = new_term;
+                frame->section_term = new_term;
             }
+
             break;
         }
-        default: break;
+
+        case FUNCTIOUS_TOKEN_TYPE_OP: {
+            struct functious_op_t *op = token.op;
+            if(op == NULL)return FUNCTIOUS_PARSER_ERROR_GENERIC;
+
+            // THIS IS NO GOOD. We need to check for lprec and rprec separately.
+            // They should be functions of the token, so we can treat strings the same as object literals on the lhs, etc.
+            switch(op->lprec){
+
+                // The following is an rprec check...
+                case FUNCTIOUS_OP_PREC_PAREN: {
+                    struct functious_parser_frame_t *new_frame = functious_parser_frame(parser->frame);
+                    if(new_frame == NULL)return FUNCTIOUS_PARSER_ERROR_MEMORY;
+                    parser->frame = new_frame;
+                    break;
+                }
+
+                // The following is an lprec check...
+                case FUNCTIOUS_OP_PREC_ENDPAREN: {
+                    // replace NULLs in the frame with nil terms...
+                    break;
+                }
+
+                default:
+                    return FUNCTIOUS_PARSER_ERROR_GENERIC;
+            }
+        }
+
+        default:
+            return FUNCTIOUS_PARSER_ERROR_GENERIC;
     }
 
     return FUNCTIOUS_PARSER_ERROR_OK;

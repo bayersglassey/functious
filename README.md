@@ -8,7 +8,7 @@ Its only goal is to provide pure functions and immutable data.
 To that end, it has no concept of IO: the Functious C library will provide only the means to compile, evaluate, and examine Functious values.  
 
 Given such a language, it's still possible to model a purely-functional IO system.  
-Here's such a system, written in Functious, which looks kind of like Haskell's IO system:
+Here's such a system, written in Functious, which looks kind of like Haskell's IO system (but without monads, thank God):  
 
 ```
     # using only function, object, and string literals, let's model an IO system:

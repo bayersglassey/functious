@@ -4,6 +4,7 @@
 #include <getopt.h>
 #include <ctype.h>
 
+#include "logger.h"
 #include "lexer.h"
 #include "parser.h"
 
@@ -132,6 +133,8 @@ int main(int argc, char *argv[]){
     for(argi = optind; argi < argc; argi++){
         printf("Non-option argument \"%s\"\n", argv[argi]);
     }
+
+    functious_logger = stdout;
 
     switch(action){
         case 'L':

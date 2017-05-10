@@ -6,11 +6,12 @@
 #include <stdbool.h>
 
 #include "string_utils.h"
+#include "logger.h"
 #include "op.h"
 #include "lexer.h"
 
 
-
+#define FUNCTIOUS_LOG_LEVEL 4
 
 #define TOKEN_TEXT_BUFFER_SIZE 64
 char token_text_buffer[TOKEN_TEXT_BUFFER_SIZE];
@@ -156,6 +157,7 @@ void functious_token_print(struct functious_token_t *token){
 
 
 void functious_lexer_init(struct functious_lexer_t *lexer, FILE *file){
+    FUNCTIOUS_LOG(2, "Initializing");
     lexer->file = file;
     lexer->c = '\0';
     functious_token_init(&lexer->token);
@@ -163,14 +165,17 @@ void functious_lexer_init(struct functious_lexer_t *lexer, FILE *file){
 }
 
 void functious_lexer_get_c(struct functious_lexer_t *lexer){
+    FUNCTIOUS_LOG(4, "Getting");
     lexer->c = getc(lexer->file);
 }
 
 void functious_lexer_unget_c(struct functious_lexer_t *lexer){
+    FUNCTIOUS_LOG(4, "Ungetting");
     lexer->c = ungetc(lexer->c, lexer->file);
 }
 
 void functious_lexer_get_token(struct functious_lexer_t *lexer){
+    FUNCTIOUS_LOG(3, "GETTING");
 
     functious_lexer_get_c(lexer);
     functious_token_init(&lexer->token);
@@ -221,7 +226,6 @@ void functious_lexer_get_token(struct functious_lexer_t *lexer){
                 switch(c2){
                     case '\\': break;
                     case 'n': c2 = '\n'; break;
-                    case 't': c2 = '\t'; break;
                     default: goto err;
                 }
             }

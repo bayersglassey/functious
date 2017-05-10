@@ -3,7 +3,11 @@
 #include <stdio.h>
 #include <assert.h>
 
+#include "logger.h"
 #include "op.h"
+
+
+#define FUNCTIOUS_LOG_LEVEL 4
 
 
 const char *functious_op_type_str(int type){
@@ -33,6 +37,7 @@ const char *functious_op_prec_str(int prec){
 }
 
 struct functious_op_t *functious_op(const char *sym, int type, int lprec, int rprec){
+    FUNCTIOUS_LOG(1, "Making an op");
     struct functious_op_t *op = malloc(sizeof(*op));
     if(op == NULL)return NULL;
     op->sym = sym;
@@ -58,6 +63,7 @@ void functious_op_print(struct functious_op_t *op){
 
 
 struct functious_op_tree_t *functious_op_tree(char c){
+    FUNCTIOUS_LOG(1, "Making an op tree");
     struct functious_op_tree_t *tree = malloc(sizeof(*tree));
     if(tree == NULL)return NULL;
     tree->c = c;
@@ -119,6 +125,7 @@ struct functious_op_tree_t *functious_op_tree_scan(struct functious_op_tree_t *t
 }
 
 struct functious_op_tree_t *functious_op_tree_std(){
+    FUNCTIOUS_LOG(1, "Generating the standard op tree");
     struct functious_op_tree_t *tree = NULL;
     int e;
 

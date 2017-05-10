@@ -4,7 +4,8 @@ It's early yet, but we might as well have a README!
 # Functious
 
 Functious is a tiny, purely-functional scripting language, embeddable in C.  
-It will have no support for IO: its only goal is to provide pure functions and immutable data.  
+Its only goal is to provide pure functions and immutable data.  
+To that end, it has no concept of IO, and has native types only for abstract things.  
 
 ## Syntax
 
@@ -37,7 +38,7 @@ No negative integer literals at the moment; -3 would be `3.neg`.
 ### Strings
 
 `"Abc 123"`, `"Line 1\nLine 2"`, `"Backslash: \\"`, `"s = \"string\".reverse"` etc.  
-The only only valid escape sequences at the moment are `\n`, `\t`, `\"`, and `\\`.  
+The only only valid escape sequences at the moment are `\n`, `\"`, and `\\`.  
 
 ### Lists
 

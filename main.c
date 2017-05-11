@@ -4,7 +4,7 @@
 #include <getopt.h>
 #include <ctype.h>
 
-#include "logger.h"
+#include "utils/logger.h"
 #include "lexer.h"
 #include "parser.h"
 

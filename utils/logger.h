@@ -1,6 +1,13 @@
 #ifndef _FUNCTIOUS_LOGGER_H
 #define _FUNCTIOUS_LOGGER_H
 
+/*
+
+To use the logger, you need to point functious_logger at a FILE*.
+Obvious choices are stdout and stderr; if things get serious, create a log file.
+
+*/
+
 
 #ifdef DEBUG
 

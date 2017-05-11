@@ -6,7 +6,7 @@
 #include <stdbool.h>
 
 #include "utils/string_utils.h"
-#include "logger.h"
+#include "utils/logger.h"
 #include "op.h"
 #include "lexer.h"
 

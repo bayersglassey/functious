@@ -24,6 +24,7 @@ struct functious_lexer_t {
     FILE *file;
     const char *strbuf;
     const char *strbuf_start;
+    size_t strbuf_len;
     int c;
     struct functious_token_t token;
     struct functious_op_tree_t *op_tree;

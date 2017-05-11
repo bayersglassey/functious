@@ -163,6 +163,8 @@ void functious_lexer_init(struct functious_lexer_t *lexer, FILE *file, const cha
     lexer->file = file;
     lexer->strbuf = strbuf;
     lexer->strbuf_start = strbuf;
+    lexer->strbuf_len = 0;
+    if(strbuf != NULL)lexer->strbuf_len = strlen(strbuf);
     lexer->c = '\0';
     functious_token_init(&lexer->token);
     lexer->op_tree = functious_op_tree_std();
@@ -173,8 +175,12 @@ void functious_lexer_get_c(struct functious_lexer_t *lexer){
     FUNCTIOUS_LOG(log_level, "Getting");
     if(lexer->strbuf != NULL){
         FUNCTIOUS_LOG(log_level, "From strbuf");
-        lexer->c = lexer->strbuf[0];
-        if(lexer->strbuf[0] != '\0')lexer->strbuf++;
+        if(lexer->strbuf >= lexer->strbuf_start + lexer->strbuf_len){
+            lexer->c = EOF;
+        }else{
+            lexer->c = lexer->strbuf[0];
+        }
+        lexer->strbuf++;
     }else if(lexer->file != NULL){
         FUNCTIOUS_LOG(log_level, "From file");
         lexer->c = getc(lexer->file);
@@ -182,6 +188,7 @@ void functious_lexer_get_c(struct functious_lexer_t *lexer){
         FUNCTIOUS_LOG(log_level, "From nothing");
         lexer->c = '\0';
     }
+    FUNCTIOUS_LOG(log_level, "Got %c", makeprint(lexer->c));
 }
 
 void functious_lexer_unget_c(struct functious_lexer_t *lexer){
@@ -190,14 +197,19 @@ void functious_lexer_unget_c(struct functious_lexer_t *lexer){
     // NOTE: If you do this more than once, it may go badly for you
     if(lexer->strbuf != NULL){
         FUNCTIOUS_LOG(log_level, "From strbuf");
-        if(lexer->strbuf != lexer->strbuf_start)lexer->strbuf--;
-        lexer->c = lexer->strbuf[0];
+        lexer->strbuf--;
+        if(lexer->strbuf < lexer->strbuf_start){
+            lexer->c = EOF;
+        }else{
+            lexer->c = lexer->strbuf[0];
+        }
     }else if(lexer->file != NULL){
         FUNCTIOUS_LOG(log_level, "From file");
         lexer->c = ungetc(lexer->c, lexer->file);
     }else{
         FUNCTIOUS_LOG(log_level, "From nothing");
     }
+    FUNCTIOUS_LOG(log_level, "Ungot %c", makeprint(lexer->c));
 }
 
 void functious_lexer_get_token(struct functious_lexer_t *lexer){

@@ -138,7 +138,8 @@ int main(int argc, char *argv[]){
 
     switch(action){
         case 'L':
-            test_lexer(NULL);
+            test_lexer("");
+            //test_lexer("$(1 2 3).x");
             break;
         case 'P':
             test_parser(NULL);

@@ -17,11 +17,11 @@ void test_op(){
 
     printf(
         "----------------\n"
-        "Done parser test!\n"
+        "Done op test!\n"
     );
 }
 
-void test_parser(){
+void test_parser(const char *strbuf){
     int e;
 
     printf(
@@ -29,7 +29,7 @@ void test_parser(){
         "-----------\n"
     );
     struct functious_lexer_t lexer;
-    functious_lexer_init(&lexer, stdin);
+    functious_lexer_init(&lexer, stdin, strbuf);
     struct functious_parser_t parser;
 
     e = functious_parser_init(&parser);
@@ -66,13 +66,13 @@ void test_parser(){
     );
 }
 
-void test_lexer(){
+void test_lexer(const char *strbuf){
     printf(
         "Lexer test!\n"
         "-----------\n"
     );
     struct functious_lexer_t lexer;
-    functious_lexer_init(&lexer, stdin);
+    functious_lexer_init(&lexer, stdin, strbuf);
 
     do{
         functious_lexer_get_token(&lexer);
@@ -138,10 +138,10 @@ int main(int argc, char *argv[]){
 
     switch(action){
         case 'L':
-            test_lexer();
+            test_lexer(NULL);
             break;
         case 'P':
-            test_parser();
+            test_parser(NULL);
             break;
         case 'O':
             test_op();

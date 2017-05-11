@@ -22,6 +22,8 @@ struct functious_token_t {
 
 struct functious_lexer_t {
     FILE *file;
+    const char *strbuf;
+    const char *strbuf_start;
     int c;
     struct functious_token_t token;
     struct functious_op_tree_t *op_tree;
@@ -36,7 +38,7 @@ int functious_token_lprec(struct functious_token_t *token);
 int functious_token_rprec(struct functious_token_t *token);
 void functious_token_print(struct functious_token_t *token);
 
-void functious_lexer_init(struct functious_lexer_t *lexer, FILE *file);
+void functious_lexer_init(struct functious_lexer_t *lexer, FILE *file, const char *strbuf);
 void functious_lexer_get_c(struct functious_lexer_t *lexer);
 void functious_lexer_unget_c(struct functious_lexer_t *lexer);
 void functious_lexer_get_token(struct functious_lexer_t *lexer);

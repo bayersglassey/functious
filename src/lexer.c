@@ -188,7 +188,7 @@ void functious_lexer_get_c(struct functious_lexer_t *lexer){
         FUNCTIOUS_LOG(log_level, "From nothing");
         lexer->c = '\0';
     }
-    FUNCTIOUS_LOG(log_level, "Got %c", makeprint(lexer->c));
+    FUNCTIOUS_LOG(log_level, "Got '%c'", makeprint(lexer->c));
 }
 
 void functious_lexer_unget_c(struct functious_lexer_t *lexer){
@@ -209,7 +209,7 @@ void functious_lexer_unget_c(struct functious_lexer_t *lexer){
     }else{
         FUNCTIOUS_LOG(log_level, "From nothing");
     }
-    FUNCTIOUS_LOG(log_level, "Ungot %c", makeprint(lexer->c));
+    FUNCTIOUS_LOG(log_level, "Ungot '%c'", makeprint(lexer->c));
 }
 
 void functious_lexer_get_token(struct functious_lexer_t *lexer){

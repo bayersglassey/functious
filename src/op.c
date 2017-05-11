@@ -125,7 +125,7 @@ struct functious_op_tree_t *functious_op_tree_scan(struct functious_op_tree_t *t
     static const int log_level = 2;
     FUNCTIOUS_LOG(log_level, "Scanning...");
     while(tree != NULL){
-        FUNCTIOUS_LOG(log_level, "tree=%p, tree->c=%c", tree, makeprint(tree->c));
+        FUNCTIOUS_LOG(log_level, "tree=%p, tree->c='%c'", tree, makeprint(tree->c));
         if(tree->c == c){
             FUNCTIOUS_LOG(log_level, "...hit!");
             return tree->hit;

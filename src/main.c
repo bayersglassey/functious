@@ -114,8 +114,13 @@ int main(int argc, char *argv[]){
     int argi;
     int c;
     char action = '\0';
-    while((c = getopt(argc, argv, "LPOh")) != -1){
+    char *code_from_cli = NULL;
+    while((c = getopt(argc, argv, "c:LPOh")) != -1){
         switch(c){
+            case 'c':
+                code_from_cli = optarg;
+                printf("GOT CODE FROM CLI: %s\n", code_from_cli);
+                break;
             case 'L':
             case 'P':
             case 'O':
@@ -138,11 +143,10 @@ int main(int argc, char *argv[]){
 
     switch(action){
         case 'L':
-            test_lexer("");
-            //test_lexer("$(1 2 3).x");
+            test_lexer(code_from_cli);
             break;
         case 'P':
-            test_parser(NULL);
+            test_parser(code_from_cli);
             break;
         case 'O':
             test_op();

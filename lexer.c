@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "logger.h"
 #include "op.h"
 #include "lexer.h"
@@ -244,7 +244,7 @@ void functious_lexer_get_token(struct functious_lexer_t *lexer){
         // to work for more than 1 character. You see?
         struct functious_op_tree_t *op_tree = lexer->op_tree;
         while(op_tree != NULL){
-            struct functious_op_tree_t *new_op_tree = functious_op_tree_scan(op_tree, c);
+            struct functious_op_tree_t *new_op_tree = functious_op_tree_scan(op_tree, lexer->c);
             if(new_op_tree == NULL){
                 // No match for this character, so put it back:
                 functious_lexer_unget_c(lexer);

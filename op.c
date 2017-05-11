@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <assert.h>
 
-#include "string_utils.h"
+#include "utils/string_utils.h"
 #include "logger.h"
 #include "op.h"
 
@@ -122,10 +122,17 @@ err:
 }
 
 struct functious_op_tree_t *functious_op_tree_scan(struct functious_op_tree_t *tree, char c){
+    static const int log_level = 2;
+    FUNCTIOUS_LOG(log_level, "Scanning...");
     while(tree != NULL){
-        if(tree->c == c)return tree->hit;
+        FUNCTIOUS_LOG(log_level, "tree=%p, tree->c=%c", tree, makeprint(tree->c));
+        if(tree->c == c){
+            FUNCTIOUS_LOG(log_level, "...hit!");
+            return tree->hit;
+        }
         tree = tree->miss;
     }
+    FUNCTIOUS_LOG(log_level, "...fail!");
     return NULL;
 }
 

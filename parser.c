@@ -103,6 +103,7 @@ int functious_parser_step(struct functious_parser_t *parser, struct functious_to
                 if(token.op == NULL)return FUNCTIOUS_PARSER_ERROR_GENERIC;
                 if(token.op->type == FUNCTIOUS_OP_TYPE_PAREN){
                 }else if(token.op->type == FUNCTIOUS_OP_TYPE_OBJ){
+                }else if(token.op->type == FUNCTIOUS_OP_TYPE_LIST){
                 }else return FUNCTIOUS_PARSER_ERROR_GENERIC;
                 new_term = functious_term_string(token);
             }

@@ -11,7 +11,7 @@
 #include "lexer.h"
 
 
-#define FUNCTIOUS_LOG_LEVEL 4
+#define FUNCTIOUS_LOG_LEVEL 1
 
 #define TOKEN_TEXT_BUFFER_SIZE 64
 char token_text_buffer[TOKEN_TEXT_BUFFER_SIZE];
@@ -83,6 +83,7 @@ int functious_token_lprec(struct functious_token_t *token){
             switch(token->op->type){
                 case FUNCTIOUS_OP_TYPE_PAREN:
                 case FUNCTIOUS_OP_TYPE_OBJ:
+                case FUNCTIOUS_OP_TYPE_LIST:
                     return FUNCTIOUS_OP_PREC_ATOM;
                 case FUNCTIOUS_OP_TYPE_ENDPAREN:
                     return FUNCTIOUS_OP_PREC_ENDPAREN;
@@ -119,6 +120,7 @@ int functious_token_rprec(struct functious_token_t *token){
                 case FUNCTIOUS_OP_TYPE_PAREN:
                     return FUNCTIOUS_OP_PREC_PAREN;
                 case FUNCTIOUS_OP_TYPE_OBJ:
+                case FUNCTIOUS_OP_TYPE_LIST:
                 case FUNCTIOUS_OP_TYPE_ENDPAREN:
                     return FUNCTIOUS_OP_PREC_ATOM;
                 case FUNCTIOUS_OP_TYPE_LAMBDA:

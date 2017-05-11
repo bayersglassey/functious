@@ -3,11 +3,12 @@
 #include <stdio.h>
 #include <assert.h>
 
+#include "string_utils.h"
 #include "logger.h"
 #include "op.h"
 
 
-#define FUNCTIOUS_LOG_LEVEL 4
+#define FUNCTIOUS_LOG_LEVEL 1
 
 
 const char *functious_op_type_str(int type){
@@ -20,6 +21,7 @@ const char *functious_op_type_str(int type){
         case FUNCTIOUS_OP_TYPE_REVAPPLY: return "RevApply";
         case FUNCTIOUS_OP_TYPE_LAMBDA: return "Lambda";
         case FUNCTIOUS_OP_TYPE_OBJ: return "Obj";
+        case FUNCTIOUS_OP_TYPE_LIST: return "List";
         case FUNCTIOUS_OP_TYPE_ASSIGN: return "Assign";
         default: return "Unknown";
     }
@@ -37,7 +39,7 @@ const char *functious_op_prec_str(int prec){
 }
 
 struct functious_op_t *functious_op(const char *sym, int type, int lprec, int rprec){
-    FUNCTIOUS_LOG(1, "Making an op");
+    FUNCTIOUS_LOG(2, "Making an op");
     struct functious_op_t *op = malloc(sizeof(*op));
     if(op == NULL)return NULL;
     op->sym = sym;
@@ -63,7 +65,7 @@ void functious_op_print(struct functious_op_t *op){
 
 
 struct functious_op_tree_t *functious_op_tree(char c){
-    FUNCTIOUS_LOG(1, "Making an op tree");
+    FUNCTIOUS_LOG(2, "Making an op tree");
     struct functious_op_tree_t *tree = malloc(sizeof(*tree));
     if(tree == NULL)return NULL;
     tree->c = c;
@@ -79,7 +81,7 @@ void functious_op_tree_print(struct functious_op_tree_t *tree){
         if(tree->op != NULL){
             printf("*");
         }
-        printf("'%c'", tree->c);
+        printf("'%c'", makeprint(tree->c));
         if(tree->hit != NULL){
             printf("->");
             functious_op_tree_print(tree->hit);
@@ -93,20 +95,23 @@ void functious_op_tree_print(struct functious_op_tree_t *tree){
 }
 
 int functious_op_tree_add(struct functious_op_tree_t **tree, struct functious_op_t *op){
+    FUNCTIOUS_LOG(2, "Adding to an op tree");
     const char *s = op->sym;
+    if(s == NULL)goto err;
 
-    while(*s != '\0'){
+    for(;;){
+        while((*tree) != NULL && (*tree)->c != *s){
+            tree = &(*tree)->miss;
+        }
+
         if((*tree) == NULL){
             (*tree) = functious_op_tree(*s);
             if((*tree) == NULL)goto err;
         }
 
-        if((*tree)->c == *s){
-            tree = &(*tree)->hit;
-            s++;
-        }else{
-            tree = &(*tree)->miss;
-        }
+        if(*s == '\0')break;
+        tree = &(*tree)->hit;
+        s++;
     }
 
     (*tree)->op = op;
@@ -170,7 +175,7 @@ struct functious_op_tree_t *functious_op_tree_std(){
     ); if(e < 0)goto err;
 
     e = functious_op_tree_add(&tree,
-        functious_op("->",
+        functious_op(":",
             FUNCTIOUS_OP_TYPE_LAMBDA,
             FUNCTIOUS_OP_PREC_HI,
             FUNCTIOUS_OP_PREC_HI
@@ -186,12 +191,22 @@ struct functious_op_tree_t *functious_op_tree_std(){
     ); if(e < 0)goto err;
 
     e = functious_op_tree_add(&tree,
+        functious_op("'",
+            FUNCTIOUS_OP_TYPE_LIST,
+            FUNCTIOUS_OP_PREC_ATOM,
+            FUNCTIOUS_OP_PREC_HI
+        )
+    ); if(e < 0)goto err;
+
+    e = functious_op_tree_add(&tree,
         functious_op("=",
             FUNCTIOUS_OP_TYPE_ASSIGN,
             FUNCTIOUS_OP_PREC_HI,
             FUNCTIOUS_OP_PREC_HI
         )
     ); if(e < 0)goto err;
+
+    functious_op_tree_print(tree); printf("\n");
 
     return tree;
 

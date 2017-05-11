@@ -9,23 +9,23 @@
 #include "parser.h"
 
 
-void test_op(){
+void cli_op(){
     printf(
-        "Op test!\n"
+        "Op interactive test!\n"
         "--------\n"
     );
 
     printf(
         "----------------\n"
-        "Done op test!\n"
+        "Done op interactive test!\n"
     );
 }
 
-void test_parser(const char *strbuf){
+void cli_parser(const char *strbuf){
     int e;
 
     printf(
-        "Parser test!\n"
+        "Parser interactive test!\n"
         "-----------\n"
     );
     struct functious_lexer_t lexer;
@@ -34,7 +34,7 @@ void test_parser(const char *strbuf){
 
     e = functious_parser_init(&parser);
     if(e < 0){
-        printf("Parser test: Error %i: Couldn't initialize parser!\n", e);
+        printf("Parser interactive test: Error %i: Couldn't initialize parser!\n", e);
         return;
     }
 
@@ -43,7 +43,7 @@ void test_parser(const char *strbuf){
 
         e = functious_parser_parse_line(&parser, &lexer);
         if(e < 0){
-            printf("Parser test: Error %i: Couldn't parse line!\n", e);
+            printf("Parser interactive test: Error %i: Couldn't parse line!\n", e);
             return;
         }
 
@@ -62,13 +62,13 @@ void test_parser(const char *strbuf){
 
     printf(
         "----------------\n"
-        "Done parser test!\n"
+        "Done parser interactive test!\n"
     );
 }
 
-void test_lexer(const char *strbuf){
+void cli_lexer(const char *strbuf){
     printf(
-        "Lexer test!\n"
+        "Lexer interactive test!\n"
         "-----------\n"
     );
     struct functious_lexer_t lexer;
@@ -89,7 +89,7 @@ void test_lexer(const char *strbuf){
 
     printf(
         "----------------\n"
-        "Done lexer test!\n"
+        "Done lexer interactive test!\n"
     );
 }
 
@@ -100,9 +100,9 @@ void print_help(){
         "\n"
         " -h      Displays this help message\n"
         "\n"
-        " -L      Lexer test\n"
-        " -P      Parser test\n"
-        " -O      Op test\n"
+        " -L      Lexer interactive test\n"
+        " -P      Parser interactive test\n"
+        " -O      Op interactive test\n"
         "\n"
     ;
     printf(HELP);
@@ -143,13 +143,13 @@ int main(int argc, char *argv[]){
 
     switch(action){
         case 'L':
-            test_lexer(code_from_cli);
+            cli_lexer(code_from_cli);
             break;
         case 'P':
-            test_parser(code_from_cli);
+            cli_parser(code_from_cli);
             break;
         case 'O':
-            test_op();
+            cli_op();
             break;
         case 'h':
         default:

@@ -1,4 +1,14 @@
 
+May 10 2017:
+------------
+
+functious_token_lprec() and functious_token_rprec() are eyesores.
+Can we make them nicer? Maybe we should store those values directly on the tokens after all.
+
+
+May 6 2017:
+-----------
+
 $x->asd
 
 x.Y@f->x->...

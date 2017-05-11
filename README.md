@@ -96,7 +96,7 @@ Lists are more or less equivalent to objects: `'(1 2)` is like `$(h=1 t=$(h=2 t=
 
 ### Functions
 
-`x: '(x x)`, `'(x y): x.add@y`, `$(x y): x.add@y`, etc.  
+`x: x`, `x: '(x x)`, `'(x y): x.add@y`, `$(x y): x.add@y`, etc.  
 All functions take 1 argument and return 1 value.  
 Multiple arguments/return values are achieved via pattern-matching on objects and lists.  
 

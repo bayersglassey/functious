@@ -2,4 +2,11 @@
 GCC=gcc
 CFLAGS="-Wall -g -std=c99 -D DEBUG"
 
-"$GCC" -o main utils/string_utils.c utils/logger.c lexer.c op.c term.c parser.c main.c $CFLAGS
+FNAMES="utils/string_utils utils/logger lexer op term parser main"
+
+SRC_FNAMES=""
+for fname in $FNAMES; do
+    SRC_FNAMES+=" src/$fname.c"
+done
+
+"$GCC" -o main $SRC_FNAMES $CFLAGS

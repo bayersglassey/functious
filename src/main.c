@@ -9,18 +9,6 @@
 #include "parser.h"
 
 
-void cli_op(){
-    printf(
-        "Op interactive test!\n"
-        "--------\n"
-    );
-
-    printf(
-        "----------------\n"
-        "Done op interactive test!\n"
-    );
-}
-
 void cli_parser(const char *strbuf){
     int e;
 
@@ -96,13 +84,16 @@ void cli_lexer(const char *strbuf){
 void print_help(){
     const char *HELP =
         "Functious v0.0.0\n"
+        "\n"
         "Options:\n"
         "\n"
         " -h      Displays this help message\n"
         "\n"
         " -L      Lexer interactive test\n"
         " -P      Parser interactive test\n"
-        " -O      Op interactive test\n"
+        "\n"
+        "Options taking input:\n"
+        " -c <code>     Lexer gets input from passed string instead of stdin\n"
         "\n"
     ;
     printf(HELP);
@@ -115,7 +106,7 @@ int main(int argc, char *argv[]){
     int c;
     char action = '\0';
     char *code_from_cli = NULL;
-    while((c = getopt(argc, argv, "c:LPOh")) != -1){
+    while((c = getopt(argc, argv, "c:LPh")) != -1){
         switch(c){
             case 'c':
                 code_from_cli = optarg;
@@ -123,7 +114,6 @@ int main(int argc, char *argv[]){
                 break;
             case 'L':
             case 'P':
-            case 'O':
             case 'h':
                 action = c;
                 break;
@@ -147,9 +137,6 @@ int main(int argc, char *argv[]){
             break;
         case 'P':
             cli_parser(code_from_cli);
-            break;
-        case 'O':
-            cli_op();
             break;
         case 'h':
         default:

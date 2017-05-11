@@ -9,6 +9,57 @@
 #include "parser.h"
 
 
+int test_lexer(){
+    int e;
+    int failures = 0;
+
+    printf("Testing lexer...\n");
+
+    struct functious_lexer_t lexer;
+    functious_lexer_init(&lexer, NULL, "123\"ASD\"xxx");
+
+    functious_lexer_get_token(&lexer);
+    if(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_INTEGER)failures++;
+
+    functious_lexer_get_token(&lexer);
+    if(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_STRING)failures++;
+
+    functious_lexer_get_token(&lexer);
+    if(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_NAME)failures++;
+
+    functious_lexer_get_token(&lexer);
+    if(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF)failures++;
+
+    functious_lexer_get_token(&lexer);
+    if(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF)failures++;
+
+    if(failures > 0){
+        printf("*** LEXER TEST FAILED: %i TESTS FAILED\n", failures);
+        return -1;
+    }else{
+        printf("*** LEXER TEST PASSED!\n");
+        return 0;
+    }
+}
+
+int test_suite(){
+    int e;
+    int failures = 0;
+
+    printf("Running test suite...\n");
+
+    e = test_lexer();
+    if(e < 0)failures++;
+
+    if(failures > 0){
+        printf("*** SUITE FAILED: %i CASES FAILED\n", failures);
+        return -1;
+    }else{
+        printf("*** SUITE PASSED!\n");
+        return 0;
+    }
+}
+
 void cli_parser(const char *strbuf){
     int e;
 
@@ -91,6 +142,7 @@ void print_help(){
         "\n"
         " -L      Lexer interactive test\n"
         " -P      Parser interactive test\n"
+        " -T      Automatic test suite\n"
         "\n"
         "Options taking input:\n"
         " -c <code>     Lexer gets input from passed string instead of stdin\n"
@@ -106,12 +158,13 @@ int main(int argc, char *argv[]){
     int c;
     char action = '\0';
     char *code_from_cli = NULL;
-    while((c = getopt(argc, argv, "c:LPh")) != -1){
+    while((c = getopt(argc, argv, "c:TLPh")) != -1){
         switch(c){
             case 'c':
                 code_from_cli = optarg;
                 printf("GOT CODE FROM CLI: %s\n", code_from_cli);
                 break;
+            case 'T':
             case 'L':
             case 'P':
             case 'h':
@@ -132,6 +185,9 @@ int main(int argc, char *argv[]){
     functious_logger = stdout;
 
     switch(action){
+        case 'T':
+            test_suite();
+            break;
         case 'L':
             cli_lexer(code_from_cli);
             break;

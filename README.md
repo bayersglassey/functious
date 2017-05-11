@@ -14,14 +14,14 @@ Here's such a system, written in Functious, which looks kind of like Haskell's I
     # using only function, object, and string literals, let's model an IO system:
 
     line_io_syscall = type: line: continuation: $(
-        type=type
-        line=line
-        continuation=continuation
+        type = type
+        line = line
+        continuation = continuation
     )
 
     exit = return_value: $(
-        type="exit"
-        return_value=return_value
+        type = "exit"
+        return_value = return_value
     )
 
     getline = line_io_syscall @ "getline"

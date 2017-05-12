@@ -154,6 +154,7 @@ void functious_lexer_get_token(struct functious_lexer_t *lexer){
                 functious_lexer_get_c(lexer);
                 c2 = lexer->c;
                 switch(c2){
+                    case '\"': break;
                     case '\\': break;
                     case 'n': c2 = '\n'; break;
                     default: goto err;

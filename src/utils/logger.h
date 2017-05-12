@@ -17,7 +17,7 @@ Obvious choices are stdout and stderr; if things get serious, create a log file.
 
     #define FUNCTIOUS_LOG(level, s, ...) do{ \
         if(FUNCTIOUS_LOG_LEVEL >= level){ \
-            fprintf(functious_logger, "%s: %s: %d: " s "\n", __FILE__, __func__, __LINE__, ##__VA_ARGS__); \
+            fprintf(functious_logger, "Log from %s:%s:%d: " s "\n", __FILE__, __func__, __LINE__, ##__VA_ARGS__); \
         } \
     }while(0)
 

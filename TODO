@@ -1,4 +1,11 @@
 
+May 11 2017:
+------------
+
+parser_get_term() should maybe leave the parser in a fresh state?
+Or does cli_parser() create a new parser each time it gets a token?
+
+
 May 10 2017:
 ------------
 

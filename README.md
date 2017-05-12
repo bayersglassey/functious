@@ -5,10 +5,21 @@ It's early yet, but we might as well have a README!
 
 Functious is a tiny, purely-functional scripting language, embeddable in C.  
 Its only goal is to provide pure functions and immutable data.  
-To that end, it has no concept of IO: the Functious C library will provide only the means to compile, evaluate, and examine Functious values.  
 
-Given such a language, it's still possible to model a purely-functional IO system.  
-Here's such a system, written in Functious, which looks kind of like Haskell's IO system (but without monads, thank God):  
+# Installation & quick start
+
+Just compile and run. There's a `compile` script which uses `gcc` and produces an executable called `main`.  
+Running `main` with no arguments shows the various options.  
+
+```
+    ./compile
+    ./main
+```
+
+# Example
+
+Functious has no IO primitives, only abstract data types: but we can use those to model an IO system.  
+Here's such a model, which looks similar to Haskell's IO system (but without monads, thank God):  
 
 ```
     # using only function, object, and string literals, let's model an IO system:
@@ -35,7 +46,7 @@ Here's such a system, written in Functious, which looks kind of like Haskell's I
     exit @ 0
 ```
 
-This code doesn't actually do any IO, because Functious can't do IO.  
+Again, this code doesn't actually do any IO.  
 What it does is evaluate to the following object:  
 
 ```
@@ -53,8 +64,8 @@ What it does is evaluate to the following object:
     )
 ```
 
-To make this do real IO, we would need to write an event loop in C which deconstructed this kind of functious object,
-and did various things based on the `type` string.  
+To make this do real IO, we would write an event loop in C which deconstructed such objects, and did various things based on the `type` string.  
+For instance, when `type` is `"putline"`, we should presumably print the value of `line`, then call `continuation` with a nil argument, and loop.  
 
 ## Syntax
 

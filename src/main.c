@@ -18,7 +18,7 @@ FILE *functious_logger = NULL;
 void test_suite(){
     FUNCTIOUS_TEST_SUITE_START();
 
-    FUNCTIOUS_TEST(functious_test_lexer);
+    FUNCTIOUS_TEST_RUN(functious_test_lexer);
 
     FUNCTIOUS_TEST_SUITE_END();
 }

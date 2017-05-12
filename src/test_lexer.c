@@ -44,7 +44,7 @@ int functious_test_lexer(){
     for(token_type_i = 0; token_type_i < token_types_len; token_type_i++){
         int token_type = token_types[token_type_i];
         functious_lexer_get_token(&lexer);
-        FUNCTIOUS_ASSERT(
+        FUNCTIOUS_TEST_ASSERT(
             lexer.token.type == token_type,
             "#%i: Got wrong token_type \"%s\", expected \"%s\"",
             token_type_i,

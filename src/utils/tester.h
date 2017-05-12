@@ -12,14 +12,14 @@
 #include <stdio.h>
 
 
-#define FUNCTIOUS_ASSERT(cond, s, ...) do{ \
+#define FUNCTIOUS_TEST_ASSERT(cond, s, ...) do{ \
     if(!(cond)){ \
         fprintf(stderr, "Failed assert (" #cond ") at %s:%i\n", __FILE__, __LINE__); \
         fprintf(stderr, " -> " s "\n", ##__VA_ARGS__); \
         return -1; \
     } \
 }while(0)
-#define FUNCTIOUS_TEST(test) do{ \
+#define FUNCTIOUS_TEST_RUN(test) do{ \
     fprintf(stderr, "Running test %i: \"" #test "\"...\n", (test_oks + test_fails)); \
     int e = test(); if(e < 0){ test_fails++; fprintf(stderr, "Failed test \"" #test "\" at %s:%i\n", __FILE__, __LINE__); }else{ test_oks++; } \
 }while(0)

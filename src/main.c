@@ -8,56 +8,19 @@
 #include "lexer.h"
 #include "parser.h"
 
+#include "utils/tester.h"
+#include "test_lexer.h"
 
-int test_lexer(){
-    int e;
-    int failures = 0;
 
-    printf("Testing lexer...\n");
+FILE *functious_logger = NULL;
 
-    struct functious_lexer_t lexer;
-    functious_lexer_init(&lexer, NULL, "123\"ASD\"xxx");
 
-    functious_lexer_get_token(&lexer);
-    if(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_INTEGER)failures++;
+void test_suite(){
+    FUNCTIOUS_TEST_SUITE_START();
 
-    functious_lexer_get_token(&lexer);
-    if(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_STRING)failures++;
+    FUNCTIOUS_TEST(functious_test_lexer);
 
-    functious_lexer_get_token(&lexer);
-    if(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_NAME)failures++;
-
-    functious_lexer_get_token(&lexer);
-    if(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF)failures++;
-
-    functious_lexer_get_token(&lexer);
-    if(lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF)failures++;
-
-    if(failures > 0){
-        printf("*** LEXER TEST FAILED: %i TESTS FAILED\n", failures);
-        return -1;
-    }else{
-        printf("*** LEXER TEST PASSED!\n");
-        return 0;
-    }
-}
-
-int test_suite(){
-    int e;
-    int failures = 0;
-
-    printf("Running test suite...\n");
-
-    e = test_lexer();
-    if(e < 0)failures++;
-
-    if(failures > 0){
-        printf("*** SUITE FAILED: %i CASES FAILED\n", failures);
-        return -1;
-    }else{
-        printf("*** SUITE PASSED!\n");
-        return 0;
-    }
+    FUNCTIOUS_TEST_SUITE_END();
 }
 
 void cli_parser(const char *strbuf){

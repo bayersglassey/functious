@@ -3,7 +3,7 @@
 
 /*
 
-To use the logger, you need to point functious_logger at a FILE*.
+To use the logger, you need to define FILE* functious_logger somewhere and point it at a stream.
 Obvious choices are stdout and stderr; if things get serious, create a log file.
 
 */

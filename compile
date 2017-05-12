@@ -2,7 +2,7 @@
 GCC=gcc
 CFLAGS="-Wall -g -std=c99 -D DEBUG"
 
-FNAMES="utils/string_utils utils/logger lexer op term parser main"
+FNAMES="utils/string_utils op token lexer test_lexer term parser main"
 
 SRC_FNAMES=""
 for fname in $FNAMES; do

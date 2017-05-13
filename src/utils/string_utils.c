@@ -14,6 +14,10 @@ char makeprint(char c){
     else return '?';
 }
 
+const char *string_or_NULL(const char *s){
+    return s == NULL ? "<NULL>" : s;
+}
+
 void print_escaped(char *s){
     putchar('"');
     while(s != NULL && *s != '\0'){

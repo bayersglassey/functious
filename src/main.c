@@ -10,6 +10,7 @@
 
 #include "utils/tester.h"
 #include "test_lexer.h"
+#include "test_parser.h"
 
 
 FILE *functious_logger = NULL;
@@ -19,6 +20,7 @@ void test_suite(){
     FUNCTIOUS_TEST_SUITE_START();
 
     FUNCTIOUS_TEST_RUN(functious_test_lexer);
+    FUNCTIOUS_TEST_RUN(functious_test_parser);
 
     FUNCTIOUS_TEST_SUITE_END();
 }

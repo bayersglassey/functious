@@ -10,6 +10,21 @@
 
 
 
+struct functious_token_t functious_token(int type, const char *text){
+    struct functious_token_t token;
+    token.type = type;
+    token.text = malloc(sizeof(*token.text) * strlen(text));
+    if(token.text != NULL)strcpy(token.text, text);
+    token.op = NULL;
+    return token;
+}
+
+struct functious_token_t functious_token_op(struct functious_op_t *op){
+    struct functious_token_t token = functious_token(FUNCTIOUS_TOKEN_TYPE_OP, NULL);
+    token.op = op;
+    return token;
+}
+
 void functious_token_init(struct functious_token_t *token){
     token->type = FUNCTIOUS_TOKEN_TYPE_ERROR;
     token->text = NULL;

@@ -121,19 +121,29 @@ err:
     return -1;
 }
 
-struct functious_op_tree_t *functious_op_tree_scan(struct functious_op_tree_t *tree, char c){
+struct functious_op_tree_t *functious_op_tree_scan(struct functious_op_tree_t *op_tree, char c){
     static const int log_level = 2;
     FUNCTIOUS_LOG(log_level, "Scanning...");
-    while(tree != NULL){
-        FUNCTIOUS_LOG(log_level, "tree=%p, tree->c='%c'", tree, makeprint(tree->c));
-        if(tree->c == c){
+    while(op_tree != NULL){
+        FUNCTIOUS_LOG(log_level, "op_tree=%p, op_tree->c='%c'", op_tree, makeprint(op_tree->c));
+        if(op_tree->c == c){
             FUNCTIOUS_LOG(log_level, "...hit!");
-            return tree->hit;
+            return op_tree->hit;
         }
-        tree = tree->miss;
+        op_tree = op_tree->miss;
     }
     FUNCTIOUS_LOG(log_level, "...fail!");
     return NULL;
+}
+
+struct functious_op_t *functious_op_tree_find(struct functious_op_tree_t *op_tree, const char *s){
+    if(s == NULL)return NULL;
+    while(*s != '\0' && op_tree != NULL){
+        op_tree = functious_op_tree_scan(op_tree, *s);
+        s++;
+    }
+    if(op_tree == NULL)return NULL;
+    return op_tree->op;
 }
 
 struct functious_op_tree_t *functious_op_tree_std(){

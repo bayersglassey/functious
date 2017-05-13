@@ -23,6 +23,8 @@ struct functious_token_t {
 };
 
 
+struct functious_token_t functious_token(int type, const char *text);
+struct functious_token_t functious_token_op(struct functious_op_t *op);
 
 void functious_token_init(struct functious_token_t *token);
 void functious_token_cleanup(struct functious_token_t *token);

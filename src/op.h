@@ -48,6 +48,7 @@ struct functious_op_tree_t *functious_op_tree(char c);
 void functious_op_tree_print(struct functious_op_tree_t *tree);
 int functious_op_tree_add(struct functious_op_tree_t **tree, struct functious_op_t *op);
 struct functious_op_tree_t *functious_op_tree_scan(struct functious_op_tree_t *tree, char c);
+struct functious_op_t *functious_op_tree_find(struct functious_op_tree_t *tree, const char *s);
 struct functious_op_tree_t *functious_op_tree_std();
 
 #endif

@@ -94,18 +94,22 @@ int functious_parser_step(struct functious_parser_t *parser, struct functious_to
 
             struct functious_term_t *new_term = NULL;
             if(token.type == FUNCTIOUS_TOKEN_TYPE_INTEGER){
-                new_term = functious_term_integer(token);
+                new_term = functious_term_integer();
+                new_term->token = token;
             }else if(token.type == FUNCTIOUS_TOKEN_TYPE_NAME){
-                new_term = functious_term_name(token);
+                new_term = functious_term_name();
+                new_term->token = token;
             }else if(token.type == FUNCTIOUS_TOKEN_TYPE_STRING){
-                new_term = functious_term_string(token);
+                new_term = functious_term_string();
+                new_term->token = token;
             }else if(token.type == FUNCTIOUS_TOKEN_TYPE_OP){
                 if(token.op == NULL)return FUNCTIOUS_PARSER_ERROR_GENERIC;
                 if(token.op->type == FUNCTIOUS_OP_TYPE_PAREN){
                 }else if(token.op->type == FUNCTIOUS_OP_TYPE_OBJ){
                 }else if(token.op->type == FUNCTIOUS_OP_TYPE_LIST){
                 }else return FUNCTIOUS_PARSER_ERROR_GENERIC;
-                new_term = functious_term_string(token);
+                new_term = functious_term_string();
+                new_term->token = token;
             }
 
             if(frame->frame_term == NULL){

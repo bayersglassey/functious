@@ -19,6 +19,10 @@ struct functious_token_t functious_token(int type, const char *text){
     return token;
 }
 
+struct functious_token_t functious_token_none(){
+    return functious_token(FUNCTIOUS_TOKEN_TYPE_NONE, NULL);
+}
+
 struct functious_token_t functious_token_op(struct functious_op_t *op){
     struct functious_token_t token = functious_token(FUNCTIOUS_TOKEN_TYPE_OP, NULL);
     token.op = op;
@@ -26,7 +30,7 @@ struct functious_token_t functious_token_op(struct functious_op_t *op){
 }
 
 void functious_token_init(struct functious_token_t *token){
-    token->type = FUNCTIOUS_TOKEN_TYPE_ERROR;
+    token->type = FUNCTIOUS_TOKEN_TYPE_NONE;
     token->text = NULL;
     token->op = NULL;
 }

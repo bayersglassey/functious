@@ -1,8 +1,9 @@
 #ifndef _FUNCTIOUS_TERM_H_
 #define _FUNCTIOUS_TERM_H_
 
-#include "lexer.h"
 #include "op.h"
+#include "token.h"
+#include "lexer.h"
 
 
 #define FUNCTIOUS_TERM_TYPE_ERROR       -1
@@ -18,7 +19,7 @@
 struct functious_term_t {
     int type; /* FUNCTIOUS_TERM_TYPE_... */
     struct functious_token_t token;
-    struct functious_op *op;
+    struct functious_op_t *op;
     struct functious_term_t *subterm_l;
     struct functious_term_t *subterm_r;
     struct functious_term_t *next;
@@ -30,12 +31,12 @@ void functious_term_print(struct functious_term_t *term);
 void functious_term_cleanup(struct functious_term_t *term);
 
 
-struct functious_term_t *functious_term(int type, struct functious_token_t token);
-struct functious_term_t *functious_term_integer(struct functious_token_t token);
-struct functious_term_t *functious_term_name(struct functious_token_t token);
-struct functious_term_t *functious_term_string(struct functious_token_t token);
-struct functious_term_t *functious_term_unop(struct functious_token_t token, struct functious_term_t *subterm_r);
-struct functious_term_t *functious_term_binop(struct functious_token_t token, struct functious_term_t *subterm_l, struct functious_term_t *subterm_r);
+struct functious_term_t *functious_term(int type);
+struct functious_term_t *functious_term_integer();
+struct functious_term_t *functious_term_name();
+struct functious_term_t *functious_term_string();
+struct functious_term_t *functious_term_unop(struct functious_term_t *subterm_r);
+struct functious_term_t *functious_term_binop(struct functious_term_t *subterm_l, struct functious_term_t *subterm_r);
 struct functious_term_t *functious_term_nil();
 
 

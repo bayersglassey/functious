@@ -6,13 +6,14 @@
 
 
 #define FUNCTIOUS_TOKEN_TYPE_ERROR       -1
-#define FUNCTIOUS_TOKEN_TYPE_INTEGER      0
-#define FUNCTIOUS_TOKEN_TYPE_WHITESPACE   1
-#define FUNCTIOUS_TOKEN_TYPE_NAME         2
-#define FUNCTIOUS_TOKEN_TYPE_STRING       3
-#define FUNCTIOUS_TOKEN_TYPE_OP           4
-#define FUNCTIOUS_TOKEN_TYPE_EOF          5
-#define FUNCTIOUS_TOKEN_TYPE_EOL          6
+#define FUNCTIOUS_TOKEN_TYPE_NONE         0
+#define FUNCTIOUS_TOKEN_TYPE_INTEGER      1
+#define FUNCTIOUS_TOKEN_TYPE_WHITESPACE   2
+#define FUNCTIOUS_TOKEN_TYPE_NAME         3
+#define FUNCTIOUS_TOKEN_TYPE_STRING       4
+#define FUNCTIOUS_TOKEN_TYPE_OP           5
+#define FUNCTIOUS_TOKEN_TYPE_EOF          6
+#define FUNCTIOUS_TOKEN_TYPE_EOL          7
 
 
 
@@ -24,6 +25,7 @@ struct functious_token_t {
 
 
 struct functious_token_t functious_token(int type, const char *text);
+struct functious_token_t functious_token_none();
 struct functious_token_t functious_token_op(struct functious_op_t *op);
 
 void functious_token_init(struct functious_token_t *token);

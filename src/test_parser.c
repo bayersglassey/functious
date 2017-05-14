@@ -2,7 +2,6 @@
 #include "utils/tester.h"
 #include "utils/string_utils.h"
 #include "op.h"
-#include "token.h"
 #include "term.h"
 #include "test_parser.h"
 
@@ -24,11 +23,11 @@
 
 #define ASSERT_TERM_OP(TYPE, OP_TYPE) \
     ASSERT_TERM(TYPE); \
-    FUNCTIOUS_TEST_ASSERT(assert_term->token.op != NULL, "Op is NULL"); \
+    FUNCTIOUS_TEST_ASSERT(assert_term->op != NULL, "Op is NULL"); \
     FUNCTIOUS_TEST_ASSERT( \
-        assert_term->token.op->type == OP_TYPE, \
+        assert_term->op->type == OP_TYPE, \
         "Op type is %s, expected %s", \
-        functious_op_type_str(assert_term->token.op->type), \
+        functious_op_type_str(assert_term->op->type), \
         functious_op_type_str(OP_TYPE) \
     ); \
     struct functious_term_t *old_assert_term = assert_term;
@@ -45,17 +44,26 @@ int functious_test_parser(){
         "my_var = 23"
     );
 
+    printf("********ASD");
+
     struct functious_op_t *op_assign = functious_op_tree_find(lexer.op_tree, "=");
 
+    functious_term_print(
+        functious_term_name()
+    );
+
+    return 0;
+
     struct functious_term_t *term = functious_term_binop(
-        functious_token_op(op_assign),
-        functious_term_name(functious_token(FUNCTIOUS_TOKEN_TYPE_NAME, "my_var")),
-        functious_term_integer(functious_token(FUNCTIOUS_TOKEN_TYPE_INTEGER, "23"))
+        functious_term_name(),
+        functious_term_integer()
     );
 
     printf("TERM IS: ");
     functious_term_print(term);
     printf("\n");
+
+    return 0;
 
     ASSERT_TERM_BEGIN(term) {
         ASSERT_TERM_OP(FUNCTIOUS_TERM_TYPE_BINOP, FUNCTIOUS_OP_TYPE_ASSIGN)

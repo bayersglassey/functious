@@ -1,9 +1,13 @@
 
-#include "utils/tester.h"
 #include "utils/string_utils.h"
+#include "utils/tester.h"
+#include "utils/logger.h"
 #include "op.h"
 #include "term.h"
 #include "test_parser.h"
+
+
+#define FUNCTIOUS_LOG_LEVEL 2
 
 
 
@@ -36,7 +40,6 @@
 #define ASSERT_SUBTERM_R assert_term = old_assert_term->subterm_r;
 
 
-
 int functious_test_parser(){
 
     struct functious_lexer_t lexer;
@@ -44,17 +47,10 @@ int functious_test_parser(){
         "my_var = 23"
     );
 
-    printf("********ASD");
-
     struct functious_op_t *op_assign = functious_op_tree_find(lexer.op_tree, "=");
 
-    functious_term_print(
-        functious_term_name()
-    );
-
-    return 0;
-
     struct functious_term_t *term = functious_term_binop(
+        op_assign,
         functious_term_name(),
         functious_term_integer()
     );
@@ -62,8 +58,6 @@ int functious_test_parser(){
     printf("TERM IS: ");
     functious_term_print(term);
     printf("\n");
-
-    return 0;
 
     ASSERT_TERM_BEGIN(term) {
         ASSERT_TERM_OP(FUNCTIOUS_TERM_TYPE_BINOP, FUNCTIOUS_OP_TYPE_ASSIGN)

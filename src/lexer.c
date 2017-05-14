@@ -12,7 +12,7 @@
 #include "lexer.h"
 
 
-#define FUNCTIOUS_LOG_LEVEL 1
+#define FUNCTIOUS_LOG_LEVEL 0
 
 
 
@@ -26,6 +26,7 @@ void functious_lexer_init(struct functious_lexer_t *lexer, FILE *file, const cha
     lexer->c = '\0';
     functious_token_init(&lexer->token);
     lexer->op_tree = functious_op_tree_std();
+    FUNCTIOUS_LOG(2, "Done initializing");
 }
 
 void functious_lexer_get_c(struct functious_lexer_t *lexer){

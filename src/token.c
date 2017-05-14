@@ -13,8 +13,11 @@
 struct functious_token_t functious_token(int type, const char *text){
     struct functious_token_t token;
     token.type = type;
-    token.text = malloc(sizeof(*token.text) * strlen(text));
-    if(token.text != NULL)strcpy(token.text, text);
+    token.text = NULL;
+    if(text != NULL){
+        token.text = malloc(sizeof(*token.text) * strlen(text));
+        if(token.text != NULL)strcpy(token.text, text);
+    }
     token.op = NULL;
     return token;
 }

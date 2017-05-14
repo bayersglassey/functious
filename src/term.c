@@ -19,7 +19,7 @@
 */
 
 
-#define FUNCTIOUS_LOG_LEVEL 2
+#define FUNCTIOUS_LOG_LEVEL 0
 
 const char *functious_term_type_str(int type){
     switch(type){
@@ -64,14 +64,18 @@ void functious_term_cleanup(struct functious_term_t *term){
 
 
 struct functious_term_t *functious_term(int type){
+    FUNCTIOUS_LOG(2, "Creating a term");
     struct functious_term_t *term = malloc(sizeof(*term));
     if(term == NULL)return NULL;
     term->type = type;
+    FUNCTIOUS_LOG(2, "Creating a token");
     term->token = functious_token_none();
+    FUNCTIOUS_LOG(2, "Done creating a token");
     term->op = NULL;
     term->subterm_l = NULL;
     term->subterm_r = NULL;
     term->next = NULL;
+    FUNCTIOUS_LOG(2, "Done creating a term");
     return term;
 }
 
@@ -85,15 +89,17 @@ struct functious_term_t *functious_term_name(){
 struct functious_term_t *functious_term_string(){
     return functious_term(FUNCTIOUS_TERM_TYPE_STRING);
 }
-struct functious_term_t *functious_term_unop(struct functious_term_t *subterm_r){
+struct functious_term_t *functious_term_unop(struct functious_op_t *op, struct functious_term_t *subterm_r){
     struct functious_term_t *term = functious_term(FUNCTIOUS_TERM_TYPE_UNOP);
     if(term == NULL)return NULL;
+    term->op = op;
     term->subterm_r = subterm_r;
     return term;
 }
-struct functious_term_t *functious_term_binop(struct functious_term_t *subterm_l, struct functious_term_t *subterm_r){
+struct functious_term_t *functious_term_binop(struct functious_op_t *op, struct functious_term_t *subterm_l, struct functious_term_t *subterm_r){
     struct functious_term_t *term = functious_term(FUNCTIOUS_TERM_TYPE_BINOP);
     if(term == NULL)return NULL;
+    term->op = op;
     term->subterm_l = subterm_l;
     term->subterm_r = subterm_r;
     return term;

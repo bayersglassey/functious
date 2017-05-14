@@ -17,7 +17,7 @@ Obvious choices are stdout and stderr; if things get serious, create a log file.
 
     // NOTE: You need to #define FUNCTIOUS_LOG_LEVEL in any file which #includes logger.h
 
-    #define MIN_LOG_LEVEL 2
+    #define MIN_LOG_LEVEL 0
     #define MAX_LOG_LEVEL 10
 
     #define FUNCTIOUS_LOG(level, s, ...) do{ \

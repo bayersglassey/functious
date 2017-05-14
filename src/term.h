@@ -35,8 +35,8 @@ struct functious_term_t *functious_term(int type);
 struct functious_term_t *functious_term_integer();
 struct functious_term_t *functious_term_name();
 struct functious_term_t *functious_term_string();
-struct functious_term_t *functious_term_unop(struct functious_term_t *subterm_r);
-struct functious_term_t *functious_term_binop(struct functious_term_t *subterm_l, struct functious_term_t *subterm_r);
+struct functious_term_t *functious_term_unop(struct functious_op_t *op, struct functious_term_t *subterm_r);
+struct functious_term_t *functious_term_binop(struct functious_op_t *op, struct functious_term_t *subterm_l, struct functious_term_t *subterm_r);
 struct functious_term_t *functious_term_nil();
 
 

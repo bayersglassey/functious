@@ -105,7 +105,7 @@ int token_text_buffer_push(char c){
 
 
 void functious_lexer_get_token(struct functious_lexer_t *lexer){
-    FUNCTIOUS_LOG(3, "GETTING");
+    FUNCTIOUS_LOG(3, "LEXER GETTING TOKEN");
 
     functious_lexer_get_c(lexer);
     functious_token_init(&lexer->token);

@@ -137,12 +137,17 @@ struct functious_op_tree_t *functious_op_tree_scan(struct functious_op_tree_t *o
 }
 
 struct functious_op_t *functious_op_tree_find(struct functious_op_tree_t *op_tree, const char *s){
+    FUNCTIOUS_LOG(2, "Finding an op...");
     if(s == NULL)return NULL;
     while(*s != '\0' && op_tree != NULL){
         op_tree = functious_op_tree_scan(op_tree, *s);
         s++;
     }
-    if(op_tree == NULL)return NULL;
+    if(op_tree == NULL){
+        FUNCTIOUS_LOG(2, "...fail!");
+        return NULL;
+    }
+    FUNCTIOUS_LOG(2, "...hit!");
     return op_tree->op;
 }
 

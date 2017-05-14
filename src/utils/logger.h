@@ -13,10 +13,15 @@ Obvious choices are stdout and stderr; if things get serious, create a log file.
 
     #include <stdio.h>
 
+    #include "util.h"
+
     // NOTE: You need to #define FUNCTIOUS_LOG_LEVEL in any file which #includes logger.h
 
+    #define MIN_LOG_LEVEL 2
+    #define MAX_LOG_LEVEL 10
+
     #define FUNCTIOUS_LOG(level, s, ...) do{ \
-        if(FUNCTIOUS_LOG_LEVEL >= level){ \
+        if(INT_MIN(MAX_LOG_LEVEL, INT_MAX(MIN_LOG_LEVEL, FUNCTIOUS_LOG_LEVEL)) >= level){ \
             fprintf(functious_logger, "Log from %s:%s:%d: " s "\n", __FILE__, __func__, __LINE__, ##__VA_ARGS__); \
         } \
     }while(0)

@@ -39,6 +39,7 @@ void cli_lexer(const char *strbuf){
         functious_token_print(&lexer.token);
         printf("\n");
     }while(
+        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_NONE &&
         lexer.token.type != FUNCTIOUS_TOKEN_TYPE_ERROR &&
         lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF
     );

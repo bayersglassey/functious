@@ -25,6 +25,38 @@ void test_suite(){
     FUNCTIOUS_TEST_SUITE_END();
 }
 
+
+void cli_lexer(const char *strbuf){
+    printf(
+        "Lexer interactive test!\n"
+        "-----------\n"
+    );
+    struct functious_lexer_t lexer;
+    functious_lexer_init(&lexer, stdin, strbuf);
+
+    do{
+        functious_lexer_get_token(&lexer);
+        functious_token_print(&lexer.token);
+        printf("\n");
+    }while(
+        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_ERROR &&
+        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF
+    );
+
+    printf("Last token was:\n");
+    functious_token_print(&lexer.token);
+    printf("\n");
+
+    printf(
+        "----------------\n"
+        "Done lexer interactive test!\n"
+    );
+}
+
+// NOTE: Parser not working at the moment.
+// We're going to make an interpreter which runs off raw tokens instead.
+// So cli_parser() isn't up to date and may not work.
+// It has accordingly been taken out of print_help().
 void cli_parser(const char *strbuf){
     int e;
 
@@ -70,33 +102,6 @@ void cli_parser(const char *strbuf){
     );
 }
 
-void cli_lexer(const char *strbuf){
-    printf(
-        "Lexer interactive test!\n"
-        "-----------\n"
-    );
-    struct functious_lexer_t lexer;
-    functious_lexer_init(&lexer, stdin, strbuf);
-
-    do{
-        functious_lexer_get_token(&lexer);
-        functious_token_print(&lexer.token);
-        printf("\n");
-    }while(
-        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_ERROR &&
-        lexer.token.type != FUNCTIOUS_TOKEN_TYPE_EOF
-    );
-
-    printf("Last token was:\n");
-    functious_token_print(&lexer.token);
-    printf("\n");
-
-    printf(
-        "----------------\n"
-        "Done lexer interactive test!\n"
-    );
-}
-
 void print_help(){
     const char *HELP =
         "Functious v0.0.0\n"
@@ -106,7 +111,7 @@ void print_help(){
         " -h      Displays this help message\n"
         "\n"
         " -L      Lexer interactive test\n"
-        " -P      Parser interactive test\n"
+        //" -P      Parser interactive test\n"
         " -T      Automatic test suite\n"
         "\n"
         "Options taking input:\n"

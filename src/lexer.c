@@ -5,8 +5,8 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
-#include "utils/string_utils.h"
-#include "utils/logger.h"
+#include "util/string_utils.h"
+#include "util/logger.h"
 #include "op.h"
 #include "token.h"
 #include "lexer.h"

@@ -3,8 +3,8 @@
 #include <stdio.h>
 #include <assert.h>
 
-#include "utils/string_utils.h"
-#include "utils/logger.h"
+#include "util/string_utils.h"
+#include "util/logger.h"
 #include "op.h"
 
 

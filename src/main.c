@@ -4,11 +4,11 @@
 #include <getopt.h>
 #include <ctype.h>
 
-#include "utils/logger.h"
+#include "util/logger.h"
 #include "lexer.h"
 #include "parser.h"
 
-#include "utils/tester.h"
+#include "util/tester.h"
 #include "test_lexer.h"
 #include "test_parser.h"
 

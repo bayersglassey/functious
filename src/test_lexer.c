@@ -1,8 +1,8 @@
 
 #include <string.h>
 
-#include "utils/tester.h"
-#include "utils/string_utils.h"
+#include "util/tester.h"
+#include "util/string_utils.h"
 #include "token.h"
 #include "lexer.h"
 #include "test_lexer.h"

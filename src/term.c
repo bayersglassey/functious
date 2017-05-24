@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
-#include "utils/logger.h"
+#include "util/logger.h"
 #include "lexer.h"
 #include "op.h"
 #include "term.h"

@@ -4,7 +4,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-#include "utils/string_utils.h"
+#include "util/string_utils.h"
 #include "op.h"
 #include "token.h"
 

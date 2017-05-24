@@ -1,4 +1,48 @@
 
+May 23 2017:
+------------
+
+ - Can we skip the parser step? Why yes, perhaps we can.
+   We're going to have the interpreter accept raw tokens from the lexer.
+   How? By introducing a grammar where all ops are prefixes. For instance,
+
+     '(x y): x+y
+
+   ...will become:
+
+     :
+       '(x y)
+       + x y
+
+   It becomes kind of like a concatenative language, except with a stack of
+   actions instead of values (instead of Forth-style (x y +), we use (+ y x))
+   and all actions have a predetermined finite stack-effect.
+   So whereas in Forth, functions can take/return as many stack values as they
+   like, in our case operators like + have predetermined effects ("+" takes 2
+   values and leaves 1). And user can't define own actions -- function
+   application is a binary operator, and functions take 1 value leave 1 value.
+   For instance: (@ f x) is the function f applied to value x.
+   If we want a function to take multiple values, then it should take a list
+   as argument: (@ f '(x y))
+   This makes the list operator very special.
+   How will the dot and new-object operators work?
+   $(= x 1 = y 2) ????? Yes. This should literally just be a translation of
+   infix binops into prefix binops.
+
+
+May 20 2017:
+------------
+
+ - Add a new token type: builtin
+   - Looks like: %name
+   - For instance, types can be %int %str %obj etc.
+
+ - Let's make sure our operator precedence is going to work...
+     case..'(f g h)
+     Y..fact: n: if..(n.is_zero) @ '(A B)
+
+
+
 May 11 2017:
 ------------
 

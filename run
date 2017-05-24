@@ -1,1 +1,1 @@
-rlwrap "$PWD/main" "$@"
+rlwrap gdb --batch -ex r --args "$PWD/main" "$@"

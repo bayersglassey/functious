@@ -1,6 +1,6 @@
 
 GCC=gcc
-CFLAGS="-Wall -g -std=c99 -D DEBUG"
+CFLAGS="-Wall -g -std=c99 -D DEBUG -rdynamic"
 
 FNAMES="utils/string_utils op token lexer test_lexer term parser test_parser main"
 

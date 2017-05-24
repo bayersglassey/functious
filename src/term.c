@@ -19,7 +19,6 @@
 */
 
 
-#define FUNCTIOUS_LOG_LEVEL 0
 
 const char *functious_term_type_str(int type){
     switch(type){
@@ -35,7 +34,6 @@ const char *functious_term_type_str(int type){
 }
 
 void functious_term_print(struct functious_term_t *term){
-    FUNCTIOUS_LOG(2, "Printing a term");
     printf("Term");
     if(term == NULL){
         printf(" NULL");
@@ -64,18 +62,14 @@ void functious_term_cleanup(struct functious_term_t *term){
 
 
 struct functious_term_t *functious_term(int type){
-    FUNCTIOUS_LOG(2, "Creating a term");
     struct functious_term_t *term = malloc(sizeof(*term));
     if(term == NULL)return NULL;
     term->type = type;
-    FUNCTIOUS_LOG(2, "Creating a token");
     term->token = functious_token_none();
-    FUNCTIOUS_LOG(2, "Done creating a token");
     term->op = NULL;
     term->subterm_l = NULL;
     term->subterm_r = NULL;
     term->next = NULL;
-    FUNCTIOUS_LOG(2, "Done creating a term");
     return term;
 }
 

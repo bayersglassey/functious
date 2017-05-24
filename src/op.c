@@ -8,8 +8,6 @@
 #include "op.h"
 
 
-#define FUNCTIOUS_LOG_LEVEL 1
-
 
 const char *functious_op_type_str(int type){
     switch(type){
@@ -39,7 +37,6 @@ const char *functious_op_prec_str(int prec){
 }
 
 struct functious_op_t *functious_op(const char *sym, int type, int lprec, int rprec){
-    FUNCTIOUS_LOG(2, "Making an op");
     struct functious_op_t *op = malloc(sizeof(*op));
     if(op == NULL)return NULL;
     op->sym = sym;
@@ -65,7 +62,6 @@ void functious_op_print(struct functious_op_t *op){
 
 
 struct functious_op_tree_t *functious_op_tree(char c){
-    FUNCTIOUS_LOG(2, "Making an op tree");
     struct functious_op_tree_t *tree = malloc(sizeof(*tree));
     if(tree == NULL)return NULL;
     tree->c = c;
@@ -95,7 +91,6 @@ void functious_op_tree_print(struct functious_op_tree_t *tree){
 }
 
 int functious_op_tree_add(struct functious_op_tree_t **tree, struct functious_op_t *op){
-    FUNCTIOUS_LOG(2, "Adding to an op tree");
     const char *s = op->sym;
     if(s == NULL)goto err;
 
@@ -123,36 +118,28 @@ err:
 
 struct functious_op_tree_t *functious_op_tree_scan(struct functious_op_tree_t *op_tree, char c){
     static const int log_level = 2;
-    FUNCTIOUS_LOG(log_level, "Scanning...");
     while(op_tree != NULL){
-        FUNCTIOUS_LOG(log_level, "op_tree=%p, op_tree->c='%c'", op_tree, makeprint(op_tree->c));
         if(op_tree->c == c){
-            FUNCTIOUS_LOG(log_level, "...hit!");
             return op_tree->hit;
         }
         op_tree = op_tree->miss;
     }
-    FUNCTIOUS_LOG(log_level, "...fail!");
     return NULL;
 }
 
 struct functious_op_t *functious_op_tree_find(struct functious_op_tree_t *op_tree, const char *s){
-    FUNCTIOUS_LOG(2, "Finding an op...");
     if(s == NULL)return NULL;
     while(*s != '\0' && op_tree != NULL){
         op_tree = functious_op_tree_scan(op_tree, *s);
         s++;
     }
     if(op_tree == NULL){
-        FUNCTIOUS_LOG(2, "...fail!");
         return NULL;
     }
-    FUNCTIOUS_LOG(2, "...hit!");
     return op_tree->op;
 }
 
 struct functious_op_tree_t *functious_op_tree_std(){
-    FUNCTIOUS_LOG(1, "Generating the standard op tree");
     struct functious_op_tree_t *tree = NULL;
     int e;
 

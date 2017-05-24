@@ -7,8 +7,6 @@
 #include "test_parser.h"
 
 
-#define FUNCTIOUS_LOG_LEVEL 2
-
 
 
 // NOTE: The ASSERT_TERM... macros expect a certain variable to be in scope:

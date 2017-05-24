@@ -117,7 +117,6 @@ err:
 }
 
 struct functious_op_tree_t *functious_op_tree_scan(struct functious_op_tree_t *op_tree, char c){
-    static const int log_level = 2;
     while(op_tree != NULL){
         if(op_tree->c == c){
             return op_tree->hit;

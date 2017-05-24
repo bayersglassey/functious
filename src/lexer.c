@@ -27,7 +27,6 @@ void functious_lexer_init(struct functious_lexer_t *lexer, FILE *file, const cha
 }
 
 void functious_lexer_get_c(struct functious_lexer_t *lexer){
-    static const int log_level = 4;
     if(lexer->strbuf != NULL){
         if(lexer->strbuf >= lexer->strbuf_start + lexer->strbuf_len){
             lexer->c = EOF;
@@ -43,7 +42,6 @@ void functious_lexer_get_c(struct functious_lexer_t *lexer){
 }
 
 void functious_lexer_unget_c(struct functious_lexer_t *lexer){
-    static const int log_level = 4;
     // NOTE: If you do this more than once, it may go badly for you
     if(lexer->strbuf != NULL){
         lexer->strbuf--;

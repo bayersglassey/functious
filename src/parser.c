@@ -79,7 +79,7 @@ int functious_parser_step(struct functious_parser_t *parser, struct functious_to
     if(frame == NULL)return FUNCTIOUS_PARSER_ERROR_MEMORY;
 
     int lprec = functious_token_lprec(&token);
-    int rprec = functious_token_rprec(&token);
+    //int rprec = functious_token_rprec(&token);
 
     switch(lprec){
         case FUNCTIOUS_OP_PREC_NONE:

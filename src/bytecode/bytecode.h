@@ -87,14 +87,14 @@ struct lambda_template_t {
     const struct action_block_t *action_block;
     const char *action;
     int upvals_len;
-    int upvals[];
+    int *upvals;
     int vars_len;
     struct lambda_template_t *next;
 };
 
 struct lambda_t {
     const struct lambda_template_t template;
-    struct value_t *upvals[];
+    struct value_t **upvals;
 };
 
 struct object_node_t {
@@ -118,7 +118,7 @@ struct nametable_node_t {
 struct nametable_t {
     struct nametable_node_t *nodes;
     int syms_len;
-    const char *sym_names[];
+    const char **sym_names;
 };
 
 struct action_block_t {

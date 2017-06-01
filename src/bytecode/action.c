@@ -3,6 +3,7 @@
 #include "actions.h"
 
 #if INTERFACE
+
 #   define ACTION_BLOCK_ACTIONS_LEN 256
 
     struct action_block_t {

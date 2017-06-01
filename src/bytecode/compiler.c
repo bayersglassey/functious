@@ -70,6 +70,7 @@ struct nametable_t *make_nametable(){
 
 #if INTERFACE
     struct token_t {
+        int type;
         const char *code;
         int code_len;
     };
@@ -143,11 +144,31 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
 }
 
 int functious_compiler_compile(struct functious_compiler_t *compiler, const char *code){
+    #define CMP_TOKEN(token, len, code) ((token).code_len == (len) && strncmp((token).code, (code), (len)) == 0)
+    #define CMP_TOKEN_PREFIX(token, len, code) ((token).code_len > (len) && strncmp((token).code, (code), (len)) == 0)
     struct token_t token;
     compiler->code = code;
     do{
+        int len;
         token = functious_compiler_get_token(compiler);
-        printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
+        // printf("GOT TOKEN: <%.*s> %i\n", token.code_len, token.code, token.type);
+        if(token.code_len == 0){
+        }else if(CMP_TOKEN(token, 1, "@")){
+            ACTION_APPLY;
+        }else if(CMP_TOKEN(token, 1, ".")){
+            ACTION_PROP;
+        }else if(CMP_TOKEN(token, 2, "..")){
+            ACTION_METH;
+        }else if(CMP_TOKEN_PREFIX(token, 3, "=..")){
+        }else if(CMP_TOKEN_PREFIX(token, 2, "=.")){
+        }else if(CMP_TOKEN_PREFIX(token, 2, "..")){
+        }else if(CMP_TOKEN_PREFIX(token, 1, ":")){
+        }else if(CMP_TOKEN_PREFIX(token, 3, "=::")){
+        }else if(CMP_TOKEN_PREFIX(token, 2, "=:")){
+        }else if(CMP_TOKEN_PREFIX(token, 2, "::")){
+        }else if(CMP_TOKEN_PREFIX(token, 1, ".")){
+            ACTION_GETPROP;
+        }
     }while(token.code_len > 0);
     return 0;
 }

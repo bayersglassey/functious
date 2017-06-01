@@ -2,18 +2,18 @@
 #define ACTION_NONE          0
 #define ACTION_FUNCTIOUS     1
 #define ACTION_VERSION       2
-#define ACTION_GETVAR        3
-#define ACTION_GETPROP       4
-#define ACTION_GETPROPDEF    5
-#define ACTION_GETMETH       6
-#define ACTION_GETMETHDEF    7
-#define ACTION_SETVAR        8
-#define ACTION_SETPROP       9
-#define ACTION_SETPROPDEF   10
-#define ACTION_SETMETH      11
-#define ACTION_SETMETHDEF   12
-#define ACTION_PROP         13
-#define ACTION_METH         14
+#define ACTION_GETVAR        3 // x
+#define ACTION_GETPROP       4 // .x
+#define ACTION_GETPROPDEF    5 // :x
+#define ACTION_GETMETH       6 // ..x
+#define ACTION_GETMETHDEF    7 // ::x
+#define ACTION_SETVAR        8 // =x
+#define ACTION_SETPROP       9 // =.x
+#define ACTION_SETPROPDEF   10 // =:x
+#define ACTION_SETMETH      11 // =..x
+#define ACTION_SETMETHDEF   12 // =::x
+#define ACTION_PROP         13 // .
+#define ACTION_METH         14 // ..
 #define ACTION_DUP          15
 #define ACTION_DROP         16
 #define ACTION_SWAP         17

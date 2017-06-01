@@ -17,7 +17,7 @@ SRC_FNAMES=$(
 # Not everyone has that, so it's not really portable, but maintaining C headers by hand is awful...
 #
 rm src/bytecode/auto_includes.h
-makeheaders -h src/bytecode/*.c > src/bytecode/auto_includes.h
+makeheaders -h src/bytecode/*.[ch] > src/bytecode/auto_includes.h
 sed -i '1i/* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */' src/bytecode/auto_includes.h
 
 "$GCC" -o main $CFLAGS $SRC_FNAMES

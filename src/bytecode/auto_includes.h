@@ -33,6 +33,7 @@ struct nametable_node_t *make_nametable_node(char c);
 struct nametable_t *make_nametable();
 typedef struct token_t token_t;
 struct token_t {
+        int type;
         const char *code;
         int code_len;
     };
@@ -102,6 +103,18 @@ struct value_t {
         int refcount;
         // allocate extra space for actual value...
     };
+#define VALUE_TYPE_NONE   0
+#define VALUE_TYPE_INT    1
+#define VALUE_TYPE_STR    2
+#define VALUE_TYPE_SYM    3
+#define VALUE_TYPE_FUN    4
+#define VALUE_TYPE_OBJ    5
+#define VALUE_TYPE_LIST   6
+#define VALUE_TYPE_BOOL   7
+#define FUN_TYPE_NONE          0
+#define FUN_TYPE_LAMBDA        1
+#define OBJ_TYPE_NONE          0
+#define OBJ_TYPE_SYMDICT       1
 #define INTERFACE 0
 #define EXPORT_INTERFACE 0
 #define LOCAL_INTERFACE 0

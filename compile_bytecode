@@ -1,0 +1,26 @@
+
+source ./scripts/fnames.sh # import: get_fnames
+
+GCC=gcc
+CFLAGS="-Wall -g -std=c99 -D DEBUG -rdynamic"
+
+
+src_fnames() {
+    PREFIX=$1
+    shift
+    for FNAME in $@; do
+        echo "$PREFIX/$FNAME.c"
+    done
+}
+
+SRC_FNAMES=$(
+
+    src_fnames src/util \
+        string_utils
+
+    src_fnames src/bytecode \
+        bytecode main
+)
+
+
+"$GCC" -o main $CFLAGS $SRC_FNAMES

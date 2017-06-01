@@ -131,12 +131,15 @@ struct token_t {
     int code_len;
 };
 
-struct compiler_t {
+struct functious_compiler_t {
     const char *code;
     struct nametable_t *nametable;
     struct action_block_t *action_blocks;
     struct lambda_template_t *lambda_templates;
 };
+
+struct functious_compiler_t *functious_compiler();
+int functious_compiler_compile(struct functious_compiler_t *compiler, const char *code);
 
 struct runtime_t {
     const struct nametable_t *nametable;

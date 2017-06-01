@@ -1,15 +1,8 @@
 
+source ./scripts/fnames.sh # import: get_fnames
+
 GCC=gcc
 CFLAGS="-Wall -g -std=c99 -D DEBUG -rdynamic"
-
-
-src_fnames() {
-    PREFIX=$1
-    shift
-    for FNAME in $@; do
-        echo "$PREFIX/$FNAME.c"
-    done
-}
 
 SRC_FNAMES=$(
 
@@ -18,9 +11,6 @@ SRC_FNAMES=$(
 
     src_fnames src/type \
         str int obj fun
-
-    src_fnames src/bytecode \
-        bytecode
 
     src_fnames src \
         op token lexer term parser \

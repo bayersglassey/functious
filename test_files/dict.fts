@@ -16,7 +16,7 @@
                     ?pop =entry_name
                     ?pop =entry_value
                 =
-                entry_name name ==
+                entry_name name ..==
                 [= ?list entry_value ?push]
                 [= search (entries .tail) @]
                 ?if
@@ -35,7 +35,7 @@
                     ?pop =entry_name
                     ?pop =entry_value
                 =
-                entry_name name ==
+                entry_name name ..==
                 [= (entries .tail) new_entry ?push]
                 [= (search (entries .tail) @) entry ?push]
                 ?if
@@ -54,8 +54,8 @@ Dict
     `z ..set 30 @
 =d
 
-(d `y ..get) (?list 20 ?push) == ?assert
-(d `x ..get) (?list 10 ?push) == ?assert
-(d `z ..get) (?list 30 ?push) == ?assert
-(d `a ..get) (?list) == ?assert
+(d `y ..get) (?list 20 ?push) ..== ?assert
+(d `x ..get) (?list 10 ?push) ..== ?assert
+(d `z ..get) (?list 30 ?push) ..== ?assert
+(d `a ..get) (?list) ..== ?assert
 

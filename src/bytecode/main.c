@@ -22,17 +22,32 @@ void print_help(){
 void compile_file(struct functious_compiler_t *compiler, const char *fname){
     int e;
     FILE *f = fopen(fname, "r");
+    long f_size;
+    char *f_buffer;
     if(f == NULL){
         printf("Could not open file: %s\n", fname);
         exit(1);
     }
-    e = functious_compiler_compile(compiler, "");
+
+    fseek(f, 0, SEEK_END);
+    f_size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+
+    f_buffer = malloc(f_size);
+    if(f_buffer == NULL){
+        printf("Could not allocate buffer for file: %s (%li bytes)\n", fname, f_size);
+        fclose(f);
+        exit(1);
+    }
+    fread(f_buffer, 1, f_size, f);
+    fclose(f);
+
+    e = functious_compiler_compile(compiler, f_buffer);
     if(e){
         printf("Could not compile file: %s\n", fname);
         exit(e);
     }
     printf("Compiled file: %s\n", fname);
-    fclose(f);
 }
 
 int main(int argc, char *argv[]){

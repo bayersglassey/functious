@@ -10,9 +10,10 @@ May 31, 2017:
  :x  =:x
 ..x       ..
 ::x =::x
-?dup ?drop ?swap ?stack
+?functious ?version
+?dup ?drop ?swap ?print ?printstack ?breakpoint
 ?obj ?lst ?head ?tail ?push ?pop ?is_empty
-?is_int ?is_bool ?is_str ?is_fun ?is_obj ?is_lst
+?is_int ?is_bool ?is_sym ?is_str ?is_fun ?is_obj ?is_lst
 ?true ?false ?if ?case
 [] () @
 `x 123 "abc"

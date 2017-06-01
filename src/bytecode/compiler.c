@@ -106,8 +106,49 @@ struct functious_compiler_t *make_functious_compiler(){
     return compiler;
 }
 
+struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler){
+    struct token_t token;
+    const char *code = compiler->code;
+    int code_len = 0;
+    char c;
+
+    /* eat whitespace and comments */
+    while(1){
+        while(c = *code, c != '\0' && isspace(c))code++;
+        c = *code;
+        if(c == '#'){
+            while(c = *code, c != '\0' && c != '\n')code++;
+        }else{
+            break;
+        }
+    }
+
+    c = code[code_len];
+    if(c == '\0'){
+    }else if(c == '"'){
+        while(c = code[code_len], c != '\0' && c != '"'){
+            if(c == '\\')code_len++;
+            if(code[code_len] != '\0')code_len++;
+        }
+    }else if(strchr("()[]{}", c) != NULL){
+        code_len++;
+    }else{
+        while(c = code[code_len], c != '\0' && isgraph(c) && strchr("()[]{}", c) == NULL)code_len++;
+    }
+
+    compiler->code = code + code_len;
+    token.code = code;
+    token.code_len = code_len;
+    return token;
+}
+
 int functious_compiler_compile(struct functious_compiler_t *compiler, const char *code){
+    struct token_t token;
     compiler->code = code;
+    do{
+        token = functious_compiler_get_token(compiler);
+        printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
+    }while(token.code_len > 0);
     return 0;
 }
 

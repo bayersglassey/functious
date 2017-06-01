@@ -1,0 +1,61 @@
+
+# A dictionary object
+
+[=f [=x [=z (f (x x @) @) z @]] ?dup @] =Y
+
+?obj
+
+    ?list =.entries
+
+    [=self =name
+        Y [=search [=entries
+            entries ?is_empty
+            [= ?list]
+            [=
+                entries .head
+                    ?pop =entry_name
+                    ?pop =entry_value
+                =
+                entry_name name ==
+                [= ?list entry_value ?push]
+                [= search (entries .tail) @]
+                ?if
+            ] ?if
+        ]] @ self .entries @
+    ] =::get
+
+    [=self =name [=value
+        ?list name ?push value ?push =new_entry
+        Y [=search [=entries
+            entries ?is_empty
+            [= ?list new_entry ?push ]
+            [=
+                entries .head
+                    ?dup =entry
+                    ?pop =entry_name
+                    ?pop =entry_value
+                =
+                entry_name name ==
+                [= (entries .tail) new_entry ?push]
+                [= (search (entries .tail) @) entry ?push]
+                ?if
+            ] ?if
+        ]] @ self .entries @
+        self ?swap =.entries
+    ]] =::set
+
+=Dict
+
+
+
+Dict
+    `x ..set 10 @
+    `y ..set 20 @
+    `z ..set 30 @
+=d
+
+(d `y ..get) (?list 20 ?push) == ?assert
+(d `x ..get) (?list 10 ?push) == ?assert
+(d `z ..get) (?list 30 ?push) == ?assert
+(d `a ..get) (?list) == ?assert
+

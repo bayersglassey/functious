@@ -46,6 +46,7 @@ struct functious_compiler_t {
         char *current_action;
     };
 struct functious_compiler_t *make_functious_compiler();
+struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler);
 int functious_compiler_compile(struct functious_compiler_t *compiler,const char *code);
 void print_version();
 void print_help();

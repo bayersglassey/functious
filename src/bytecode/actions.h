@@ -21,7 +21,7 @@
 #define ACTION_PRINTSTACK   19
 #define ACTION_BREAKPOINT   20
 #define ACTION_OBJ          21
-#define ACTION_LST          22
+#define ACTION_LIST         22
 #define ACTION_HEAD         23
 #define ACTION_TAIL         24
 #define ACTION_PUSH         25
@@ -32,7 +32,7 @@
 #define ACTION_IS_SYM       30
 #define ACTION_IS_FUN       31
 #define ACTION_IS_OBJ       32
-#define ACTION_IS_LST       33
+#define ACTION_IS_LIST      33
 #define ACTION_IS_BOOL      34
 #define ACTION_MKLAMBDA     35
 #define ACTION_LITERAL      36

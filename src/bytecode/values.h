@@ -5,7 +5,7 @@
 #define VALUE_TYPE_SYM    3
 #define VALUE_TYPE_FUN    4
 #define VALUE_TYPE_OBJ    5
-#define VALUE_TYPE_LST    6
+#define VALUE_TYPE_LIST   6
 #define VALUE_TYPE_BOOL   7
 
 #define FUN_TYPE_NONE          0

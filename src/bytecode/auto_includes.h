@@ -1,0 +1,111 @@
+/* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */
+#   define ACTION_BLOCK_ACTIONS_LEN 256
+typedef struct action_block_t action_block_t;
+struct action_block_t {
+        char actions[ACTION_BLOCK_ACTIONS_LEN];
+        struct action_block_t *next;
+    };
+struct action_block_t *make_action_block(struct action_block_t *next);
+typedef struct lambda_template_t lambda_template_t;
+struct lambda_template_t {
+        const struct action_block_t *action_block;
+        const char *action;
+        int upvals_len;
+        int *upvals;
+        int vars_len;
+        struct lambda_template_t *next;
+    };
+typedef struct nametable_node_t nametable_node_t;
+struct nametable_node_t {
+        char c;
+        int sym_i;
+        char *sym_name;
+        struct nametable_node_t *hit;
+        struct nametable_node_t *miss;
+    };
+typedef struct nametable_t nametable_t;
+struct nametable_t {
+        struct nametable_node_t *nodes;
+        int syms_len;
+        const char **sym_names;
+    };
+struct nametable_node_t *make_nametable_node(char c);
+struct nametable_t *make_nametable();
+typedef struct token_t token_t;
+struct token_t {
+        const char *code;
+        int code_len;
+    };
+typedef struct functious_compiler_t functious_compiler_t;
+struct functious_compiler_t {
+        const char *code;
+        struct nametable_t *nametable;
+        struct lambda_template_t *lambda_templates;
+        struct action_block_t *action_blocks;
+        struct action_block_t *current_action_block;
+        char *current_action;
+    };
+struct functious_compiler_t *make_functious_compiler();
+int functious_compiler_compile(struct functious_compiler_t *compiler,const char *code);
+void print_version();
+void print_help();
+void compile_file(struct functious_compiler_t *compiler,const char *fname);
+int main(int argc,char *argv[]);
+typedef struct runtime_t runtime_t;
+struct runtime_t {
+        const struct nametable_t *nametable;
+        const struct lambda_template_t *lambda_templates;
+        const struct action_block_t *current_action_block;
+        const char *current_action;
+    };
+typedef struct int_t int_t;
+struct int_t {
+        int i;
+    };
+typedef struct sym_t sym_t;
+struct sym_t {
+        int sym_i;
+    };
+typedef struct str_t str_t;
+struct str_t {
+        char *s;
+    };
+typedef struct fun_t fun_t;
+struct fun_t {
+        int type;
+        // if type is FUN_TYPE_LAMBDA, allocate extra space for lambda...
+    };
+typedef struct obj_t obj_t;
+struct obj_t {
+        int type;
+        // if type is OBJ_TYPE_SYMDICT, allocate extra space for object...
+    };
+typedef struct lambda_t lambda_t;
+typedef struct value_t value_t;
+struct lambda_t {
+        const struct lambda_template_t template;
+        struct value_t **upvals;
+    };
+typedef struct object_node_t object_node_t;
+struct object_node_t {
+        int sym_i;
+        struct object_node *less;
+        struct object_node *more;
+    };
+typedef struct object_t object_t;
+struct object_t {
+        struct object_node_t *nodes;
+    };
+struct value_t {
+        int type;
+        int refcount;
+        // allocate extra space for actual value...
+    };
+#define INTERFACE 0
+#define EXPORT_INTERFACE 0
+#define LOCAL_INTERFACE 0
+#define EXPORT
+#define LOCAL static
+#define PUBLIC
+#define PRIVATE
+#define PROTECTED

@@ -1,10 +1,45 @@
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 #include "includes.h"
 
 
+
+
+/*******************
+ * LAMBDA_TEMPLATE *
+ *******************/
+
+#if INTERFACE
+    struct lambda_template_t {
+        const struct action_block_t *action_block;
+        const char *action;
+        int upvals_len;
+        int *upvals;
+        int vars_len;
+        struct lambda_template_t *next;
+    };
+#endif
+
+
+
+/*************
+ * NAMETABLE *
+ *************/
+
+#if INTERFACE
+    struct nametable_node_t {
+        char c;
+        int sym_i;
+        char *sym_name;
+        struct nametable_node_t *hit;
+        struct nametable_node_t *miss;
+    };
+
+    struct nametable_t {
+        struct nametable_node_t *nodes;
+        int syms_len;
+        const char **sym_names;
+    };
+#endif
 
 struct nametable_node_t *make_nametable_node(char c){
     struct nametable_node_t *node = malloc(sizeof(*node));
@@ -27,14 +62,35 @@ struct nametable_t *make_nametable(){
 }
 
 
-struct action_block_t *make_action_block(struct action_block_t *next){
-    struct action_block_t *action_block = malloc(sizeof(*action_block));
-    if(action_block == NULL)return NULL;
-    memset(action_block->actions, ACTION_NONE, sizeof(*action_block) * ACTION_BLOCK_ACTIONS_LEN);
-    action_block->next = next;
-    return action_block;
-}
 
+
+/*********
+ * TOKEN *
+ *********/
+
+#if INTERFACE
+    struct token_t {
+        const char *code;
+        int code_len;
+    };
+#endif
+
+
+
+/**********************
+ * FUNCTIOUS_COMPILER *
+ **********************/
+
+#if INTERFACE
+    struct functious_compiler_t {
+        const char *code;
+        struct nametable_t *nametable;
+        struct lambda_template_t *lambda_templates;
+        struct action_block_t *action_blocks;
+        struct action_block_t *current_action_block;
+        char *current_action;
+    };
+#endif
 
 struct functious_compiler_t *make_functious_compiler(){
     struct functious_compiler_t *compiler = malloc(sizeof(*compiler));

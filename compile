@@ -2,16 +2,31 @@
 GCC=gcc
 CFLAGS="-Wall -g -std=c99 -D DEBUG -rdynamic"
 
-FNAMES="util/string_utils "
-FNAMES+="type/str type/int type/obj type/fun "
-FNAMES+="op token lexer term parser "
-FNAMES+="test_lexer test_parser "
-FNAMES+="bytecode/bytecode"
-FNAMES+="main"
 
-SRC_FNAMES=""
-for fname in $FNAMES; do
-    SRC_FNAMES+=" src/$fname.c"
-done
+src_fnames() {
+    PREFIX=$1
+    shift
+    for FNAME in $@; do
+        echo "$PREFIX/$FNAME.c"
+    done
+}
 
-"$GCC" -o main $SRC_FNAMES $CFLAGS
+SRC_FNAMES=$(
+
+    src_fnames src/util \
+        string_utils
+
+    src_fnames src/type \
+        str int obj fun
+
+    src_fnames src/bytecode \
+        bytecode
+
+    src_fnames src \
+        op token lexer term parser \
+        test_lexer test_parser \
+        main
+)
+
+
+"$GCC" -o main $CFLAGS $SRC_FNAMES

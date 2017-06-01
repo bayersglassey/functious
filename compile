@@ -6,6 +6,7 @@ FNAMES="util/string_utils "
 FNAMES+="type/str type/int type/obj type/fun "
 FNAMES+="op token lexer term parser "
 FNAMES+="test_lexer test_parser "
+FNAMES+="bytecode/bytecode"
 FNAMES+="main"
 
 SRC_FNAMES=""

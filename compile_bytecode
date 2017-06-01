@@ -22,5 +22,10 @@ SRC_FNAMES=$(
         bytecode main
 )
 
+# NOTE: For now I'm using a program, "makeheaders", to generate includes.h.
+# Not everyone has that, so it's not really portable, but maintaining C headers by hand is awful...
+#
+makeheaders -h src/bytecode/bytecode.[ch] > src/bytecode/includes.h
+sed -i '1i/* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */' src/bytecode/includes.h
 
 "$GCC" -o main $CFLAGS $SRC_FNAMES

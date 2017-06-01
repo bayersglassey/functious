@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../version.h"
-#include "bytecode.h"
+#include "includes.h"
 
 
 
@@ -42,7 +42,7 @@ int main(int argc, char *argv[]){
     int e;
     int n_source_strings = 0;
     int arg_i = 1;
-    struct functious_compiler_t *compiler = functious_compiler();
+    struct functious_compiler_t *compiler = make_functious_compiler();
     if(argc == 1){
         print_help();
         return 0;

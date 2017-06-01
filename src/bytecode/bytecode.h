@@ -1,5 +1,3 @@
-#ifndef _FUNCTIOUS_BYTECODE_H_
-#define _FUNCTIOUS_BYTECODE_H_
 
 #define VALUE_TYPE_NONE   0
 #define VALUE_TYPE_INT    1
@@ -134,12 +132,11 @@ struct token_t {
 struct functious_compiler_t {
     const char *code;
     struct nametable_t *nametable;
-    struct action_block_t *action_blocks;
     struct lambda_template_t *lambda_templates;
+    struct action_block_t *action_blocks;
+    struct action_block_t *current_action_block;
+    char *current_action;
 };
-
-struct functious_compiler_t *functious_compiler();
-int functious_compiler_compile(struct functious_compiler_t *compiler, const char *code);
 
 struct runtime_t {
     const struct nametable_t *nametable;
@@ -148,4 +145,3 @@ struct runtime_t {
     const char *current_action;
 };
 
-#endif

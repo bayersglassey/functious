@@ -155,7 +155,8 @@ int parse_int(const char *s, int s_len){
 int functious_compiler_compile(struct functious_compiler_t *compiler, const char *code){
     #define CMP_TOKEN(token, len, s) ((token).code_len == (len) && strncmp((token).code, (s), (len)) == 0)
     #define CMP_TOKEN_PREFIX(token, len, s) ((token).code_len > (len) && strncmp((token).code, (s), (len)) == 0)
-    #define ADD_ACTION(type)
+    #define ADD_ACTION(action, n_extra_bytes) if((e = action_block_push_action(compiler->current_action_block, (action), (n_extra_bytes))))return e
+    int e;
     struct token_t token;
     compiler->code = code;
     do{
@@ -163,33 +164,37 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         // printf("GOT TOKEN: <%.*s> %i\n", token.code_len, token.code, token.type);
         if(token.code_len == 0){
         }else if(token.code_len >= 2 && token.code[0] == '-' && isdigit(token.code[1])){
+            // Add a function (or #define) to verify that all following chars are digits.
+            // stick this in parse_int and have it return byref, actual return value is error.
             int i = -parse_int(token.code+1, token.code_len);
-            ADD_ACTION(ACTION_LITERAL);
+            printf("GOT INT: <%i>\n", i);
+            ADD_ACTION(ACTION_LITERAL, 0);
         }else if(isdigit(token.code[0])){
             int i = parse_int(token.code, token.code_len);
-            ADD_ACTION(ACTION_LITERAL);
+            printf("GOT INT: <%i>\n", i);
+            ADD_ACTION(ACTION_LITERAL, 0);
         }else if(CMP_TOKEN(token, 1, "@")){
-            ADD_ACTION(ACTION_APPLY);
+            ADD_ACTION(ACTION_APPLY, 0);
         }else if(CMP_TOKEN(token, 1, ".")){
-            ADD_ACTION(ACTION_PROP);
+            ADD_ACTION(ACTION_PROP, 0);
         }else if(CMP_TOKEN(token, 2, "..")){
-            ADD_ACTION(ACTION_METH);
+            ADD_ACTION(ACTION_METH, 0);
         }else if(CMP_TOKEN_PREFIX(token, 3, "=..")){
-            ADD_ACTION(ACTION_SETMETH);
+            ADD_ACTION(ACTION_SETMETH, 1);
         }else if(CMP_TOKEN_PREFIX(token, 2, "=.")){
-            ADD_ACTION(ACTION_SETPROP);
+            ADD_ACTION(ACTION_SETPROP, 1);
         }else if(CMP_TOKEN_PREFIX(token, 3, "=::")){
-            ADD_ACTION(ACTION_GETMETHDEF);
+            ADD_ACTION(ACTION_GETMETHDEF, 1);
         }else if(CMP_TOKEN_PREFIX(token, 2, "=:")){
-            ADD_ACTION(ACTION_SETPROPDEF);
+            ADD_ACTION(ACTION_SETPROPDEF, 1);
         }else if(CMP_TOKEN_PREFIX(token, 2, "..")){
-            ADD_ACTION(ACTION_GETMETH);
+            ADD_ACTION(ACTION_GETMETH, 1);
         }else if(CMP_TOKEN_PREFIX(token, 1, ".")){
-            ADD_ACTION(ACTION_GETPROP);
+            ADD_ACTION(ACTION_GETPROP, 1);
         }else if(CMP_TOKEN_PREFIX(token, 2, "::")){
-            ADD_ACTION(ACTION_SETMETHDEF);
+            ADD_ACTION(ACTION_SETMETHDEF, 1);
         }else if(CMP_TOKEN_PREFIX(token, 1, ":")){
-            ADD_ACTION(ACTION_GETPROPDEF);
+            ADD_ACTION(ACTION_GETPROPDEF, 1);
         }
     }while(token.code_len > 0);
     return 0;

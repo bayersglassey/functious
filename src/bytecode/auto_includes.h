@@ -1,4 +1,5 @@
 /* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */
+#include <stdlib.h>
 #   define ACTION_BLOCK_ACTIONS_LEN 256
 typedef struct action_block_t action_block_t;
 struct action_block_t {
@@ -6,6 +7,7 @@ struct action_block_t {
         struct action_block_t *next;
     };
 struct action_block_t *make_action_block(struct action_block_t *next);
+int action_block_push_action(struct action_block_t *action_block,char action,size_t n_extra_bytes);
 #define ACTION_NONE          0
 #define ACTION_FUNCTIOUS     1
 #define ACTION_VERSION       2

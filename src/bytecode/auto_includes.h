@@ -6,6 +6,46 @@ struct action_block_t {
         struct action_block_t *next;
     };
 struct action_block_t *make_action_block(struct action_block_t *next);
+#define ACTION_NONE          0
+#define ACTION_FUNCTIOUS     1
+#define ACTION_VERSION       2
+#define ACTION_GETVAR        3 // x
+#define ACTION_GETPROP       4 // .x
+#define ACTION_GETPROPDEF    5 // :x
+#define ACTION_GETMETH       6 // ..x
+#define ACTION_GETMETHDEF    7 // ::x
+#define ACTION_SETVAR        8 // =x
+#define ACTION_SETPROP       9 // =.x
+#define ACTION_SETPROPDEF   10 // =:x
+#define ACTION_SETMETH      11 // =..x
+#define ACTION_SETMETHDEF   12 // =::x
+#define ACTION_PROP         13 // .
+#define ACTION_METH         14 // ..
+#define ACTION_DUP          15
+#define ACTION_DROP         16
+#define ACTION_SWAP         17
+#define ACTION_PRINT        18
+#define ACTION_PRINTSTACK   19
+#define ACTION_BREAKPOINT   20
+#define ACTION_ASSERT       21
+#define ACTION_OBJ          22
+#define ACTION_LIST         23
+#define ACTION_HEAD         24
+#define ACTION_TAIL         25
+#define ACTION_PUSH         26
+#define ACTION_POP          27
+#define ACTION_IS_EMPTY     28
+#define ACTION_IS_INT       29
+#define ACTION_IS_STR       30
+#define ACTION_IS_SYM       31
+#define ACTION_IS_FUN       32
+#define ACTION_IS_OBJ       33
+#define ACTION_IS_LIST      34
+#define ACTION_IS_BOOL      35
+#define ACTION_MKLAMBDA     36
+#define ACTION_LITERAL      37
+#define ACTION_APPLY        38
+#define ACTION_NEXT_BLOCK   39
 typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {
         const struct action_block_t *action_block;
@@ -33,7 +73,6 @@ struct nametable_node_t *make_nametable_node(char c);
 struct nametable_t *make_nametable();
 typedef struct token_t token_t;
 struct token_t {
-        int type;
         const char *code;
         int code_len;
     };
@@ -48,6 +87,7 @@ struct functious_compiler_t {
     };
 struct functious_compiler_t *make_functious_compiler();
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler);
+int parse_int(const char *s,int s_len);
 int functious_compiler_compile(struct functious_compiler_t *compiler,const char *code);
 void print_version();
 void print_help();

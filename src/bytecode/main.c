@@ -15,6 +15,7 @@ void print_help(){
         "Compiles FILE as a source file\n"
         " -h, --help               Displays this help text and exits\n"
         "     --version            Displays version and exits\n"
+        " -f FILE                  Compiles FILE as a source file\n"
         " -c CODE                  Compiles CODE as a source string\n"
     );
 }
@@ -57,6 +58,7 @@ void compile_file(struct functious_compiler_t *compiler, const char *fname){
 int main(int argc, char *argv[]){
     int e;
     int n_source_strings = 0;
+    int n_source_files = 0;
     int arg_i = 1;
     struct functious_compiler_t *compiler = make_functious_compiler();
     if(argc == 1){
@@ -106,6 +108,16 @@ int main(int argc, char *argv[]){
                                 }
                                 printf("Compiled source string #%i\n", n_source_strings);
                                 break;
+                            case 'f':
+                                arg_i++;
+                                n_source_files++;
+                                if(arg_c[1] != '\0' || arg_i >= argc){
+                                    printf("Expected argument after option '%c' in \"%s\"\n", c, arg);
+                                    return -1;
+                                }
+                                arg = argv[arg_i];
+                                compile_file(compiler, arg);
+                                break;
                             case 'h':
                                 print_help();
                                 return 0;
@@ -124,10 +136,11 @@ int main(int argc, char *argv[]){
     }
     while(arg_i < argc){
         const char *arg = argv[arg_i];
+        n_source_files++;
         compile_file(compiler, arg);
         arg_i++;
     }
-    printf("Compiled successfully!\n");
+    printf("Compiled successfully! (%i files, %i strings)\n", n_source_files, n_source_strings);
     print_functious_compiler(compiler, "\n");
     printf("\n");
     return 0;

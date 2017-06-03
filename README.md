@@ -31,13 +31,16 @@ I'm using `.fts` as a file extension for Functious source, but the compiler will
 ```
     ./main myfile1.fts myfile2.fts
 
+    # equivalently:
+    ./main -f myfile1.fts -f myfile2.fts
+
     ./main -c '
         1 =x 2 =y
     ' -c '
         ?obj x y ..+ =.sum =my_obj
     '
 
-    ./main mylibrary.fts -c '
+    ./main -f mylibrary.fts -c '
         my_library .function =f
         3 f @
     '

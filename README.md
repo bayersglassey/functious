@@ -16,6 +16,35 @@ Running `main` with no arguments shows the various options.
     ./main
 ```
 
+UPDATE: Actually at the moment I'm working on the bytecode compiler.  
+It's set up as a separate program with its own entry point, so compile and run like this:  
+
+```
+    ./compile_bytecode
+    ./main
+```
+
+The bytecode has its own (text-based) syntax.  
+The compiler can read from files or command-line arguments (using the `-c` option).  
+I'm using `.fts` as a file extension for Functious source, but the compiler will accept any file.  
+
+```
+    ./main myfile1.fts myfile2.fts
+
+    ./main -c '
+        1 =x 2 =y
+    ' -c '
+        ?obj x y ..+ =.sum =my_obj
+    '
+
+    ./main mylibrary.fts -c '
+        my_library .function =f
+        3 f @
+    '
+```
+
+The bytecode [has its own README](../src/README_BYTECODE.md).
+
 # Example
 
 Functious has no IO primitives, only abstract data types: but we can use those to model an IO system.  

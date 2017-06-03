@@ -8,7 +8,10 @@ This readme is just an outline for now...
 The bytecode language has a text representation, and is designed to be reasonably easy to write by hand.  
 The plan is to write the compiler for Functious in it.  
 
-All tokens must be separated by whitespace, except for parentheses/brackets/braces.  
+All tokens must be separated by whitespace, with the partial exception of parentheses/brackets/braces:  
+The opening symbol can be immediately followed by non-whitespace, and the closing symbol can be immediately preceded by non-whitespace.  
+For example, the following is valid: `a (b c d) e`  
+
 Comments begin with `#` and go to end of line: `1 2 #this is a comment`  
 
 Each opcode is represented by a single token, with 1 exception: functions are written `[ <function body> ]`.  
@@ -25,10 +28,10 @@ For instance, the following lines of bytecode are equivalent, but have increasin
 
 ## Example
 
-Given the following Functious code:
+Given the following Functious code:  
 
 ```
-    my_function = obj: obj.(sum = obj.x + obj.y)
+    my_function = o: o.(sum = o.x + o.y)
     my_object = $(
         x = 1
         y = 2
@@ -36,11 +39,11 @@ Given the following Functious code:
     another_object = my_function @ my_object
 ```
 
-The compiled bytecode would look something like:
+The compiled bytecode would look something like (or probably exactly like):  
 
 ```
-    [=obj
-        obj (obj .x obj .y ..+) =.sum
+    [=o
+        o (o .x o .y ..+) =.sum
     ] =my_function
 
     ?obj

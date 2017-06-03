@@ -46,7 +46,7 @@ I'm using `.fts` as a file extension for Functious source, but the compiler will
     '
 ```
 
-The bytecode [has its own README](../src/README_BYTECODE.md).
+The bytecode [has its own README](/README_BYTECODE.md).
 
 # Example
 

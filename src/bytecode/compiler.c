@@ -221,16 +221,26 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
 void print_functious_compiler(struct functious_compiler_t *compiler, const char *space){
     printf("Compiler");
     if(compiler == NULL){printf(" NULL"); return;}
+    int n_actions = 0;
+    int n_action_blocks = 0;
     const struct action_block_t *action_block = compiler->action_blocks;
     while(action_block != NULL){
         int action_i = 0;
-        printf("%s  Action Block", space);
+        printf("%s  Action Block #%i", space, n_action_blocks);
         while(action_i < ACTION_BLOCK_ACTIONS_LEN){
             const char *action = action_block->actions + action_i;
-            printf("%s    %2i: ", space, action_i);
+            if(*action != ACTION_NONE){
+                printf("%s    %3i %2i: ", space, n_actions, action_i);
+            }else{
+                printf("%s    --- %2i: ", space, action_i);
+            }
             print_action(action);
             action_i += get_action_size(*action);
+            if(*action != ACTION_NONE)n_actions++;
         }
         action_block = action_block->next;
+        n_action_blocks++;
     }
+    printf("%sTotal action blocks: %i", space, n_action_blocks);
+    printf("%sTotal actions: %i", space, n_actions);
 }

@@ -66,7 +66,10 @@ char get_action_name_from_code(const char *code, int code_len){
 size_t get_action_size(char action){
     if(action == ACTION_LITERAL){
         return 1 + sizeof(struct value_t **);
-    }else if(action >= ACTION_NAME_RANGE_START && action < ACTION_NAME_RANGE_END){
+    }else if(
+        (action >= ACTION_NAME_RANGE_START && action < ACTION_NAME_RANGE_END)
+        || action == ACTION_GETVAR || action == ACTION_GETUPVAL
+    ){
         return 1 + sizeof(struct sym_t *);
     }else{
         return 1;

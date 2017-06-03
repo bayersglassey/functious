@@ -24,6 +24,7 @@ void compile_file(struct functious_compiler_t *compiler, const char *fname){
     FILE *f = fopen(fname, "r");
     long f_size;
     char *f_buffer;
+    size_t n_read_bytes;
     if(f == NULL){
         printf("Could not open file: %s\n", fname);
         exit(1);
@@ -33,14 +34,17 @@ void compile_file(struct functious_compiler_t *compiler, const char *fname){
     f_size = ftell(f);
     fseek(f, 0, SEEK_SET);
 
-    f_buffer = malloc(f_size);
+    f_buffer = malloc(f_size + 1);
     if(f_buffer == NULL){
         printf("Could not allocate buffer for file: %s (%li bytes)\n", fname, f_size);
         fclose(f);
         exit(1);
     }
-    fread(f_buffer, 1, f_size, f);
+    n_read_bytes = fread(f_buffer, 1, f_size, f);
     fclose(f);
+
+    f_buffer[n_read_bytes] = '\0';
+    printf("Got file contents:\n%s\n", f_buffer);
 
     e = functious_compiler_compile(compiler, f_buffer);
     if(e){

@@ -17,7 +17,7 @@
 struct action_block_t *make_action_block(struct action_block_t *next){
     struct action_block_t *action_block = malloc(sizeof(*action_block));
     if(action_block == NULL)return NULL;
-    memset(action_block->actions, ACTION_NONE, sizeof(*action_block) * ACTION_BLOCK_ACTIONS_LEN);
+    memset(action_block->actions, ACTION_NONE, ACTION_BLOCK_ACTIONS_LEN);
     action_block->next = next;
     return action_block;
 }

@@ -1,9 +1,9 @@
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <ctype.h>
 #include <string.h>
 #include <stdbool.h>
-
 
 bool startswith(const char *str1, const char *str2){
     return strncmp(str1, str2, strlen(str1)) == 0;
@@ -16,6 +16,13 @@ char makeprint(char c){
 
 const char *string_or_NULL(const char *s){
     return s == NULL ? "<NULL>" : s;
+}
+
+char *strdup(const char *s1){
+    char *s2 = malloc(strlen(s1) + 1);
+    if(s2 == NULL)return NULL;
+    strcpy(s2, s1);
+    return s2;
 }
 
 void print_escaped(char *s){

@@ -1,13 +1,15 @@
 /* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */
 #include <stdlib.h>
-#   define ACTION_BLOCK_ACTIONS_LEN 256
+#   define ACTION_BLOCK_ACTIONS_LEN 32
 typedef struct action_block_t action_block_t;
 struct action_block_t {
         char actions[ACTION_BLOCK_ACTIONS_LEN];
         struct action_block_t *next;
     };
 struct action_block_t *make_action_block(struct action_block_t *next);
-int action_block_push_action(struct action_block_t *action_block,char action,size_t n_extra_bytes);
+const char *get_action_title(char action);
+size_t action_size(char action);
+void print_action(const char *action);
 #define ACTION_NONE          0
 #define ACTION_FUNCTIOUS     1
 #define ACTION_VERSION       2
@@ -47,7 +49,16 @@ int action_block_push_action(struct action_block_t *action_block,char action,siz
 #define ACTION_MKLAMBDA     36
 #define ACTION_LITERAL      37
 #define ACTION_APPLY        38
-#define ACTION_NEXT_BLOCK   39
+#define ACTIONS             39
+#define ACTION_NAME_RANGE_START (ACTION_GETVAR)
+#define ACTION_NAME_RANGE_END   (ACTION_SETMETHDEF + 1)
+#define ACTION_TITLES { \
+    "None", "Functious", "Version", "GetVar", "GetProp", "GetPropDef", "GetMeth", "GetMethDef", \
+    "SetVar", "SetProp", "SetProfDef", "SetMeth", "SetMethDef", "Prop", "Meth", "Dup", "Drop", "Swap", \
+    "Print", "PrintStack", "Breakpoint", "Assert", "Obj", "List", "Head", "Tail", "Push", "Pop", \
+    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "MakeLambda", "Literal", \
+    "Apply" \
+};
 typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {
         const struct action_block_t *action_block;
@@ -90,7 +101,9 @@ struct functious_compiler_t {
 struct functious_compiler_t *make_functious_compiler();
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler);
 int parse_int(const char *s,int s_len);
+int functious_compiler_push_action(struct functious_compiler_t *compiler,char action,size_t n_extra_bytes);
 int functious_compiler_compile(struct functious_compiler_t *compiler,const char *code);
+void print_functious_compiler(struct functious_compiler_t *compiler,const char *space);
 void print_version();
 void print_help();
 void compile_file(struct functious_compiler_t *compiler,const char *fname);
@@ -102,32 +115,10 @@ struct runtime_t {
         const struct action_block_t *current_action_block;
         const char *current_action;
     };
-typedef struct int_t int_t;
-struct int_t {
-        int i;
-    };
-typedef struct sym_t sym_t;
-struct sym_t {
-        int sym_i;
-    };
-typedef struct str_t str_t;
-struct str_t {
-        char *s;
-    };
-typedef struct fun_t fun_t;
-struct fun_t {
-        int type;
-        // if type is FUN_TYPE_LAMBDA, allocate extra space for lambda...
-    };
-typedef struct obj_t obj_t;
-struct obj_t {
-        int type;
-        // if type is OBJ_TYPE_SYMDICT, allocate extra space for object...
-    };
 typedef struct lambda_t lambda_t;
 typedef struct value_t value_t;
 struct lambda_t {
-        const struct lambda_template_t template;
+        const struct lambda_template_t *template;
         struct value_t **upvals;
     };
 typedef struct object_node_t object_node_t;
@@ -140,11 +131,56 @@ typedef struct object_t object_t;
 struct object_t {
         struct object_node_t *nodes;
     };
+typedef struct int_t int_t;
+struct int_t {
+        int i;
+    };
+typedef struct sym_t sym_t;
+struct sym_t {
+        int sym_i;
+        const char *name;
+    };
+typedef struct str_t str_t;
+struct str_t {
+        char *s;
+    };
+typedef struct fun_t fun_t;
+struct fun_t {
+        int type;
+        union {
+            struct lambda_t lambda;
+        } data;
+    };
+typedef struct obj_t obj_t;
+struct obj_t {
+        int type;
+        union {
+            struct object_t *object;
+        } data;
+    };
 struct value_t {
         int type;
         int refcount;
         // allocate extra space for actual value...
     };
+void init_lambda(struct lambda_t *lambda,const struct lambda_template_t *template);
+void init_object(struct object_t *object);
+struct int_t *value_int(struct value_t *value);
+struct str_t *value_str(struct value_t *value);
+struct sym_t *value_sym(struct value_t *value);
+struct fun_t *value_fun(struct value_t *value);
+struct obj_t *value_obj(struct value_t *value);
+struct value_t *make_value_int(int i);
+struct value_t *make_value_sym(int sym_i,const char *name);
+struct value_t *make_value_str(const char *s);
+struct value_t *make_value_fun(int type);
+struct value_t *make_value_obj(int type);
+void print_int(struct int_t *ii);
+void print_str(struct str_t *ss);
+void print_sym(struct sym_t *sym);
+void print_fun(struct fun_t *fun);
+void print_obj(struct obj_t *obj);
+void print_value(struct value_t *value);
 #define VALUE_TYPE_NONE   0
 #define VALUE_TYPE_INT    1
 #define VALUE_TYPE_STR    2
@@ -156,7 +192,7 @@ struct value_t {
 #define FUN_TYPE_NONE          0
 #define FUN_TYPE_LAMBDA        1
 #define OBJ_TYPE_NONE          0
-#define OBJ_TYPE_SYMDICT       1
+#define OBJ_TYPE_OBJECT        1
 #define INTERFACE 0
 #define EXPORT_INTERFACE 0
 #define LOCAL_INTERFACE 0

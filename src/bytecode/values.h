@@ -12,4 +12,4 @@
 #define FUN_TYPE_LAMBDA        1
 
 #define OBJ_TYPE_NONE          0
-#define OBJ_TYPE_SYMDICT       1
+#define OBJ_TYPE_OBJECT        1

@@ -152,11 +152,29 @@ int parse_int(const char *s, int s_len){
     return n;
 }
 
+int functious_compiler_push_action(struct functious_compiler_t *compiler, char action, size_t n_extra_bytes){
+    if(compiler->current_action + 1 + n_extra_bytes >= compiler->current_action_block->actions + ACTION_BLOCK_ACTIONS_LEN){
+        struct action_block_t *new_action_block = make_action_block(compiler->current_action_block);
+        if(new_action_block == NULL)return -1;
+        compiler->current_action_block = new_action_block;
+        compiler->current_action = new_action_block->actions;
+    }
+    *compiler->current_action = action;
+    compiler->current_action += 1 + n_extra_bytes;
+    return 0;
+}
+
 int functious_compiler_compile(struct functious_compiler_t *compiler, const char *code){
     #define CMP_TOKEN(token, len, s) ((token).code_len == (len) && strncmp((token).code, (s), (len)) == 0)
     #define CMP_TOKEN_PREFIX(token, len, s) ((token).code_len > (len) && strncmp((token).code, (s), (len)) == 0)
-    #define ADD_ACTION(action, n_extra_bytes) if((e = action_block_push_action(compiler->current_action_block, (action), (n_extra_bytes))))return e
-    int e;
+    #define ADD_ACTION(action, n_extra_bytes) { \
+        int e = functious_compiler_push_action(compiler, (action), (n_extra_bytes)); \
+        if(e)return e; \
+    }
+    #define ADD_ACTION_LITERAL(value) { \
+        ADD_ACTION(ACTION_LITERAL, sizeof(struct value_t *)); \
+        *(struct value_t **)(compiler->current_action - sizeof(struct value_t *)) = value; \
+    }
     struct token_t token;
     compiler->code = code;
     do{
@@ -166,13 +184,13 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         }else if(token.code_len >= 2 && token.code[0] == '-' && isdigit(token.code[1])){
             // Add a function (or #define) to verify that all following chars are digits.
             // stick this in parse_int and have it return byref, actual return value is error.
-            int i = -parse_int(token.code+1, token.code_len);
-            printf("GOT INT: <%i>\n", i);
-            ADD_ACTION(ACTION_LITERAL, 0);
+            int i = -parse_int(token.code+1, token.code_len-1);
+            struct value_t *value = make_value_int(i);
+            ADD_ACTION_LITERAL(value);
         }else if(isdigit(token.code[0])){
             int i = parse_int(token.code, token.code_len);
-            printf("GOT INT: <%i>\n", i);
-            ADD_ACTION(ACTION_LITERAL, 0);
+            struct value_t *value = make_value_int(i);
+            ADD_ACTION_LITERAL(value);
         }else if(CMP_TOKEN(token, 1, "@")){
             ADD_ACTION(ACTION_APPLY, 0);
         }else if(CMP_TOKEN(token, 1, ".")){
@@ -180,24 +198,39 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         }else if(CMP_TOKEN(token, 2, "..")){
             ADD_ACTION(ACTION_METH, 0);
         }else if(CMP_TOKEN_PREFIX(token, 3, "=..")){
-            ADD_ACTION(ACTION_SETMETH, 1);
+            ADD_ACTION(ACTION_SETMETH, 0);
         }else if(CMP_TOKEN_PREFIX(token, 2, "=.")){
-            ADD_ACTION(ACTION_SETPROP, 1);
+            ADD_ACTION(ACTION_SETPROP, 0);
         }else if(CMP_TOKEN_PREFIX(token, 3, "=::")){
-            ADD_ACTION(ACTION_GETMETHDEF, 1);
+            ADD_ACTION(ACTION_GETMETHDEF, 0);
         }else if(CMP_TOKEN_PREFIX(token, 2, "=:")){
-            ADD_ACTION(ACTION_SETPROPDEF, 1);
+            ADD_ACTION(ACTION_SETPROPDEF, 0);
         }else if(CMP_TOKEN_PREFIX(token, 2, "..")){
-            ADD_ACTION(ACTION_GETMETH, 1);
+            ADD_ACTION(ACTION_GETMETH, 0);
         }else if(CMP_TOKEN_PREFIX(token, 1, ".")){
-            ADD_ACTION(ACTION_GETPROP, 1);
+            ADD_ACTION(ACTION_GETPROP, 0);
         }else if(CMP_TOKEN_PREFIX(token, 2, "::")){
-            ADD_ACTION(ACTION_SETMETHDEF, 1);
+            ADD_ACTION(ACTION_SETMETHDEF, 0);
         }else if(CMP_TOKEN_PREFIX(token, 1, ":")){
-            ADD_ACTION(ACTION_GETPROPDEF, 1);
+            ADD_ACTION(ACTION_GETPROPDEF, 0);
         }
     }while(token.code_len > 0);
     return 0;
 }
 
-
+void print_functious_compiler(struct functious_compiler_t *compiler, const char *space){
+    printf("Compiler");
+    if(compiler == NULL){printf(" NULL"); return;}
+    const struct action_block_t *action_block = compiler->current_action_block;
+    while(action_block != NULL){
+        int action_i = 0;
+        printf("%s  Action Block", space);
+        while(action_i < ACTION_BLOCK_ACTIONS_LEN){
+            const char *action = action_block->actions + action_i;
+            printf("%s    ", space);
+            print_action(action);
+            action_i += action_size(*action);
+        }
+        action_block = action_block->next;
+    }
+}

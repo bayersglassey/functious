@@ -123,6 +123,9 @@ int main(int argc, char *argv[]){
         compile_file(compiler, arg);
         arg_i++;
     }
+    printf("Compiled successfully!\n");
+    print_functious_compiler(compiler, "\n");
+    printf("\n");
     return 0;
 }
 

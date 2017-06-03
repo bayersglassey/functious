@@ -38,4 +38,15 @@
 #define ACTION_MKLAMBDA     36
 #define ACTION_LITERAL      37
 #define ACTION_APPLY        38
-#define ACTION_NEXT_BLOCK   39
+#define ACTIONS             39
+
+#define ACTION_NAME_RANGE_START (ACTION_GETVAR)
+#define ACTION_NAME_RANGE_END   (ACTION_SETMETHDEF + 1)
+
+#define ACTION_TITLES { \
+    "None", "Functious", "Version", "GetVar", "GetProp", "GetPropDef", "GetMeth", "GetMethDef", \
+    "SetVar", "SetProp", "SetProfDef", "SetMeth", "SetMethDef", "Prop", "Meth", "Dup", "Drop", "Swap", \
+    "Print", "PrintStack", "Breakpoint", "Assert", "Obj", "List", "Head", "Tail", "Push", "Pop", \
+    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "MakeLambda", "Literal", \
+    "Apply" \
+};

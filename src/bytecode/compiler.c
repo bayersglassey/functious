@@ -126,9 +126,16 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
     c = code[code_len];
     if(c == '\0'){
     }else if(c == '"'){
-        while(c = code[code_len], c != '\0' && c != '"'){
-            if(c == '\\')code_len++;
-            if(code[code_len] != '\0')code_len++;
+        code_len++;
+        while(1){
+            if(code[code_len] == '\\'){
+                code_len++;
+                if(code[code_len] != '\0')code_len++;
+                continue;
+            }
+            if(code[code_len] == '\0')break;
+            if(code[code_len] == '"'){code_len++; break;}
+            code_len++;
         }
     }else if(strchr("()[]{}", c) != NULL){
         code_len++;
@@ -142,14 +149,48 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
     return token;
 }
 
-int parse_int(const char *s, int s_len){
+int parse_int(const char *code, int code_len){
     int n = 0;
-    while(s_len > 0){
-        n = n * 10 + (*s - '0');
-        s++;
-        s_len--;
+    int code_i;
+    for(code_i = 0; code_i < code_len; code_i++){
+        n = n * 10 + (code[code_i] - '0');
     }
     return n;
+}
+
+char *parse_str(const char *code, int code_len){
+    char *s0 = malloc(code_len+1);
+    char *s = s0;
+    int code_i;
+    for(code_i = 0; code_i < code_len; code_i++){
+        char c = code[code_i];
+        if(c=='\\'){
+            code_i++;
+            char c2 = code[code_i];
+            if(c2 == 'a')*s = '\a';
+            else if(c2 == 'b')*s = '\b';
+            else if(c2 == 'f')*s = '\f';
+            else if(c2 == 'n')*s = '\n';
+            else if(c2 == 'r')*s = '\r';
+            else if(c2 == 't')*s = '\t';
+            else if(c2 == 'v')*s = '\v';
+            else if(c2 == '\\')*s = '\\';
+            else if(c2 == '\'')*s = '\'';
+            else if(c2 == '"')*s = '"';
+            else if(c2 == '0')*s = '\0';
+            // Not implemented, but easy enough: octal, binary, hex, unicode, etc
+            else{
+                // Should we throw an error here?
+                // How would this function report errors?
+                // Anyway for now we do nothing.
+            }
+        }else{
+            *s = c;
+        }
+        s++;
+    }
+    *s = '\0';
+    return s0;
 }
 
 int functious_compiler_push_action(struct functious_compiler_t *compiler, char action){
@@ -181,7 +222,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     compiler->code = code;
     do{
         token = functious_compiler_get_token(compiler);
-        // printf("GOT TOKEN: <%.*s> %i\n", token.code_len, token.code, token.type);
+        // printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
         if(token.code_len == 0){
         }else if(token.code[0] == '?'){
             char action = get_action_from_code(token.code, token.code_len);
@@ -209,6 +250,10 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             }else if(isdigit(token.code[0])){
                 int i = parse_int(token.code, token.code_len);
                 struct value_t *value = make_value_int(i);
+                ADD_ACTION_LITERAL(value);
+            }else if(token.code[0] == '"'){
+                char *s = parse_str(token.code+1, token.code_len-2);
+                struct value_t *value = make_value_str(s);
                 ADD_ACTION_LITERAL(value);
             }else{
                 ADD_ACTION(ACTION_GETVAR);

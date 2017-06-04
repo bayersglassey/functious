@@ -111,7 +111,8 @@ struct functious_compiler_t {
     };
 struct functious_compiler_t *make_functious_compiler();
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler);
-int parse_int(const char *s,int s_len);
+int parse_int(const char *code,int code_len);
+char *parse_str(const char *code,int code_len);
 int functious_compiler_push_action(struct functious_compiler_t *compiler,char action);
 int functious_compiler_compile(struct functious_compiler_t *compiler,const char *code);
 void print_functious_compiler(struct functious_compiler_t *compiler,const char *space);

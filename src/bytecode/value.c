@@ -165,7 +165,7 @@ void print_int(struct int_t *ii){
 void print_str(struct str_t *ss){
     printf("Str");
     if(ss == NULL){printf(" NULL"); return;}
-    printf(" s=%s", ss->s);
+    printf(" s=\"%s\"", string_or_NULL(ss->s));
 }
 void print_sym(struct sym_t *sym){
     printf("Sym");

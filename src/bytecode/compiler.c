@@ -276,10 +276,10 @@ void print_functious_compiler(struct functious_compiler_t *compiler, const char 
             const char *action = action_block->actions + action_i;
             if(*action != ACTION_NONE){
                 printf("%s    %3i %2i: ", space, n_actions, action_i);
+                print_action(action);
             }else{
-                printf("%s    --- %2i: ", space, action_i);
+                printf("%s    --- %2i: ---", space, action_i);
             }
-            print_action(action);
             action_i += get_action_size(*action);
             if(*action != ACTION_NONE)n_actions++;
         }

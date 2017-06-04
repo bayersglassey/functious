@@ -67,23 +67,23 @@ void init_object(struct object_t *object){
 
 
 struct int_t *value_int(struct value_t *value){
-    return (struct int_t *)((char *)value + sizeof(struct int_t));
+    return (struct int_t *)((char *)value + sizeof(struct value_t));
 }
 
 struct str_t *value_str(struct value_t *value){
-    return (struct str_t *)((char *)value + sizeof(struct str_t));
+    return (struct str_t *)((char *)value + sizeof(struct value_t));
 }
 
 struct sym_t *value_sym(struct value_t *value){
-    return (struct sym_t *)((char *)value + sizeof(struct sym_t));
+    return (struct sym_t *)((char *)value + sizeof(struct value_t));
 }
 
 struct fun_t *value_fun(struct value_t *value){
-    return (struct fun_t *)((char *)value + sizeof(struct fun_t));
+    return (struct fun_t *)((char *)value + sizeof(struct value_t));
 }
 
 struct obj_t *value_obj(struct value_t *value){
-    return (struct obj_t *)((char *)value + sizeof(struct obj_t));
+    return (struct obj_t *)((char *)value + sizeof(struct value_t));
 }
 
 

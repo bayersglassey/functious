@@ -135,9 +135,11 @@ struct lambda_t {
     };
 typedef struct object_node_t object_node_t;
 struct object_node_t {
+        int refcount;
         int sym_i;
-        struct object_node *less;
-        struct object_node *more;
+        struct value_t *value;
+        struct object_node_t *less;
+        struct object_node_t *more;
     };
 typedef struct object_t object_t;
 struct object_t {
@@ -177,6 +179,12 @@ struct value_t {
     };
 void init_lambda(struct lambda_t *lambda,const struct lambda_template_t *template);
 void init_object(struct object_t *object);
+struct object_node_t *make_object_node(int sym_i,struct value_t *value);
+struct value_t *object_get(struct object_t *object,int sym_i);
+struct object_t *object_set(struct object_t *object,int sym_i,struct value_t *value);
+struct object_t *object_set_destructive(struct object_t *object,int sym_i,struct value_t *value);
+void attach_value(struct value_t *value);
+void detach_value(struct value_t *value);
 struct int_t *value_int(struct value_t *value);
 struct str_t *value_str(struct value_t *value);
 struct sym_t *value_sym(struct value_t *value);

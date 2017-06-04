@@ -3,6 +3,15 @@
 #include "includes.h"
 #include "values.h"
 
+#define VALUE_TYPE_NONE   0
+#define VALUE_TYPE_INT    1
+#define VALUE_TYPE_STR    2
+#define VALUE_TYPE_SYM    3
+#define VALUE_TYPE_FUN    4
+#define VALUE_TYPE_OBJ    5
+#define VALUE_TYPE_LIST   6
+#define VALUE_TYPE_BOOL   7
+
 #if INTERFACE
     struct lambda_t {
         const struct lambda_template_t *template;
@@ -10,9 +19,11 @@
     };
 
     struct object_node_t {
+        int refcount;
         int sym_i;
-        struct object_node *less;
-        struct object_node *more;
+        struct value_t *value;
+        struct object_node_t *less;
+        struct object_node_t *more;
     };
 
     struct object_t {
@@ -54,17 +65,140 @@
 #endif
 
 
+
+
+/**********
+ * LAMBDA *
+ **********/
+
 void init_lambda(struct lambda_t *lambda, const struct lambda_template_t *template){
     lambda->template = template;
     lambda->upvals = malloc(sizeof(*lambda->upvals) * template->upvals_len);
     // CALLER SHOULD INITIALIZE THE UPVALS RIGHT AWAY! AND CHECK THEM FOR NULL
 }
 
+
+
+/**********
+ * OBJECT *
+ **********/
+
 void init_object(struct object_t *object){
     object->nodes = NULL;
 }
 
+struct object_node_t *make_object_node(int sym_i, struct value_t *value){
+    struct object_node_t *node = malloc(sizeof(*node));
+    if(node == NULL)return NULL;
+    node->refcount = 1;
+    node->sym_i = sym_i;
+    node->value = value;
+    if(value != NULL)attach_value(value);
+    node->less = NULL;
+    node->more = NULL;
+    return node;
+}
 
+struct value_t *object_get(struct object_t *object, int sym_i){
+    struct object_node_t *node = object->nodes;
+    while(node != NULL){
+        if(sym_i == node->sym_i){
+            return node->value;
+        }else if(sym_i < node->sym_i){
+            node = node->less;
+        }else{
+            node = node->more;
+        }
+    }
+    return NULL;
+}
+
+struct object_t *object_set(struct object_t *object, int sym_i, struct value_t *value){
+    /*
+        Right now our algorithm assumes it's setting a different value than was previously
+        stored at the given key (that is, sym_i).
+        So it allocates a new object & nodes right from the start.
+        We could avoid this by checking whether the value is different, but that might be
+        so expensive as to not be worth checking first.
+    */
+
+    struct object_t *new_object = malloc(sizeof(*new_object));
+    if(new_object == NULL)return NULL;
+
+    init_object(new_object);
+    struct object_node_t **new_node_ptr = &new_object->nodes;
+    struct object_node_t *node = object->nodes;
+
+    while(node != NULL){
+        struct object_node_t *new_node = make_object_node(node->sym_i, NULL);
+        if(new_node == NULL)goto err;
+
+        *new_node_ptr = new_node;
+
+        if(sym_i <= node->sym_i){
+            new_node->more = node->more;
+            node->more->refcount++;
+        }
+
+        if(sym_i >= node->sym_i){
+            new_node->less = node->less;
+            node->less->refcount++;
+        }
+
+        if(sym_i == node->sym_i){
+            new_node->value = value;
+            attach_value(value);
+            return new_object;
+        }else{
+            new_node->value = node->value;
+            attach_value(node->value);
+            if(sym_i < node->sym_i){
+                node = node->less;
+                new_node_ptr = &new_node->less;
+            }else{
+                node = node->more;
+                new_node_ptr = &new_node->more;
+            }
+        }
+    }
+    {
+        struct object_node_t *new_node = make_object_node(sym_i, value);
+        if(new_node == NULL)goto err;
+
+        *new_node_ptr = new_node;
+        return new_object;
+    }
+err:
+    // *** TODO: FREE NEW_OBJECT AND ALL NODES CREATED SO FAR
+    return NULL;
+}
+
+struct object_t *object_set_destructive(struct object_t *object, int sym_i, struct value_t *value){
+    /*
+        For when there was only one reference to a given object, so it's safe to update it destructively.
+    */
+    return NULL;
+}
+
+
+/*********
+ * VALUE *
+ *********/
+
+void attach_value(struct value_t *value){
+    if(value == NULL)return;
+    value->refcount++;
+}
+
+void detach_value(struct value_t *value){
+    if(value == NULL)return;
+    value->refcount--;
+    // IF IT'S ZERO, DESTROY IT
+}
+
+/*****************
+ * VALUE GETTERS *
+ *****************/
 
 struct int_t *value_int(struct value_t *value){
     return (struct int_t *)((char *)value + sizeof(struct value_t));
@@ -86,6 +220,11 @@ struct obj_t *value_obj(struct value_t *value){
     return (struct obj_t *)((char *)value + sizeof(struct value_t));
 }
 
+
+
+/****************
+ * VALUE MAKERS *
+ ****************/
 
 struct value_t *make_value_int(int i){
     struct value_t *value = malloc(sizeof(*value) + sizeof(struct int_t));
@@ -148,14 +287,10 @@ struct value_t *make_value_obj(int type){
 }
 
 
-#define VALUE_TYPE_NONE   0
-#define VALUE_TYPE_INT    1
-#define VALUE_TYPE_STR    2
-#define VALUE_TYPE_SYM    3
-#define VALUE_TYPE_FUN    4
-#define VALUE_TYPE_OBJ    5
-#define VALUE_TYPE_LIST   6
-#define VALUE_TYPE_BOOL   7
+
+/******************
+ * VALUE PRINTERS *
+ ******************/
 
 void print_int(struct int_t *ii){
     printf("Int");

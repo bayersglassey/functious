@@ -99,8 +99,7 @@ struct object_node_t *make_object_node(int sym_i, struct value_t *value){
     return node;
 }
 
-struct value_t *object_get(struct object_t *object, int sym_i){
-    struct object_node_t *node = object->nodes;
+struct value_t *object_node_get(struct object_node_t *node, int sym_i){
     while(node != NULL){
         if(sym_i == node->sym_i){
             return node->value;
@@ -113,7 +112,7 @@ struct value_t *object_get(struct object_t *object, int sym_i){
     return NULL;
 }
 
-struct object_t *object_set(struct object_t *object, int sym_i, struct value_t *value){
+struct object_node_t *object_node_set(struct object_node_t *node0, int sym_i, struct value_t *value){
     /*
         Right now our algorithm assumes it's setting a different value than was previously
         stored at the given key (that is, sym_i).
@@ -122,12 +121,13 @@ struct object_t *object_set(struct object_t *object, int sym_i, struct value_t *
         so expensive as to not be worth checking first.
     */
 
-    struct object_t *new_object = malloc(sizeof(*new_object));
-    if(new_object == NULL)return NULL;
+    /*
+        NOTE: We can check node0->refcount, and if it's 1, we can update in-place, right?..
+    */
 
-    init_object(new_object);
-    struct object_node_t **new_node_ptr = &new_object->nodes;
-    struct object_node_t *node = object->nodes;
+    struct object_node_t *node = node0;
+    struct object_node_t *new_node0 = NULL;
+    struct object_node_t **new_node_ptr = &new_node0;
 
     while(node != NULL){
         struct object_node_t *new_node = make_object_node(node->sym_i, NULL);
@@ -135,12 +135,12 @@ struct object_t *object_set(struct object_t *object, int sym_i, struct value_t *
 
         *new_node_ptr = new_node;
 
-        if(sym_i <= node->sym_i){
+        if(sym_i <= node->sym_i && node->more != NULL){
             new_node->more = node->more;
             node->more->refcount++;
         }
 
-        if(sym_i >= node->sym_i){
+        if(sym_i >= node->sym_i && node->less != NULL){
             new_node->less = node->less;
             node->less->refcount++;
         }
@@ -148,7 +148,7 @@ struct object_t *object_set(struct object_t *object, int sym_i, struct value_t *
         if(sym_i == node->sym_i){
             new_node->value = value;
             attach_value(value);
-            return new_object;
+            return new_node0;
         }else{
             new_node->value = node->value;
             attach_value(node->value);
@@ -166,19 +166,28 @@ struct object_t *object_set(struct object_t *object, int sym_i, struct value_t *
         if(new_node == NULL)goto err;
 
         *new_node_ptr = new_node;
-        return new_object;
+        return new_node0;
     }
 err:
-    // *** TODO: FREE NEW_OBJECT AND ALL NODES CREATED SO FAR
+    // *** TODO: FREE NEW_NODE0 AND ALL *NEW* NODES UNDER IT...
+    // ...oh man, so we have to be able to tell new ones from old ones?..
+    // ...I guess we do that by traversing node_node0 and node0 in tandem
     return NULL;
 }
 
-struct object_t *object_set_destructive(struct object_t *object, int sym_i, struct value_t *value){
-    /*
-        For when there was only one reference to a given object, so it's safe to update it destructively.
-    */
-    return NULL;
+void prettyprint_object_node(struct object_node_t *node, int depth){
+    if(node == NULL){printf("Node NULL\n"); return;}
+
+    if(node->less != NULL)prettyprint_object_node(node->less, depth+1);
+
+    for(int i=0; i<depth; i++)printf("  ");
+    printf("Node refcount=%i sym_i=%i ", node->refcount, node->sym_i);
+    print_value(node->value);
+    printf("\n");
+
+    if(node->more != NULL)prettyprint_object_node(node->more, depth+1);
 }
+
 
 
 /*********

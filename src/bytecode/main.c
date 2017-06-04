@@ -17,7 +17,32 @@ void print_help(){
         "     --version            Displays version and exits\n"
         " -f FILE                  Compiles FILE as a source file\n"
         " -c CODE                  Compiles CODE as a source string\n"
+        " -t                       Runs the tests for struct object_t\n"
     );
+}
+
+int test_object(){
+    #define NODE_SET(node, sym_i, value) { \
+        printf("\nNODE_SET(%s, %i, %s)\n", #node, (sym_i), #value); \
+        (node) = object_node_set((node), (sym_i), (value)); \
+        prettyprint_object_node((node), 1); \
+    }
+    struct object_node_t *node1 = NULL;
+    struct object_node_t *node2 = NULL;
+
+    printf("NODE TEST:\n");
+
+    NODE_SET(node1, 0, make_value_int(0));
+    NODE_SET(node1, 3, make_value_int(3));
+    NODE_SET(node1, 2, make_value_int(2));
+    NODE_SET(node1, 6, make_value_int(6));
+    NODE_SET(node1, 0, make_value_int(0));
+
+    node2 = node1;
+    NODE_SET(node2, 5, make_value_int(5));
+    NODE_SET(node2, 3, make_value_int(3));
+
+    return 0;
 }
 
 void compile_file(struct functious_compiler_t *compiler, const char *fname){
@@ -121,6 +146,8 @@ int main(int argc, char *argv[]){
                             case 'h':
                                 print_help();
                                 return 0;
+                            case 't':
+                                return test_object();
                             default:
                                 printf("Unrecognized option '%c' in \"%s\"\n", c, arg);
                                 return -1;

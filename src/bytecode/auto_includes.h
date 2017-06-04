@@ -118,6 +118,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler,const char 
 void print_functious_compiler(struct functious_compiler_t *compiler,const char *space);
 void print_version();
 void print_help();
+int test_object();
 void compile_file(struct functious_compiler_t *compiler,const char *fname);
 int main(int argc,char *argv[]);
 typedef struct runtime_t runtime_t;
@@ -180,9 +181,9 @@ struct value_t {
 void init_lambda(struct lambda_t *lambda,const struct lambda_template_t *template);
 void init_object(struct object_t *object);
 struct object_node_t *make_object_node(int sym_i,struct value_t *value);
-struct value_t *object_get(struct object_t *object,int sym_i);
-struct object_t *object_set(struct object_t *object,int sym_i,struct value_t *value);
-struct object_t *object_set_destructive(struct object_t *object,int sym_i,struct value_t *value);
+struct value_t *object_node_get(struct object_node_t *node,int sym_i);
+struct object_node_t *object_node_set(struct object_node_t *node0,int sym_i,struct value_t *value);
+void prettyprint_object_node(struct object_node_t *node,int depth);
 void attach_value(struct value_t *value);
 void detach_value(struct value_t *value);
 struct int_t *value_int(struct value_t *value);

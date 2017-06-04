@@ -255,6 +255,13 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 char *s = parse_str(token.code+1, token.code_len-2);
                 struct value_t *value = make_value_str(s);
                 ADD_ACTION_LITERAL(value);
+            }else if(token.code[0] == '`'){
+                char *name = parse_str(token.code+1, token.code_len-1);
+
+                // TODO: Get nametable working and look up sym_i here:
+                int sym_i = 0;
+                struct value_t *value = make_value_sym(sym_i, name);
+                ADD_ACTION_LITERAL(value);
             }else{
                 ADD_ACTION(ACTION_GETVAR);
             }

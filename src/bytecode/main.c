@@ -25,9 +25,10 @@ void print_help(){
 int test_object(){
 
     #define TABLE_GET(table, name) { \
+        struct nametable_node_t *node = nametable_get((table), (name), strlen(name)); \
         printf("TABLE_GET(%s) = %i\n", \
             (name), \
-            nametable_get((table), (name), strlen(name)) \
+            node->sym_i \
         ); \
         printf("\n"); \
     }

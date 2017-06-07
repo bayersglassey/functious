@@ -30,6 +30,7 @@
     struct nametable_node_t {
         char c;
         int sym_i;
+        char *name;
         struct nametable_node_t *hit;
         struct nametable_node_t *miss;
     };
@@ -37,7 +38,7 @@
     struct nametable_t {
         struct nametable_node_t *nodes;
         int n_syms;
-        char **sym_names;
+        const char **sym_names;
         size_t sym_names_size;
     };
 
@@ -50,6 +51,7 @@ struct nametable_node_t *make_nametable_node(char c){
     if(node == NULL)return NULL;
     node->c = c;
     node->sym_i = -1;
+    node->name = NULL;
     node->hit = NULL;
     node->miss = NULL;
     return node;
@@ -87,11 +89,13 @@ void print_nametable_node(struct nametable_node_t *node, int depth){
     }
 }
 
-int nametable_add(struct nametable_t *table, const char *name, int name_len){
+int nametable_add(struct nametable_t *table, const char *name, int name_len, struct nametable_node_t *node){
 
     // When you already know name is *not* in the table, this is
-    // how you add it
-    // Returns the new sym_i, or -1 on memory error
+    // how you add it.
+    // Updates table->sym_names, table->sym_names_size, table->n_syms
+    // Sets node->sym_i and node->name
+    // Returns 0 on success, -1 on memory error
 
     int sym_i = table->n_syms;
     int i;
@@ -102,7 +106,7 @@ int nametable_add(struct nametable_t *table, const char *name, int name_len){
 
         size_t new_sym_names_size = INT_MAX(table->sym_names_size * 2, MIN_SYM_NAMES_SIZE);
 
-        char **new_sym_names = realloc(table->sym_names, sizeof(*new_sym_names) * new_sym_names_size);
+        const char **new_sym_names = realloc(table->sym_names, sizeof(*new_sym_names) * new_sym_names_size);
         if(new_sym_names == NULL)return -1;
 
         for(i = table->sym_names_size; i < new_sym_names_size; i++)new_sym_names[i] = NULL;
@@ -110,15 +114,15 @@ int nametable_add(struct nametable_t *table, const char *name, int name_len){
         table->sym_names = new_sym_names;
     }
 
-    if((table->sym_names[sym_i] = strndup(name, name_len)) == NULL)return -1;
+    if((node->name = strndup(name, name_len)) == NULL)return -1;
+    table->sym_names[sym_i] = node->name;
     table->n_syms++;
-    return sym_i;
+
+    node->sym_i = sym_i;
+    return 0;
 }
 
-int nametable_get(struct nametable_t *table, const char *name, int name_len){
-
-    // returns the sym_i for the given name, or -1 on memory error
-
+struct nametable_node_t *nametable_get(struct nametable_t *table, const char *name, int name_len){
     struct nametable_node_t **node_ptr = &table->nodes;
     int name_i = 0;
     while(1){
@@ -126,19 +130,16 @@ int nametable_get(struct nametable_t *table, const char *name, int name_len){
         struct nametable_node_t *node = *node_ptr;
         if(node == NULL){
             node = make_nametable_node(c);
-            if(node == NULL)return -1;
+            if(node == NULL)return NULL;
             *node_ptr = node;
             if(name_i >= name_len){
-                int sym_i = nametable_add(table, name, name_len);
-                if(sym_i < 0)return sym_i;
-
-                node->sym_i = sym_i;
-                return sym_i;
+                if(nametable_add(table, name, name_len, node))return NULL;
+                return node;
             }
             node_ptr = &node->hit;
             name_i++;
         }else if(node->c == c){
-            if(name_i >= name_len)return node->sym_i;
+            if(name_i >= name_len)return node;
             node_ptr = &node->hit;
             name_i++;
         }else{
@@ -340,11 +341,9 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 struct value_t *value = make_value_str(s);
                 ADD_ACTION_LITERAL(value);
             }else if(token.code[0] == '`'){
-                char *name = parse_str(token.code+1, token.code_len-1);
-
-                // TODO: Get nametable working and look up sym_i here:
-                int sym_i = 0;
-                struct value_t *value = make_value_sym(sym_i, name);
+                struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
+                if(node == NULL)return -1;
+                struct value_t *value = make_value_sym(node->sym_i, node->name);
                 ADD_ACTION_LITERAL(value);
             }else{
                 ADD_ACTION(ACTION_GETVAR);

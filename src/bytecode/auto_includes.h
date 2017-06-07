@@ -83,6 +83,7 @@ typedef struct nametable_node_t nametable_node_t;
 struct nametable_node_t {
         char c;
         int sym_i;
+        char *name;
         struct nametable_node_t *hit;
         struct nametable_node_t *miss;
     };
@@ -90,7 +91,7 @@ typedef struct nametable_t nametable_t;
 struct nametable_t {
         struct nametable_node_t *nodes;
         int n_syms;
-        char **sym_names;
+        const char **sym_names;
         size_t sym_names_size;
     };
 #   define MIN_SYM_NAMES_SIZE 4
@@ -98,8 +99,8 @@ struct nametable_node_t *make_nametable_node(char c);
 struct nametable_t *make_nametable();
 void print_nametable(struct nametable_t *table);
 void print_nametable_node(struct nametable_node_t *node,int depth);
-int nametable_add(struct nametable_t *table,const char *name,int name_len);
-int nametable_get(struct nametable_t *table,const char *name,int name_len);
+int nametable_add(struct nametable_t *table,const char *name,int name_len,struct nametable_node_t *node);
+struct nametable_node_t *nametable_get(struct nametable_t *table,const char *name,int name_len);
 typedef struct token_t token_t;
 struct token_t {
         const char *code;

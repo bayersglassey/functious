@@ -18,10 +18,23 @@ const char *string_or_NULL(const char *s){
     return s == NULL ? "<NULL>" : s;
 }
 
+size_t strnlen(const char *s, size_t maxlen){
+    size_t len = 0;
+    while(len < maxlen && s[len] != '\0')len++;
+    return len;
+}
+
 char *strdup(const char *s1){
     char *s2 = malloc(strlen(s1) + 1);
     if(s2 == NULL)return NULL;
     strcpy(s2, s1);
+    return s2;
+}
+
+char *strndup(const char *s1, size_t len){
+    char *s2 = malloc(strnlen(s1, len) + 1);
+    if(s2 == NULL)return NULL;
+    strncpy(s2, s1, len);
     return s2;
 }
 

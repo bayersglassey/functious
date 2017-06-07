@@ -1,6 +1,7 @@
 
 #include "includes.h"
-
+#include "../util/util.h"
+#include "../util/string_utils.h"
 
 
 
@@ -29,16 +30,19 @@
     struct nametable_node_t {
         char c;
         int sym_i;
-        char *sym_name;
         struct nametable_node_t *hit;
         struct nametable_node_t *miss;
     };
 
     struct nametable_t {
         struct nametable_node_t *nodes;
-        int syms_len;
-        const char **sym_names;
+        int n_syms;
+        char **sym_names;
+        size_t sym_names_size;
     };
+
+#   define MIN_SYM_NAMES_SIZE 4
+
 #endif
 
 struct nametable_node_t *make_nametable_node(char c){
@@ -46,7 +50,6 @@ struct nametable_node_t *make_nametable_node(char c){
     if(node == NULL)return NULL;
     node->c = c;
     node->sym_i = -1;
-    node->sym_name = NULL;
     node->hit = NULL;
     node->miss = NULL;
     return node;
@@ -56,12 +59,93 @@ struct nametable_t *make_nametable(){
     struct nametable_t *nametable = malloc(sizeof(*nametable));
     if(nametable == NULL)return NULL;
     nametable->nodes = NULL;
-    nametable->syms_len = 0;
+    nametable->n_syms = 0;
     nametable->sym_names = NULL;
+    nametable->sym_names_size = 0;
     return nametable;
 }
 
+void print_nametable(struct nametable_t *table){
+    printf("Nametable:\n");
+    print_nametable_node(table->nodes, 0);
+}
 
+void print_nametable_node(struct nametable_node_t *node, int depth){
+    while(node != NULL){
+        int i;
+        if(node == NULL)return;
+
+        for(i = 0; i < depth; i++)printf("  ");
+
+        printf("-");
+        if(node->c != '\0')printf(" <%c>", node->c);
+        if(node->sym_i >= 0)printf(" (%i)", node->sym_i);
+        printf("\n");
+
+        print_nametable_node(node->hit, depth + 1);
+        node = node->miss;
+    }
+}
+
+int nametable_add(struct nametable_t *table, const char *name, int name_len){
+
+    // When you already know name is *not* in the table, this is
+    // how you add it
+    // Returns the new sym_i, or -1 on memory error
+
+    int sym_i = table->n_syms;
+    int i;
+
+    if(sym_i >= table->sym_names_size){
+
+        // Increase table's list of symbol names
+
+        size_t new_sym_names_size = INT_MAX(table->sym_names_size * 2, MIN_SYM_NAMES_SIZE);
+
+        char **new_sym_names = realloc(table->sym_names, sizeof(*new_sym_names) * new_sym_names_size);
+        if(new_sym_names == NULL)return -1;
+
+        for(i = table->sym_names_size; i < new_sym_names_size; i++)new_sym_names[i] = NULL;
+        table->sym_names_size = new_sym_names_size;
+        table->sym_names = new_sym_names;
+    }
+
+    if((table->sym_names[sym_i] = strndup(name, name_len)) == NULL)return -1;
+    table->n_syms++;
+    return sym_i;
+}
+
+int nametable_get(struct nametable_t *table, const char *name, int name_len){
+
+    // returns the sym_i for the given name, or -1 on memory error
+
+    struct nametable_node_t **node_ptr = &table->nodes;
+    int name_i = 0;
+    while(1){
+        char c = name[name_i];
+        struct nametable_node_t *node = *node_ptr;
+        if(node == NULL){
+            node = make_nametable_node(c);
+            if(node == NULL)return -1;
+            *node_ptr = node;
+            if(name_i >= name_len){
+                int sym_i = nametable_add(table, name, name_len);
+                if(sym_i < 0)return sym_i;
+
+                node->sym_i = sym_i;
+                return sym_i;
+            }
+            node_ptr = &node->hit;
+            name_i++;
+        }else if(node->c == c){
+            if(name_i >= name_len)return node->sym_i;
+            node_ptr = &node->hit;
+            name_i++;
+        }else{
+            node_ptr = &node->miss;
+        }
+    }
+}
 
 
 /*********

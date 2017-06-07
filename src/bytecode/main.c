@@ -1,6 +1,7 @@
 
 #include "includes.h"
 #include "../version.h"
+#include "../util/string_utils.h"
 
 
 
@@ -22,15 +23,52 @@ void print_help(){
 }
 
 int test_object(){
+
+    #define TABLE_GET(table, name) { \
+        printf("TABLE_GET(%s) = %i\n", \
+            (name), \
+            nametable_get((table), (name), strlen(name)) \
+        ); \
+        printf("\n"); \
+    }
+    struct nametable_t *table = make_nametable();
+
+    printf("NAMETABLE TEST:\n\n");
+
+    TABLE_GET(table, "cat");
+    TABLE_GET(table, "bat");
+    TABLE_GET(table, "bark");
+    TABLE_GET(table, "car");
+    TABLE_GET(table, "cards");
+    TABLE_GET(table, "c");
+    TABLE_GET(table, "ZZZ");
+    TABLE_GET(table, "z");
+    TABLE_GET(table, "zz");
+    TABLE_GET(table, "zzz  \\o/");
+
+    TABLE_GET(table, "bark");
+    TABLE_GET(table, "ZZZ");
+    TABLE_GET(table, "c");
+    TABLE_GET(table, "cards");
+
+    printf("NAMETABLE:\n");
+    print_nametable(table);
+    printf("\n");
+
+    printf("NAMETABLE NAME LIST:\n");
+    for(int i = 0; i < table->sym_names_size; i++)printf("  %s\n", string_or_NULL(table->sym_names[i]));
+    printf("\n");
+
     #define NODE_SET(node, sym_i, value) { \
-        printf("\nNODE_SET(%s, %i, %s)\n", #node, (sym_i), #value); \
+        printf("NODE_SET(%s, %i, %s)\n", #node, (sym_i), #value); \
         (node) = object_node_set((node), (sym_i), (value)); \
         prettyprint_object_node((node), 1); \
+        printf("\n"); \
     }
     struct object_node_t *node1 = NULL;
     struct object_node_t *node2 = NULL;
 
-    printf("NODE TEST:\n");
+    printf("NODE TEST:\n\n");
 
     NODE_SET(node1, 0, make_value_int(0));
     NODE_SET(node1, 3, make_value_int(3));

@@ -32,9 +32,11 @@ char *strdup(const char *s1){
 }
 
 char *strndup(const char *s1, size_t len){
-    char *s2 = malloc(strnlen(s1, len) + 1);
+    size_t s_len = strnlen(s1, len);
+    char *s2 = malloc(s_len + 1);
     if(s2 == NULL)return NULL;
     strncpy(s2, s1, len);
+    s2[s_len] = '\0';
     return s2;
 }
 

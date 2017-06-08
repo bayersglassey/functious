@@ -1,5 +1,4 @@
 /* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */
-#include <stdlib.h>
 #   define ACTION_BLOCK_ACTIONS_LEN 32
 typedef struct action_block_t action_block_t;
 struct action_block_t {
@@ -10,8 +9,15 @@ struct action_block_t *make_action_block(struct action_block_t *next);
 const char *get_action_title(char action);
 const char *get_action_keyword(char action);
 char get_action_from_code(const char *code,int code_len);
-char get_action_name_from_code(const char *code,int code_len);
+char get_symaction_from_code(const char *code,int code_len,char *ret_action,int *ret_prefix_len);
+bool is_symaction(char action);
 size_t get_action_size(char action);
+typedef struct value_t value_t;
+struct value_t *get_action_value(const char *action);
+typedef struct sym_t sym_t;
+struct sym_t *get_action_sym(const char *action);
+void set_action_value(char *action,struct value_t *value);
+void set_action_sym(char *action,struct sym_t *sym);
 void print_action(const char *action);
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", \
@@ -68,8 +74,8 @@ void print_action(const char *action);
 #define ACTION_FUNCTIOUS    38
 #define ACTION_VERSION      39
 #define ACTIONS             40
-#define ACTION_NAME_RANGE_START (ACTION_SETMETHDEF)
-#define ACTION_NAME_RANGE_END   (ACTION_GETPROP + 1)
+#define SYMACTION_RANGE_START (ACTION_SETMETHDEF)
+#define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
 typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {
         const struct action_block_t *action_block;
@@ -80,10 +86,13 @@ struct lambda_template_t {
         struct lambda_template_t *next;
     };
 typedef struct nametable_node_t nametable_node_t;
+struct sym_t {
+        int sym_i;
+        const char *name;
+    };
 struct nametable_node_t {
         char c;
-        int sym_i;
-        char *name;
+        struct sym_t sym;
         struct nametable_node_t *hit;
         struct nametable_node_t *miss;
     };
@@ -135,7 +144,6 @@ struct runtime_t {
         const char *current_action;
     };
 typedef struct lambda_t lambda_t;
-typedef struct value_t value_t;
 struct lambda_t {
         const struct lambda_template_t *template;
         struct value_t **upvals;
@@ -155,11 +163,6 @@ struct object_t {
 typedef struct int_t int_t;
 struct int_t {
         int i;
-    };
-typedef struct sym_t sym_t;
-struct sym_t {
-        int sym_i;
-        const char *name;
     };
 typedef struct str_t str_t;
 struct str_t {

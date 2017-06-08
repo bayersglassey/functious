@@ -29,8 +29,7 @@
 #if INTERFACE
     struct nametable_node_t {
         char c;
-        int sym_i;
-        char *name;
+        struct sym_t sym;
         struct nametable_node_t *hit;
         struct nametable_node_t *miss;
     };
@@ -50,8 +49,8 @@ struct nametable_node_t *make_nametable_node(char c){
     struct nametable_node_t *node = malloc(sizeof(*node));
     if(node == NULL)return NULL;
     node->c = c;
-    node->sym_i = -1;
-    node->name = NULL;
+    node->sym.sym_i = -1;
+    node->sym.name = NULL;
     node->hit = NULL;
     node->miss = NULL;
     return node;
@@ -81,7 +80,7 @@ void print_nametable_node(struct nametable_node_t *node, int depth){
 
         printf("-");
         if(node->c != '\0')printf(" <%c>", node->c);
-        if(node->sym_i >= 0)printf(" (%i)", node->sym_i);
+        if(node->sym.sym_i >= 0)printf(" (%i)", node->sym.sym_i);
         printf("\n");
 
         print_nametable_node(node->hit, depth + 1);
@@ -94,7 +93,7 @@ int nametable_add(struct nametable_t *table, const char *name, int name_len, str
     // When you already know name is *not* in the table, this is
     // how you add it.
     // Updates table->sym_names, table->sym_names_size, table->n_syms
-    // Sets node->sym_i and node->name
+    // Sets node->sym
     // Returns 0 on success, -1 on memory error
 
     int sym_i = table->n_syms;
@@ -114,11 +113,12 @@ int nametable_add(struct nametable_t *table, const char *name, int name_len, str
         table->sym_names = new_sym_names;
     }
 
-    if((node->name = strndup(name, name_len)) == NULL)return -1;
-    table->sym_names[sym_i] = node->name;
+    node->sym.name = strndup(name, name_len);
+    if(node->sym.name == NULL)return -1;
+    table->sym_names[sym_i] = node->sym.name;
     table->n_syms++;
 
-    node->sym_i = sym_i;
+    node->sym.sym_i = sym_i;
     return 0;
 }
 
@@ -300,8 +300,14 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         if(e)return e; \
     }
     #define ADD_ACTION_LITERAL(value) { \
+        if((value) == NULL)return -1; \
         ADD_ACTION(ACTION_LITERAL); \
-        *(struct value_t **)(compiler->current_action - sizeof(struct value_t *)) = value; \
+        set_action_value(compiler->current_action - get_action_size(ACTION_LITERAL), value); \
+    }
+    #define ADD_SYMACTION(action, node) { \
+        if((node) == NULL)return -1; \
+        ADD_ACTION(action); \
+        set_action_sym(compiler->current_action - get_action_size((action)), &(node)->sym); \
     }
     struct token_t token;
     compiler->code = code;
@@ -323,9 +329,14 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         }else if(CMP_TOKEN(token, 2, "..")){
             ADD_ACTION(ACTION_METH);
         }else{
-            char action = get_action_name_from_code(token.code, token.code_len);
-            if(action != ACTION_NONE){
-                ADD_ACTION(action);
+            char action;
+            int prefix_len;
+            if(get_symaction_from_code(token.code, token.code_len, &action, &prefix_len) == 0){
+                // NOTE: Do something special if token.code_len - prefix_len == 0
+                // ...for instance, that would be like "=" by itself. Which we
+                // want to act like "drop".
+                struct nametable_node_t *node = nametable_get(compiler->nametable, token.code + prefix_len, token.code_len - prefix_len);
+                ADD_SYMACTION(action, node);
             }else if(token.code_len >= 2 && token.code[0] == '-' && isdigit(token.code[1])){
                 // Add a function (or #define) to verify that all following chars are digits.
                 // stick this in parse_int and have it return byref, actual return value is error.
@@ -343,10 +354,11 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             }else if(token.code[0] == '`'){
                 struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
                 if(node == NULL)return -1;
-                struct value_t *value = make_value_sym(node->sym_i, node->name);
+                struct value_t *value = make_value_sym(node->sym.sym_i, node->sym.name);
                 ADD_ACTION_LITERAL(value);
             }else{
-                ADD_ACTION(ACTION_GETVAR);
+                struct nametable_node_t *node = nametable_get(compiler->nametable, token.code, token.code_len);
+                ADD_SYMACTION(ACTION_GETVAR, node);
             }
         }
     }while(token.code_len > 0);

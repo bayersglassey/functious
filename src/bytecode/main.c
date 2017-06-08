@@ -28,7 +28,7 @@ int test_object(){
         struct nametable_node_t *node = nametable_get((table), (name), strlen(name)); \
         printf("TABLE_GET(%s) = %i\n", \
             (name), \
-            node->sym_i \
+            node->sym.sym_i \
         ); \
         printf("\n"); \
     }
@@ -52,12 +52,34 @@ int test_object(){
     TABLE_GET(table, "c");
     TABLE_GET(table, "cards");
 
+    TABLE_GET(table, "00");
+    TABLE_GET(table, "01");
+    TABLE_GET(table, "02");
+    TABLE_GET(table, "03");
+    TABLE_GET(table, "04");
+    TABLE_GET(table, "05");
+    TABLE_GET(table, "06");
+    TABLE_GET(table, "07");
+    TABLE_GET(table, "08");
+    TABLE_GET(table, "09");
+    TABLE_GET(table, "10");
+    TABLE_GET(table, "11");
+    TABLE_GET(table, "12");
+    TABLE_GET(table, "13");
+    TABLE_GET(table, "14");
+    TABLE_GET(table, "15");
+    TABLE_GET(table, "16");
+    TABLE_GET(table, "17");
+    TABLE_GET(table, "18");
+
     printf("NAMETABLE:\n");
     print_nametable(table);
     printf("\n");
 
     printf("NAMETABLE NAME LIST:\n");
-    for(int i = 0; i < table->sym_names_size; i++)printf("  %s\n", string_or_NULL(table->sym_names[i]));
+    for(int i = 0; i < table->sym_names_size; i++){
+        printf("  %s\n", string_or_NULL(table->sym_names[i]));
+    }
     printf("\n");
 
     #define NODE_SET(node, sym_i, value) { \

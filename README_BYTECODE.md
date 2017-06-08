@@ -62,4 +62,4 @@ Some actions take a single argument:
 
 * The `ACTION_LITERAL` opcode is followed by a value (a `struct value_t`).
 
-* The opcodes in range `ACTION_NAME_RANGE_START` - `ACTION_NAME_RANGE_END` are followed by an offset (probably just going to be `int`).
+* The opcodes in range `SYMACTION_RANGE_START` - `SYMACTION_RANGE_END` are followed by a symbol (a `struct sym_t`).

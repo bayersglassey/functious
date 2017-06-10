@@ -84,7 +84,7 @@ void prettyprint_env_node(struct env_node_t *node, int depth){
     }
 }
 
-int env_frame_node_find(struct env_frame_node_t *node, int sym_i){
+int env_frame_find(struct env_frame_node_t *node, int sym_i){
     while(node != NULL){
         if(node->sym_i == sym_i)return node->sym_i;
         node = node->next;
@@ -411,9 +411,10 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 // ...for instance, that would be like "=" by itself. Which we
                 // want to act like "drop".
                 struct nametable_node_t *node = nametable_get(compiler->nametable, token.code + prefix_len, token.code_len - prefix_len);
-                if(action == ACTION_GETVAR){
-                    if((node) == NULL)return -1; \
-                    ADD_ACTION(action); \
+                if(action == ACTION_SETVAR){
+                    if(node == NULL)return -1;
+                    int var_i = env_add(node->sym.sym_i);
+                    ADD_ACTION(action);
                     set_action_sym(compiler->current_action - get_action_size((action)), &(node)->sym); \
                 }else{
                     ADD_SYMACTION(action, node);
@@ -439,7 +440,15 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 ADD_ACTION_LITERAL(value);
             }else{
                 struct nametable_node_t *node = nametable_get(compiler->nametable, token.code, token.code_len);
-                ADD_SYMACTION(ACTION_GETVAR, node);
+                int var_i;
+                if(node == NULL)return -1;
+                if(env_find(compiler->var_nodes, node->sym.sym_i), var_i >= 0){
+                    printf("FOUND VAR: #%i %.*s\n", var_i, token.code_len, token.code);
+                }else if(env_find(compiler->upval_nodes), var_i >= 0){
+                    printf("FOUND UPVAL: #%i %.*s\n", var_i, token.code_len, token.code);
+                }else{
+                    printf("DIDN'T FIND VAR: %.*s\n", token.code_len, token.code);
+                }
             }
         }
     }while(token.code_len > 0);

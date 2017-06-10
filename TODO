@@ -22,6 +22,9 @@ So now, whenever we encounter "=x", we push it to vars.
 (Or we can check if it's there first and if so, reuse it.)
 When we encounter "x", we find() for its sym_i (first in vars, then in upvals).
 .....ummmm.... that's it???
+...ah nope. We have to search back through the environments... and if we find something
+above the current scope, we need to somehow generate "save upval" actions all the way
+up the chain or whatever... ummm.
 
 
 May 31, 2017:

@@ -111,3 +111,29 @@ void print_action(const char *action){
         print_sym(get_action_sym(action));
     }
 }
+
+void prettyprint_action_blocks(const struct action_block_t *action_block){
+    printf("Action Blocks:\n");
+    int n_actions = 0;
+    int n_action_blocks = 0;
+    while(action_block != NULL){
+        int action_i = 0;
+        printf("  Action Block #%i\n", n_action_blocks);
+        while(action_i < ACTION_BLOCK_ACTIONS_LEN){
+            const char *action = action_block->actions + action_i;
+            if(*action != ACTION_NONE){
+                printf("    %3i %2i: ", n_actions, action_i);
+                print_action(action);
+                printf("\n");
+            }else{
+                printf("    --- %2i: ---\n", action_i);
+            }
+            action_i += get_action_size(*action);
+            if(*action != ACTION_NONE)n_actions++;
+        }
+        action_block = action_block->next;
+        n_action_blocks++;
+    }
+    printf("Total action blocks: %i\n", n_action_blocks);
+    printf("Total actions: %i\n", n_actions);
+}

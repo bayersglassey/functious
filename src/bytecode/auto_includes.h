@@ -19,17 +19,18 @@ struct sym_t *get_action_sym(const char *action);
 void set_action_value(char *action,struct value_t *value);
 void set_action_sym(char *action,struct sym_t *sym);
 void print_action(const char *action);
+void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", \
-    "SetMethDef", "SetMeth", "SetProfDef", "SetProp", "SetVar", "GetMethDef", "GetMeth", \
-    "GetPropDef", "GetProp", "GetUpval", "GetVar", "Meth", "Prop", "Dup", "Drop", "Swap", \
+    "SetMethDef", "SetMeth", "SetProfDef", "SetProp", "GetMethDef", "GetMeth", \
+    "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", \
     "Print", "PrintStack", "Breakpoint", "Assert", "Obj", "List", "Head", "Tail", "Push", "Pop", \
     "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", \
-    "=::", "=..", "=:", "=.", "=", "::", \
-    "..", ":", ".", "", "", "..", ".", "?dup", "?drop", "?swap", \
+    "=::", "=..", "=:", "=.", "::", \
+    "..", ":", ".", "=", "", "", "..", ".", "?dup", "?drop", "?swap", \
     "?print", "?printstack", "?breakpoint", "?assert", "?obj", "?list", "?head", "?tail", "?push", "?pop", \
     "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version" \
 };
@@ -41,11 +42,11 @@ void print_action(const char *action);
 #define ACTION_SETMETH       5 // =..x
 #define ACTION_SETPROPDEF    6 // =:x
 #define ACTION_SETPROP       7 // =.x
-#define ACTION_SETVAR        8 // =x
-#define ACTION_GETMETHDEF    9 // ::x
-#define ACTION_GETMETH      10 // ..x
-#define ACTION_GETPROPDEF   11 // :x
-#define ACTION_GETPROP      12 // .x
+#define ACTION_GETMETHDEF    8 // ::x
+#define ACTION_GETMETH       9 // ..x
+#define ACTION_GETPROPDEF   10 // :x
+#define ACTION_GETPROP      11 // .x
+#define ACTION_SETVAR       12 // =x
 #define ACTION_GETUPVAL     13 // x
 #define ACTION_GETVAR       14 // x
 #define ACTION_METH         15 // ..
@@ -85,15 +86,22 @@ struct lambda_template_t {
         int vars_len;
         struct lambda_template_t *next;
     };
+typedef struct env_frame_node_t env_frame_node_t;
+struct env_frame_node_t {
+        int sym_i;
+        struct env_frame_node_t *next;
+    };
 typedef struct env_node_t env_node_t;
 struct env_node_t {
-        int sym_i;
+        struct env_frame_node_t *frame_nodes;
         struct env_node_t *next;
     };
-struct env_node_t *make_env_node(int sym_i,struct env_node_t *next);
-void print_env_node(struct env_node_t *node);
-void prettyprint_env_node(struct env_node_t *node);
-int env_node_find(struct env_node_t *node,int sym_i);
+struct env_frame_node_t *make_env_frame_node(int sym_i,struct env_frame_node_t *next);
+struct env_node_t *make_env_node(struct env_frame_node_t *frame_nodes,struct env_node_t *next);
+void print_env_frame_node(struct env_frame_node_t *node);
+void prettyprint_env_frame_node(struct env_frame_node_t *node,int depth);
+void prettyprint_env_node(struct env_node_t *node,int depth);
+int env_frame_node_find(struct env_frame_node_t *node,int sym_i);
 typedef struct nametable_node_t nametable_node_t;
 struct sym_t {
         int sym_i;
@@ -132,6 +140,8 @@ struct functious_compiler_t {
         struct action_block_t *action_blocks;
         struct action_block_t *current_action_block;
         char *current_action;
+        struct env_node_t *var_nodes;
+        struct env_node_t *upval_nodes;
     };
 struct functious_compiler_t *make_functious_compiler();
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler);
@@ -139,7 +149,6 @@ int parse_int(const char *code,int code_len);
 char *parse_str(const char *code,int code_len);
 int functious_compiler_push_action(struct functious_compiler_t *compiler,char action);
 int functious_compiler_compile(struct functious_compiler_t *compiler,const char *code);
-void print_functious_compiler(struct functious_compiler_t *compiler,const char *space);
 void print_version();
 void print_help();
 int nametable_test();

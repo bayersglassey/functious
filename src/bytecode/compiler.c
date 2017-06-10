@@ -27,37 +27,64 @@
  ***************/
 
 #if INTERFACE
-    struct env_node_t {
+
+    // An environment is a stack of frames.
+    // A frame is a stack of sym_i.
+
+    struct env_frame_node_t {
         int sym_i;
+        struct env_frame_node_t *next;
+    };
+
+    struct env_node_t {
+        struct env_frame_node_t *frame_nodes;
         struct env_node_t *next;
     };
 #endif
 
-struct env_node_t *make_env_node(int sym_i, struct env_node_t *next){
-    struct env_node_t *node = malloc(sizeof(*node));
+struct env_frame_node_t *make_env_frame_node(int sym_i, struct env_frame_node_t *next){
+    struct env_frame_node_t *node = malloc(sizeof(*node));
     if(node == NULL)return NULL;
     node->sym_i = sym_i;
     node->next = next;
     return node;
 }
+struct env_node_t *make_env_node(struct env_frame_node_t *frame_nodes, struct env_node_t *next){
+    struct env_node_t *node = malloc(sizeof(*node));
+    if(node == NULL)return NULL;
+    node->frame_nodes = frame_nodes;
+    node->next = next;
+    return node;
+}
 
-void print_env_node(struct env_node_t *node){
+void print_env_frame_node(struct env_frame_node_t *node){
     printf("Node");
     if(node == NULL){printf(" NULL"); return;}
     printf(" (%i)", node->sym_i);
 }
 
-void prettyprint_env_node(struct env_node_t *node){
-    printf("Environment:\n");
+void prettyprint_env_frame_node(struct env_frame_node_t *node, int depth){
+    printf("Frame:\n");
     while(node != NULL){
         printf("  ");
-        print_env_node(node);
+        print_env_frame_node(node);
         printf("\n");
         node = node->next;
     }
 }
+void prettyprint_env_node(struct env_node_t *node, int depth){
+    printf("Environment:\n");
+    while(node != NULL){
+        struct env_frame_node_t *frame_node = node->frame_nodes;
+        while(frame_node != NULL){
+            prettyprint_env_frame_node(frame_node, depth+1);
+            frame_node = frame_node->next;
+        }
+        node = node->next;
+    }
+}
 
-int env_node_find(struct env_node_t *node, int sym_i){
+int env_frame_node_find(struct env_frame_node_t *node, int sym_i){
     while(node != NULL){
         if(node->sym_i == sym_i)return node->sym_i;
         node = node->next;
@@ -218,6 +245,8 @@ struct nametable_node_t *nametable_get(struct nametable_t *table, const char *na
         struct action_block_t *action_blocks;
         struct action_block_t *current_action_block;
         char *current_action;
+        struct env_node_t *var_nodes;
+        struct env_node_t *upval_nodes;
     };
 #endif
 
@@ -232,6 +261,8 @@ struct functious_compiler_t *make_functious_compiler(){
     compiler->action_blocks = action_block;
     compiler->current_action_block = action_block;
     compiler->current_action = action_block->actions;
+    compiler->var_nodes = NULL;
+    compiler->upval_nodes = NULL;
     return compiler;
 }
 
@@ -380,7 +411,13 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 // ...for instance, that would be like "=" by itself. Which we
                 // want to act like "drop".
                 struct nametable_node_t *node = nametable_get(compiler->nametable, token.code + prefix_len, token.code_len - prefix_len);
-                ADD_SYMACTION(action, node);
+                if(action == ACTION_GETVAR){
+                    if((node) == NULL)return -1; \
+                    ADD_ACTION(action); \
+                    set_action_sym(compiler->current_action - get_action_size((action)), &(node)->sym); \
+                }else{
+                    ADD_SYMACTION(action, node);
+                }
             }else if(token.code_len >= 2 && token.code[0] == '-' && isdigit(token.code[1])){
                 // Add a function (or #define) to verify that all following chars are digits.
                 // stick this in parse_int and have it return byref, actual return value is error.
@@ -407,31 +444,4 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         }
     }while(token.code_len > 0);
     return 0;
-}
-
-void print_functious_compiler(struct functious_compiler_t *compiler, const char *space){
-    printf("Compiler");
-    if(compiler == NULL){printf(" NULL"); return;}
-    int n_actions = 0;
-    int n_action_blocks = 0;
-    const struct action_block_t *action_block = compiler->action_blocks;
-    while(action_block != NULL){
-        int action_i = 0;
-        printf("%s  Action Block #%i", space, n_action_blocks);
-        while(action_i < ACTION_BLOCK_ACTIONS_LEN){
-            const char *action = action_block->actions + action_i;
-            if(*action != ACTION_NONE){
-                printf("%s    %3i %2i: ", space, n_actions, action_i);
-                print_action(action);
-            }else{
-                printf("%s    --- %2i: ---", space, action_i);
-            }
-            action_i += get_action_size(*action);
-            if(*action != ACTION_NONE)n_actions++;
-        }
-        action_block = action_block->next;
-        n_action_blocks++;
-    }
-    printf("%sTotal action blocks: %i", space, n_action_blocks);
-    printf("%sTotal actions: %i", space, n_actions);
 }

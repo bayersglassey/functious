@@ -271,7 +271,7 @@ int main(int argc, char *argv[]){
         arg_i++;
     }
     printf("Compiled successfully! (%i files, %i strings)\n", n_source_files, n_source_strings);
-    print_functious_compiler(compiler, "\n");
+    prettyprint_action_blocks(compiler->action_blocks);
     printf("\n");
     return 0;
 }

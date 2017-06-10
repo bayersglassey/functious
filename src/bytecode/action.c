@@ -21,6 +21,13 @@ struct action_block_t *make_action_block(struct action_block_t *next){
     return action_block;
 }
 
+int get_action_stack_effect(char action){
+    // Returns the "stack effect" of the action (just in terms of how much it grows/shrinks)
+    int action_stack_effects[] = ACTION_STACK_EFFECTS;
+    if(action < 0 || action >= ACTIONS)return 0; // error, but we have no way to report that, so... sane default!
+    return action_stack_effects[(int)action];
+}
+
 const char *get_action_title(char action){
     static const char *action_titles[] = ACTION_TITLES;
     if(action < 0 || action >= ACTIONS)return "<ERROR: bad action>";

@@ -43,6 +43,18 @@
         struct env_frame_node_t *frame_nodes;
         struct env_node_t *next;
     };
+
+#   define LOCAL_STACK_TYPE_GLOBAL   0
+#   define LOCAL_STACK_TYPE_PAREN    1
+#   define LOCAL_STACK_TYPE_BRACKET  2
+    struct local_stack_node_t {
+        // Forms a linked list representing the local stacks of each scope.
+        // E.g. after compiling "[x y z", compiler->local_stack->size will be 3.
+        // When compiling "]", compiler->local_stack is popped.
+        int size;
+        int type;
+        struct local_stack_node_t *next;
+    };
 #endif
 
 struct env_frame_node_t *make_env_frame_node(int sym_i, struct env_frame_node_t *next){
@@ -59,14 +71,33 @@ struct env_node_t *make_env_node(struct env_node_t *next){
     node->next = next;
     return node;
 }
+struct local_stack_node_t *make_local_stack_node(int type, struct local_stack_node_t *next){
+    struct local_stack_node_t *node = malloc(sizeof(*node));
+    if(node == NULL)return NULL;
+    node->type = type;
+    node->size = 0;
+    node->next = next;
+    return node;
+}
 
 void print_env_frame_node(struct env_frame_node_t *node){
     printf("Node");
     if(node == NULL){printf(" NULL"); return;}
     printf(" (%i)", node->sym_i);
 }
+void print_local_stack_node(struct local_stack_node_t *node){
+    printf("Node");
+    if(node == NULL){printf(" NULL"); return;}
+    switch(node->type){
+        case LOCAL_STACK_TYPE_GLOBAL: printf(" Global"); break;
+        case LOCAL_STACK_TYPE_PAREN: printf(" Paren"); break;
+        case LOCAL_STACK_TYPE_BRACKET: printf(" Bracket"); break;
+        default: printf(" Unknown"); break;
+    }
+    printf(" (%i)", node->size);
+}
 
-void prettyprint_env_frame_node(struct env_frame_node_t *node, int depth){
+void prettyprint_env_frame_node(struct env_frame_node_t *node){
     printf("Frame:\n");
     while(node != NULL){
         printf("  ");
@@ -75,14 +106,23 @@ void prettyprint_env_frame_node(struct env_frame_node_t *node, int depth){
         node = node->next;
     }
 }
-void prettyprint_env_node(struct env_node_t *node, int depth){
+void prettyprint_env_node(struct env_node_t *node){
     printf("Environment:\n");
     while(node != NULL){
         struct env_frame_node_t *frame_node = node->frame_nodes;
         while(frame_node != NULL){
-            prettyprint_env_frame_node(frame_node, depth+1);
+            prettyprint_env_frame_node(frame_node);
             frame_node = frame_node->next;
         }
+        node = node->next;
+    }
+}
+void prettyprint_local_stack_node(struct local_stack_node_t *node){
+    printf("Local Stacks:\n");
+    while(node != NULL){
+        printf("  ");
+        print_local_stack_node(node);
+        printf("\n");
         node = node->next;
     }
 }
@@ -296,6 +336,7 @@ struct nametable_node_t *nametable_get(struct nametable_t *table, const char *na
         char *current_action;
         struct env_node_t *var_env;
         struct env_node_t *upval_env;
+        struct local_stack_node_t *local_stack;
     };
 #endif
 
@@ -308,6 +349,8 @@ struct functious_compiler_t *make_functious_compiler(){
     if(var_env == NULL)goto err;
     struct env_node_t *upval_env = make_env_node(NULL);
     if(upval_env == NULL)goto err;
+    struct local_stack_node_t *local_stack = make_local_stack_node(LOCAL_STACK_TYPE_GLOBAL, NULL);
+    if(local_stack == NULL)goto err;
     compiler->code = NULL;
     compiler->nametable = make_nametable();
     compiler->lambda_templates = NULL;
@@ -316,6 +359,7 @@ struct functious_compiler_t *make_functious_compiler(){
     compiler->current_action = action_block->actions;
     compiler->var_env = var_env;
     compiler->upval_env = upval_env;
+    compiler->local_stack = local_stack;
     return compiler;
 err:
     // free compiler, action_block, var_env, upval_env
@@ -429,6 +473,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     #define ADD_ACTION(action) { \
         int e = functious_compiler_push_action(compiler, (action)); \
         if(e)return e; \
+        compiler->local_stack->size += get_action_stack_effect((action)); \
     }
     #define ADD_ACTION_LITERAL(value) { \
         if((value) == NULL)return -1; \
@@ -444,19 +489,40 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         ADD_ACTION(action); \
         set_action_var_i(compiler->current_action - get_action_size((action)), (var_i)); \
     }
+    #define LOCAL_STACK_ERROR(sym, msg) { \
+        printf("ERROR: " msg " at '" sym "' while parsing local stack:\n"); \
+        prettyprint_local_stack_node(compiler->local_stack); \
+        return -1; \
+    }
     struct token_t token;
     compiler->code = code;
     do{
         token = functious_compiler_get_token(compiler);
-        //printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
+        printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
+
         if(token.code_len == 0){
+            // End of code reached. We'll fall through the bottom of the loop
         }else if(token.code[0] == '?'){
             char action = get_action_from_code(token.code, token.code_len);
             ADD_ACTION(action);
         }else if(CMP_TOKEN(token, 1, "(")){
+            struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_PAREN, compiler->local_stack);
+            if(new_local_stack == NULL)return -1;
+            compiler->local_stack = new_local_stack;
         }else if(CMP_TOKEN(token, 1, ")")){
+            if(compiler->local_stack->type != LOCAL_STACK_TYPE_PAREN){LOCAL_STACK_ERROR(")", "Wrong closing symbol");}
+            else if(compiler->local_stack->size != 1){LOCAL_STACK_ERROR(")", "Stack size != 1");}
+            compiler->local_stack = compiler->local_stack->next;
+            compiler->local_stack->size++;
         }else if(CMP_TOKEN(token, 1, "[")){
+            struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BRACKET, compiler->local_stack);
+            if(new_local_stack == NULL)return -1;
+            compiler->local_stack = new_local_stack;
         }else if(CMP_TOKEN(token, 1, "]")){
+            if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACKET){LOCAL_STACK_ERROR("]", "Wrong closing symbol");}
+            else if(compiler->local_stack->size != 0 && compiler->local_stack->size != -1){LOCAL_STACK_ERROR("]", "Stack size != 0 or -1");}
+            compiler->local_stack = compiler->local_stack->next;
+            compiler->local_stack->size++;
         }else if(CMP_TOKEN(token, 1, "@")){
             ADD_ACTION(ACTION_APPLY);
         }else if(CMP_TOKEN(token, 1, ".")){
@@ -514,6 +580,14 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 }
             }
         }
+
+        if(0){
+            prettyprint_local_stack_node(compiler->local_stack);
+            printf("Enter 'q' to quit, or anything else to continue...\n");
+            char c = getchar();
+            if(c == 'q')return -1;
+        }
     }while(token.code_len > 0);
+    prettyprint_local_stack_node(compiler->local_stack);
     return 0;
 }

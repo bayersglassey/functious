@@ -6,6 +6,7 @@ struct action_block_t {
         struct action_block_t *next;
     };
 struct action_block_t *make_action_block(struct action_block_t *next);
+int get_action_stack_effect(char action);
 const char *get_action_title(char action);
 const char *get_action_keyword(char action);
 char get_action_from_code(const char *code,int code_len);
@@ -26,16 +27,23 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", \
     "SetMethDef", "SetMeth", "SetProfDef", "SetProp", "GetMethDef", "GetMeth", \
-    "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", \
+    "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "If", \
     "Print", "PrintStack", "Breakpoint", "Assert", "Obj", "List", "Head", "Tail", "Push", "Pop", \
     "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", \
-    "=::", "=..", "=:", "=.", "::", \
-    "..", ":", ".", "=", "", "", "..", ".", "?dup", "?drop", "?swap", \
+    "=::", "=..", "=:", "=.", "::", "..", \
+    ":", ".", "=", "", "", "..", ".", "?dup", "?drop", "?swap", "?if", \
     "?print", "?printstack", "?breakpoint", "?assert", "?obj", "?list", "?head", "?tail", "?push", "?pop", \
     "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version" \
+};
+#define ACTION_STACK_EFFECTS { \
+    0, -1, 1, 1, \
+    -1, -1, -1, -1, 0, -1, \
+    0, 0, -1, 1, 1, -2, -1, 1, -1, 0, -2, \
+    -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, \
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
 };
 #define ACTION_NONE          0
 #define ACTION_APPLY         1 // @
@@ -57,27 +65,28 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_DUP          17
 #define ACTION_DROP         18
 #define ACTION_SWAP         19
-#define ACTION_PRINT        20
-#define ACTION_PRINTSTACK   21
-#define ACTION_BREAKPOINT   22
-#define ACTION_ASSERT       23
-#define ACTION_OBJ          24
-#define ACTION_LIST         25
-#define ACTION_HEAD         26
-#define ACTION_TAIL         27
-#define ACTION_PUSH         28
-#define ACTION_POP          29
-#define ACTION_IS_EMPTY     30
-#define ACTION_IS_INT       31
-#define ACTION_IS_STR       32
-#define ACTION_IS_SYM       33
-#define ACTION_IS_FUN       34
-#define ACTION_IS_OBJ       35
-#define ACTION_IS_LIST      36
-#define ACTION_IS_BOOL      37
-#define ACTION_FUNCTIOUS    38
-#define ACTION_VERSION      39
-#define ACTIONS             40
+#define ACTION_IF           20
+#define ACTION_PRINT        21
+#define ACTION_PRINTSTACK   22
+#define ACTION_BREAKPOINT   23
+#define ACTION_ASSERT       24
+#define ACTION_OBJ          25
+#define ACTION_LIST         26
+#define ACTION_HEAD         27
+#define ACTION_TAIL         28
+#define ACTION_PUSH         29
+#define ACTION_POP          30
+#define ACTION_IS_EMPTY     31
+#define ACTION_IS_INT       32
+#define ACTION_IS_STR       33
+#define ACTION_IS_SYM       34
+#define ACTION_IS_FUN       35
+#define ACTION_IS_OBJ       36
+#define ACTION_IS_LIST      37
+#define ACTION_IS_BOOL      38
+#define ACTION_FUNCTIOUS    39
+#define ACTION_VERSION      40
+#define ACTIONS             41
 #define SYMACTION_RANGE_START (ACTION_SETMETHDEF)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
 typedef struct lambda_template_t lambda_template_t;
@@ -102,11 +111,26 @@ struct env_node_t {
         struct env_frame_node_t *frame_nodes;
         struct env_node_t *next;
     };
+#   define LOCAL_STACK_TYPE_GLOBAL   0
+#   define LOCAL_STACK_TYPE_PAREN    1
+#   define LOCAL_STACK_TYPE_BRACKET  2
+typedef struct local_stack_node_t local_stack_node_t;
+struct local_stack_node_t {
+        // Forms a linked list representing the local stacks of each scope.
+        // E.g. after compiling "[x y z", compiler->local_stack->size will be 3.
+        // When compiling "]", compiler->local_stack is popped.
+        int size;
+        int type;
+        struct local_stack_node_t *next;
+    };
 struct env_frame_node_t *make_env_frame_node(int sym_i,struct env_frame_node_t *next);
 struct env_node_t *make_env_node(struct env_node_t *next);
+struct local_stack_node_t *make_local_stack_node(int type,struct local_stack_node_t *next);
 void print_env_frame_node(struct env_frame_node_t *node);
-void prettyprint_env_frame_node(struct env_frame_node_t *node,int depth);
-void prettyprint_env_node(struct env_node_t *node,int depth);
+void print_local_stack_node(struct local_stack_node_t *node);
+void prettyprint_env_frame_node(struct env_frame_node_t *node);
+void prettyprint_env_node(struct env_node_t *node);
+void prettyprint_local_stack_node(struct local_stack_node_t *node);
 int env_frame_find(struct env_frame_node_t *node,int sym_i);
 int env_find(struct env_node_t *node,int sym_i);
 int env_frame_add(struct env_frame_node_t **node_ptr,int sym_i);
@@ -151,6 +175,7 @@ struct functious_compiler_t {
         char *current_action;
         struct env_node_t *var_env;
         struct env_node_t *upval_env;
+        struct local_stack_node_t *local_stack;
     };
 struct functious_compiler_t *make_functious_compiler();
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler);

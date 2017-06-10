@@ -1,4 +1,29 @@
 
+June 9, 2017:
+-------------
+
+ - Variables & the compiler
+
+I want to have vars & upvals.
+The interpreter should a stack of environments.
+There's the "global" environment, and then another is pushed for each [...] we enter.
+Each environment has 2 mappings from names to offsets: the vars mapping and the upvals mapping.
+(Let's just implement the vars one first.)
+These mappings can just be linked lists of sym_i.
+So:
+
+struct env_node_t {
+    int sym_i;
+    struct env_node_t *next;
+};
+
+...ok done.
+So now, whenever we encounter "=x", we push it to vars.
+(Or we can check if it's there first and if so, reuse it.)
+When we encounter "x", we find() for its sym_i (first in vars, then in upvals).
+.....ummmm.... that's it???
+
+
 May 31, 2017:
 -------------
 

@@ -85,6 +85,15 @@ struct lambda_template_t {
         int vars_len;
         struct lambda_template_t *next;
     };
+typedef struct env_node_t env_node_t;
+struct env_node_t {
+        int sym_i;
+        struct env_node_t *next;
+    };
+struct env_node_t *make_env_node(int sym_i,struct env_node_t *next);
+void print_env_node(struct env_node_t *node);
+void prettyprint_env_node(struct env_node_t *node);
+int env_node_find(struct env_node_t *node,int sym_i);
 typedef struct nametable_node_t nametable_node_t;
 struct sym_t {
         int sym_i;

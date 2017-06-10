@@ -22,6 +22,50 @@
 
 
 
+/***************
+ * ENVIRONMENT *
+ ***************/
+
+#if INTERFACE
+    struct env_node_t {
+        int sym_i;
+        struct env_node_t *next;
+    };
+#endif
+
+struct env_node_t *make_env_node(int sym_i, struct env_node_t *next){
+    struct env_node_t *node = malloc(sizeof(*node));
+    if(node == NULL)return NULL;
+    node->sym_i = sym_i;
+    node->next = next;
+    return node;
+}
+
+void print_env_node(struct env_node_t *node){
+    printf("Node");
+    if(node == NULL){printf(" NULL"); return;}
+    printf(" (%i)", node->sym_i);
+}
+
+void prettyprint_env_node(struct env_node_t *node){
+    printf("Environment:\n");
+    while(node != NULL){
+        printf("  ");
+        print_env_node(node);
+        printf("\n");
+        node = node->next;
+    }
+}
+
+int env_node_find(struct env_node_t *node, int sym_i){
+    while(node != NULL){
+        if(node->sym_i == sym_i)return node->sym_i;
+        node = node->next;
+    }
+    return -1;
+}
+
+
 /*************
  * NAMETABLE *
  *************/

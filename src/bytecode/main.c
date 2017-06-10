@@ -80,6 +80,7 @@ int nametable_test(){
         printf("  %s\n", string_or_NULL(table->sym_names[i]));
     }
     printf("\n");
+
     return 0;
 }
 
@@ -106,12 +107,32 @@ int object_test(){
     NODE_SET(node2, 3, make_value_int(3));
 
     return 0;
+    #undef NODE_SET
 }
 
 int stack_test(){
+    #define NODE_SET(node, val) { \
+        printf("NODE_SET(%s, %s)\n", #node, #val); \
+        (node) = make_stack_node((val), (node)); \
+        struct stack_node_t *temp_node = (node); \
+        while(temp_node != NULL){ \
+            printf("  "); \
+            print_value(temp_node->value); \
+            printf("\n"); \
+            temp_node = temp_node->next; \
+        } \
+        printf("\n"); \
+    }
+    struct stack_node_t *node = NULL;
+
     printf("STACK TEST:\n\n");
 
+    NODE_SET(node, make_value_int(1));
+    NODE_SET(node, make_value_int(2));
+    NODE_SET(node, make_value_int(3));
+
     return 0;
+    #undef NODE_SET
 }
 
 int test_picker(){

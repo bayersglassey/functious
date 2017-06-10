@@ -19,6 +19,7 @@ void print_help(){
         " -f FILE                  Compiles FILE as a source file\n"
         " -c CODE                  Compiles CODE as a source string\n"
         " -t                       Runs the tests for struct object_t\n"
+        " -v                       Increase verbosity by 1\n"
     );
 }
 
@@ -190,6 +191,7 @@ int main(int argc, char *argv[]){
     int n_source_strings = 0;
     int n_source_files = 0;
     int arg_i = 1;
+    int verbosity = 0;
     struct functious_compiler_t *compiler = make_functious_compiler();
     if(argc == 1){
         print_help();
@@ -253,6 +255,9 @@ int main(int argc, char *argv[]){
                                 return 0;
                             case 't':
                                 return test_picker();
+                            case 'v':
+                                verbosity++;
+                                break;
                             default:
                                 printf("Unrecognized option '%c' in \"%s\"\n", c, arg);
                                 return -1;
@@ -273,8 +278,7 @@ int main(int argc, char *argv[]){
         arg_i++;
     }
     printf("Compiled successfully! (%i files, %i strings)\n", n_source_files, n_source_strings);
-    prettyprint_action_blocks(compiler->action_blocks);
-    printf("\n");
+    if(verbosity >= 1)prettyprint_action_blocks(compiler->action_blocks);
     return 0;
 }
 

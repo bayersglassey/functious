@@ -22,8 +22,7 @@ void print_help(){
     );
 }
 
-int test_object(){
-
+int nametable_test(){
     #define TABLE_GET(table, name) { \
         struct nametable_node_t *node = nametable_get((table), (name), strlen(name)); \
         printf("TABLE_GET(%s) = %i\n", \
@@ -81,7 +80,10 @@ int test_object(){
         printf("  %s\n", string_or_NULL(table->sym_names[i]));
     }
     printf("\n");
+    return 0;
+}
 
+int object_test(){
     #define NODE_SET(node, sym_i, value) { \
         printf("NODE_SET(%s, %i, %s)\n", #node, (sym_i), #value); \
         (node) = object_node_set((node), (sym_i), (value)); \
@@ -104,6 +106,25 @@ int test_object(){
     NODE_SET(node2, 3, make_value_int(3));
 
     return 0;
+}
+
+int stack_test(){
+    printf("STACK TEST:\n\n");
+
+    return 0;
+}
+
+int test_picker(){
+    char pick_test;
+    printf("Which test? 1=nametable 2=object 3=stack >");
+    pick_test = getchar();
+
+    if(pick_test == '1')return nametable_test();
+    else if(pick_test == '2')return object_test();
+    else if(pick_test == '3')return stack_test();
+
+    printf("Invalid option '%c'... gotta be '1' '2' or '3'\n", pick_test);
+    return -1;
 }
 
 void compile_file(struct functious_compiler_t *compiler, const char *fname){
@@ -208,7 +229,7 @@ int main(int argc, char *argv[]){
                                 print_help();
                                 return 0;
                             case 't':
-                                return test_object();
+                                return test_picker();
                             default:
                                 printf("Unrecognized option '%c' in \"%s\"\n", c, arg);
                                 return -1;

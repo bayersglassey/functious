@@ -28,8 +28,8 @@
 #define ACTION_GETPROPDEF   10 // :x
 #define ACTION_GETPROP      11 // .x
 #define ACTION_SETVAR       12 // =x
-#define ACTION_GETUPVAL     13 // x
-#define ACTION_GETVAR       14 // x
+#define ACTION_GETVAR       13 // x
+#define ACTION_GETUPVAL     14 // x
 #define ACTION_METH         15 // ..
 #define ACTION_PROP         16 // .
 #define ACTION_DUP          17

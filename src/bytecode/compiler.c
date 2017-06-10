@@ -440,6 +440,10 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         ADD_ACTION(action); \
         set_action_sym(compiler->current_action - get_action_size((action)), &(node)->sym); \
     }
+    #define ADD_VARACTION(action, var_i) { \
+        ADD_ACTION(action); \
+        set_action_var_i(compiler->current_action - get_action_size((action)), (var_i)); \
+    }
     struct token_t token;
     compiler->code = code;
     do{
@@ -470,7 +474,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 if(action == ACTION_SETVAR){
                     if(node == NULL)return -1;
                     int var_i = env_add(compiler->var_env, node->sym.sym_i);
-                    printf("SET VAR: #%i %.*s\n", var_i, token.code_len - prefix_len, token.code + prefix_len);
+                    //printf("SET VAR: #%i %.*s\n", var_i, token.code_len - prefix_len, token.code + prefix_len);
+                    ADD_VARACTION(action, var_i);
                 }else{
                     ADD_SYMACTION(action, node);
                 }
@@ -499,11 +504,13 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 int sym_i = node->sym.sym_i;
                 int var_i;
                 if(var_i = env_find(compiler->var_env, sym_i), var_i >= 0){
-                    printf("FOUND VAR: #%i %.*s\n", var_i, token.code_len, token.code);
+                    //printf("FOUND VAR: #%i %.*s\n", var_i, token.code_len, token.code);
+                    ADD_VARACTION(ACTION_GETVAR, var_i);
                 }else if(var_i = env_add(compiler->upval_env, sym_i), var_i >= 0){
-                    printf("FOUND UPVAL: #%i %.*s\n", var_i, token.code_len, token.code);
+                    //printf("FOUND UPVAL: #%i %.*s\n", var_i, token.code_len, token.code);
+                    ADD_VARACTION(ACTION_GETUPVAL, var_i);
                 }else{
-                    printf("DIDN'T FIND VAR: %.*s\n", token.code_len, token.code);
+                    return -1;
                 }
             }
         }

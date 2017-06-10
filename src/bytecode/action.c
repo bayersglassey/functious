@@ -5,7 +5,7 @@
 
 #if INTERFACE
 
-#   define ACTION_BLOCK_ACTIONS_LEN 32
+#   define ACTION_BLOCK_ACTIONS_LEN 128
 
     struct action_block_t {
         char actions[ACTION_BLOCK_ACTIONS_LEN];
@@ -73,9 +73,15 @@ bool is_symaction(char action){
     );
 }
 
+bool is_varaction(char action){
+    return action == ACTION_SETVAR || action == ACTION_GETVAR || action == ACTION_GETUPVAL;
+}
+
 size_t get_action_size(char action){
     if(action == ACTION_LITERAL){
         return 1 + sizeof(struct value_t *);
+    }else if(is_varaction(action)){
+        return 1 + sizeof(int);
     }else if(is_symaction(action)){
         return 1 + sizeof(struct sym_t *);
     }else{
@@ -91,12 +97,20 @@ struct sym_t *get_action_sym(const char *action){
     return *(struct sym_t **)(action + 1);
 }
 
+int get_action_var_i(const char *action){
+    return *(int *)(action + 1);
+}
+
 void set_action_value(char *action, struct value_t *value){
     *(struct value_t **)(action + 1) = value;
 }
 
 void set_action_sym(char *action, struct sym_t *sym){
     *(struct sym_t **)(action + 1) = sym;
+}
+
+void set_action_var_i(char *action, int var_i){
+    *(int *)(action + 1) = var_i;
 }
 
 void print_action(const char *action){
@@ -106,6 +120,8 @@ void print_action(const char *action){
     if(*action == ACTION_LITERAL){
         printf(" ");
         print_value(get_action_value(action));
+    }else if(is_varaction(*action)){
+        printf(" #%i", get_action_var_i(action));
     }else if(is_symaction(*action)){
         printf(" ");
         print_sym(get_action_sym(action));

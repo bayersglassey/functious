@@ -1,5 +1,5 @@
 /* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */
-#   define ACTION_BLOCK_ACTIONS_LEN 32
+#   define ACTION_BLOCK_ACTIONS_LEN 128
 typedef struct action_block_t action_block_t;
 struct action_block_t {
         char actions[ACTION_BLOCK_ACTIONS_LEN];
@@ -11,13 +11,16 @@ const char *get_action_keyword(char action);
 char get_action_from_code(const char *code,int code_len);
 char get_symaction_from_code(const char *code,int code_len,char *ret_action,int *ret_prefix_len);
 bool is_symaction(char action);
+bool is_varaction(char action);
 size_t get_action_size(char action);
 typedef struct value_t value_t;
 struct value_t *get_action_value(const char *action);
 typedef struct sym_t sym_t;
 struct sym_t *get_action_sym(const char *action);
+int get_action_var_i(const char *action);
 void set_action_value(char *action,struct value_t *value);
 void set_action_sym(char *action,struct sym_t *sym);
+void set_action_var_i(char *action,int var_i);
 void print_action(const char *action);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
@@ -47,8 +50,8 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_GETPROPDEF   10 // :x
 #define ACTION_GETPROP      11 // .x
 #define ACTION_SETVAR       12 // =x
-#define ACTION_GETUPVAL     13 // x
-#define ACTION_GETVAR       14 // x
+#define ACTION_GETVAR       13 // x
+#define ACTION_GETUPVAL     14 // x
 #define ACTION_METH         15 // ..
 #define ACTION_PROP         16 // .
 #define ACTION_DUP          17

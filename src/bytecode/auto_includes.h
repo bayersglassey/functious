@@ -93,15 +93,21 @@ struct env_frame_node_t {
     };
 typedef struct env_node_t env_node_t;
 struct env_node_t {
+        // Each frame node has an implicit index according to its position
+        // in the linked list. This means that the list needs to grow by having
+        // nodes pushed onto the *back*, so that nodes' indices are constant.
         struct env_frame_node_t *frame_nodes;
         struct env_node_t *next;
     };
 struct env_frame_node_t *make_env_frame_node(int sym_i,struct env_frame_node_t *next);
-struct env_node_t *make_env_node(struct env_frame_node_t *frame_nodes,struct env_node_t *next);
+struct env_node_t *make_env_node(struct env_node_t *next);
 void print_env_frame_node(struct env_frame_node_t *node);
 void prettyprint_env_frame_node(struct env_frame_node_t *node,int depth);
 void prettyprint_env_node(struct env_node_t *node,int depth);
-int env_frame_node_find(struct env_frame_node_t *node,int sym_i);
+int env_frame_find(struct env_frame_node_t *node,int sym_i);
+int env_find(struct env_node_t *node,int sym_i);
+int env_frame_add(struct env_frame_node_t **node_ptr,int sym_i);
+int env_add(struct env_node_t *node,int sym_i);
 typedef struct nametable_node_t nametable_node_t;
 struct sym_t {
         int sym_i;
@@ -140,8 +146,8 @@ struct functious_compiler_t {
         struct action_block_t *action_blocks;
         struct action_block_t *current_action_block;
         char *current_action;
-        struct env_node_t *var_nodes;
-        struct env_node_t *upval_nodes;
+        struct env_node_t *var_env;
+        struct env_node_t *upval_env;
     };
 struct functious_compiler_t *make_functious_compiler();
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler);

@@ -37,6 +37,9 @@
     };
 
     struct env_node_t {
+        // Each frame node has an implicit index according to its position
+        // in the linked list. This means that the list needs to grow by having
+        // nodes pushed onto the *back*, so that nodes' indices are constant.
         struct env_frame_node_t *frame_nodes;
         struct env_node_t *next;
     };
@@ -49,10 +52,10 @@ struct env_frame_node_t *make_env_frame_node(int sym_i, struct env_frame_node_t 
     node->next = next;
     return node;
 }
-struct env_node_t *make_env_node(struct env_frame_node_t *frame_nodes, struct env_node_t *next){
+struct env_node_t *make_env_node(struct env_node_t *next){
     struct env_node_t *node = malloc(sizeof(*node));
     if(node == NULL)return NULL;
-    node->frame_nodes = frame_nodes;
+    node->frame_nodes = NULL;
     node->next = next;
     return node;
 }
@@ -85,11 +88,40 @@ void prettyprint_env_node(struct env_node_t *node, int depth){
 }
 
 int env_frame_find(struct env_frame_node_t *node, int sym_i){
+    // Returns the index of the node with the given sym_i,
+    // or returns -1 if not found
+    int node_i = 0;
     while(node != NULL){
-        if(node->sym_i == sym_i)return node->sym_i;
+        if(node->sym_i == sym_i)return node_i;
         node = node->next;
+        node_i++;
     }
     return -1;
+}
+int env_find(struct env_node_t *node, int sym_i){
+    return env_frame_find(node->frame_nodes, sym_i);
+}
+
+int env_frame_add(struct env_frame_node_t **node_ptr, int sym_i){
+    // Searches *node_ptr for sym_i, pushing a new node onto the
+    // back of the list if not found.
+    // Returns the index of the found/created node, or -1 on (memory) error
+    struct env_frame_node_t *node;
+    int node_i = 0;
+    while(node = *node_ptr, node != NULL){
+        if(node->sym_i == sym_i)return node_i;
+        node_ptr = &node->next;
+        node_i++;
+    }
+
+    node = make_env_frame_node(sym_i, NULL);
+    if(node == NULL)return -1;
+
+    *node_ptr = node;
+    return node_i;
+}
+int env_add(struct env_node_t *node, int sym_i){
+    return env_frame_add(&node->frame_nodes, sym_i);
 }
 
 
@@ -194,23 +226,40 @@ int nametable_add(struct nametable_t *table, const char *name, int name_len, str
 }
 
 struct nametable_node_t *nametable_get(struct nametable_t *table, const char *name, int name_len){
+
+    // If the nametable's names are null-temrinated, they use an extra node, which
+    // is vaguely wasteful.
+    // On the other hand, it allows us to use the empty string as a name, which might
+    // be useful.
+    #define NAMETABLE_NAMES_NULL_TERMINATED 1
+
+    #if NAMETABLE_NAMES_NULL_TERMINATED
+        #define AT_END_OF_NAME(name_i, name_len) (name_i) >= (name_len)
+    #else
+        #define AT_END_OF_NAME(name_i, name_len) (name_i)+1 >= (name_len)
+    #endif
+
     struct nametable_node_t **node_ptr = &table->nodes;
     int name_i = 0;
     while(1){
-        char c = name[name_i];
+        #if NAMETABLE_NAMES_NULL_TERMINATED
+            char c = (name_i >= name_len)? '\0' : name[name_i];
+        #else
+            char c = name[name_i];
+        #endif
         struct nametable_node_t *node = *node_ptr;
         if(node == NULL){
             node = make_nametable_node(c);
             if(node == NULL)return NULL;
             *node_ptr = node;
-            if(name_i >= name_len){
+            if(AT_END_OF_NAME(name_i, name_len)){
                 if(nametable_add(table, name, name_len, node))return NULL;
                 return node;
             }
             node_ptr = &node->hit;
             name_i++;
         }else if(node->c == c){
-            if(name_i >= name_len)return node;
+            if(AT_END_OF_NAME(name_i, name_len))return node;
             node_ptr = &node->hit;
             name_i++;
         }else{
@@ -245,25 +294,32 @@ struct nametable_node_t *nametable_get(struct nametable_t *table, const char *na
         struct action_block_t *action_blocks;
         struct action_block_t *current_action_block;
         char *current_action;
-        struct env_node_t *var_nodes;
-        struct env_node_t *upval_nodes;
+        struct env_node_t *var_env;
+        struct env_node_t *upval_env;
     };
 #endif
 
 struct functious_compiler_t *make_functious_compiler(){
     struct functious_compiler_t *compiler = malloc(sizeof(*compiler));
-    if(compiler == NULL)return NULL;
+    if(compiler == NULL)goto err;
     struct action_block_t *action_block = make_action_block(NULL);
-    if(action_block == NULL)return NULL;
+    if(action_block == NULL)goto err;
+    struct env_node_t *var_env = make_env_node(NULL);
+    if(var_env == NULL)goto err;
+    struct env_node_t *upval_env = make_env_node(NULL);
+    if(upval_env == NULL)goto err;
     compiler->code = NULL;
     compiler->nametable = make_nametable();
     compiler->lambda_templates = NULL;
     compiler->action_blocks = action_block;
     compiler->current_action_block = action_block;
     compiler->current_action = action_block->actions;
-    compiler->var_nodes = NULL;
-    compiler->upval_nodes = NULL;
+    compiler->var_env = var_env;
+    compiler->upval_env = upval_env;
     return compiler;
+err:
+    // free compiler, action_block, var_env, upval_env
+    return NULL;
 }
 
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler){
@@ -388,7 +444,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     compiler->code = code;
     do{
         token = functious_compiler_get_token(compiler);
-        // printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
+        //printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
         if(token.code_len == 0){
         }else if(token.code[0] == '?'){
             char action = get_action_from_code(token.code, token.code_len);
@@ -413,9 +469,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 struct nametable_node_t *node = nametable_get(compiler->nametable, token.code + prefix_len, token.code_len - prefix_len);
                 if(action == ACTION_SETVAR){
                     if(node == NULL)return -1;
-                    int var_i = env_add(node->sym.sym_i);
-                    ADD_ACTION(action);
-                    set_action_sym(compiler->current_action - get_action_size((action)), &(node)->sym); \
+                    int var_i = env_add(compiler->var_env, node->sym.sym_i);
+                    printf("SET VAR: #%i %.*s\n", var_i, token.code_len - prefix_len, token.code + prefix_len);
                 }else{
                     ADD_SYMACTION(action, node);
                 }
@@ -440,11 +495,12 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 ADD_ACTION_LITERAL(value);
             }else{
                 struct nametable_node_t *node = nametable_get(compiler->nametable, token.code, token.code_len);
-                int var_i;
                 if(node == NULL)return -1;
-                if(env_find(compiler->var_nodes, node->sym.sym_i), var_i >= 0){
+                int sym_i = node->sym.sym_i;
+                int var_i;
+                if(var_i = env_find(compiler->var_env, sym_i), var_i >= 0){
                     printf("FOUND VAR: #%i %.*s\n", var_i, token.code_len, token.code);
-                }else if(env_find(compiler->upval_nodes), var_i >= 0){
+                }else if(var_i = env_add(compiler->upval_env, sym_i), var_i >= 0){
                     printf("FOUND UPVAL: #%i %.*s\n", var_i, token.code_len, token.code);
                 }else{
                     printf("DIDN'T FIND VAR: %.*s\n", token.code_len, token.code);

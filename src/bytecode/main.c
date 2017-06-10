@@ -70,6 +70,8 @@ int nametable_test(){
     TABLE_GET(table, "16");
     TABLE_GET(table, "17");
     TABLE_GET(table, "18");
+    TABLE_GET(table, "18");
+    TABLE_GET(table, "18");
 
     printf("NAMETABLE:\n");
     print_nametable(table);

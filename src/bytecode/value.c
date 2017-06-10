@@ -18,6 +18,16 @@
         struct value_t **upvals;
     };
 
+    struct stack_node_t {
+        int refcount;
+        struct value_t *value;
+        struct stack_node_t *next;
+    };
+
+    struct stack_t {
+        struct stack_node_t *nodes;
+    };
+
     struct object_node_t {
         int refcount;
         int sym_i;
@@ -75,6 +85,24 @@ void init_lambda(struct lambda_t *lambda, const struct lambda_template_t *templa
     lambda->template = template;
     lambda->upvals = malloc(sizeof(*lambda->upvals) * template->upvals_len);
     // CALLER SHOULD INITIALIZE THE UPVALS RIGHT AWAY! AND CHECK THEM FOR NULL
+}
+
+
+
+/*********
+ * STACK *
+ *********/
+
+void init_stack(struct stack_t *stack){
+    stack->nodes = NULL;
+}
+
+struct stack_node_t *make_stack_node(struct value_t *value, struct stack_node_t *next){
+    struct stack_node_t *node = malloc(sizeof(*node));
+    if(node == NULL)return NULL;
+    node->value = value;
+    node->next = next;
+    return node;
 }
 
 

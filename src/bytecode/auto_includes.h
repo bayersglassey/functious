@@ -133,7 +133,10 @@ int functious_compiler_compile(struct functious_compiler_t *compiler,const char 
 void print_functious_compiler(struct functious_compiler_t *compiler,const char *space);
 void print_version();
 void print_help();
-int test_object();
+int nametable_test();
+int object_test();
+int stack_test();
+int test_picker();
 void compile_file(struct functious_compiler_t *compiler,const char *fname);
 int main(int argc,char *argv[]);
 typedef struct runtime_t runtime_t;
@@ -147,6 +150,16 @@ typedef struct lambda_t lambda_t;
 struct lambda_t {
         const struct lambda_template_t *template;
         struct value_t **upvals;
+    };
+typedef struct stack_node_t stack_node_t;
+struct stack_node_t {
+        int refcount;
+        struct value_t *value;
+        struct stack_node_t *next;
+    };
+typedef struct stack_t stack_t;
+struct stack_t {
+        struct stack_node_t *nodes;
     };
 typedef struct object_node_t object_node_t;
 struct object_node_t {
@@ -188,6 +201,8 @@ struct value_t {
         // allocate extra space for actual value...
     };
 void init_lambda(struct lambda_t *lambda,const struct lambda_template_t *template);
+void init_stack(struct stack_t *stack);
+struct stack_node_t *make_stack_node(struct value_t *value,struct stack_node_t *next);
 void init_object(struct object_t *object);
 struct object_node_t *make_object_node(int sym_i,struct value_t *value);
 struct value_t *object_node_get(struct object_node_t *node,int sym_i);

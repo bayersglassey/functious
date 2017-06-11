@@ -1,5 +1,5 @@
 /* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */
-#   define ACTION_BLOCK_ACTIONS_LEN 128
+#   define ACTION_BLOCK_ACTIONS_LEN 64
 typedef struct action_block_t action_block_t;
 struct action_block_t {
         char actions[ACTION_BLOCK_ACTIONS_LEN];
@@ -15,12 +15,15 @@ bool is_symaction(char action);
 bool is_varaction(char action);
 bool is_actionaction(char action);
 size_t get_action_size(char action);
+typedef struct lambda_template_t lambda_template_t;
+struct lambda_template_t *get_action_lambda_template(const char *action);
 char *get_action_action(const char *action);
 typedef struct value_t value_t;
 struct value_t *get_action_value(const char *action);
 typedef struct sym_t sym_t;
 struct sym_t *get_action_sym(const char *action);
 int get_action_var_i(const char *action);
+void set_action_lambda_template(char *action,struct lambda_template_t *value);
 void set_action_action(char *action,char *value);
 void set_action_value(char *action,struct value_t *value);
 void set_action_sym(char *action,struct sym_t *sym);
@@ -32,21 +35,21 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "SetMethDef", "SetMeth", "SetProfDef", "SetProp", "GetMethDef", "GetMeth", \
     "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "If", \
     "Print", "PrintStack", "Breakpoint", "Assert", "Obj", "List", "Head", "Tail", "Push", "Pop", \
-    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version", "SkipCode" \
+    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version", "SkipCode", "Return" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", \
     "=::", "=..", "=:", "=.", "::", "..", \
     ":", ".", "=", "", "", "..", ".", "?dup", "?drop", "?swap", "?if", \
     "?print", "?printstack", "?breakpoint", "?assert", "?obj", "?list", "?head", "?tail", "?push", "?pop", \
-    "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version", "" \
+    "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version", "", "" \
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, \
     -1, -1, -1, -1, 0, -1, \
     0, 0, -1, 1, 1, -2, -1, 1, -1, 0, -2, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
 };
 #define ACTION_NONE          0
 #define ACTION_APPLY         1 // @
@@ -90,25 +93,26 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_FUNCTIOUS    39
 #define ACTION_VERSION      40
 #define ACTION_SKIP_CODE    41
-#define ACTIONS             42
+#define ACTION_RETURN       42
+#define ACTIONS             43
 #define SYMACTION_RANGE_START (ACTION_SETMETHDEF)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
-typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {
-        const struct action_block_t *action_block;
         const char *action;
 
         // The upval_is are basically indices, into *either* the var_env or upval_env:
-        // if there are n vars in var_env, then if a given upval_i is < n, it is an
-        // index into var_env; but if upval_i is >= n, then it is an index (upval_i - n)
+        // if there are n vars in var_env, then if a given upval is < n, it is an
+        // index into var_env; but if upval is >= n, then it is an index (upval - n)
         // into upval_env.
         // If you can understand that, I applaud you. Either way, I'm sorry.
         int n_upvals;
-        int *upval_is;
+        int *upvals;
 
         int n_vars;
         struct lambda_template_t *next;
     };
+struct lambda_template_t *make_lambda_template(const char *action,int n_upvals,int n_vars,struct lambda_template_t *next);
+void print_lambda_template(struct lambda_template_t *template);
 typedef struct env_frame_node_t env_frame_node_t;
 struct env_frame_node_t {
         const struct sym_t *sym;
@@ -133,12 +137,22 @@ struct local_stack_node_t {
         // When compiling "]", compiler->local_stack is popped.
         int size;
         int type;
-        char *action;
+
+        // skip_action is a pointer to the ACTION_SKIP_CODE just before the "["
+        // in the [...] of a stack of type LOCAL_STACK_TYPE_BRACKET.
+        // (So that on reaching the "]", we can edit the skip_action's pointer
+        // to the end of the [...]'s code)
+        // ...start_action is the action after skip_action, or more to the point,
+        // the first action in the [...]
+        char *skip_action;
+        char *start_action;
+
         struct local_stack_node_t *next;
     };
 struct env_frame_node_t *make_env_frame_node(const struct sym_t *sym,struct env_frame_node_t *next);
 struct env_node_t *make_env_node(struct env_node_t *next);
 struct local_stack_node_t *make_local_stack_node(int type,struct local_stack_node_t *next);
+int env_len(struct env_node_t *node);
 struct env_node_t *pop_env_node(struct env_node_t *node);
 struct local_stack_node_t *pop_local_stack_node(struct local_stack_node_t *node);
 void print_env_frame_node(struct env_frame_node_t *node);

@@ -5,7 +5,7 @@
 
 #if INTERFACE
 
-#   define ACTION_BLOCK_ACTIONS_LEN 128
+#   define ACTION_BLOCK_ACTIONS_LEN 64
 
     struct action_block_t {
         char actions[ACTION_BLOCK_ACTIONS_LEN];
@@ -91,6 +91,10 @@ bool is_actionaction(char action){
 size_t get_action_size(char action){
     if(action == ACTION_LITERAL){
         return 1 + sizeof(struct value_t *);
+    }else if(action == ACTION_MKLAMBDA){
+        return 1 + sizeof(struct lambda_template_t *);
+    }else if(is_actionaction(action)){
+        return 1 + sizeof(char *);
     }else if(is_varaction(action)){
         return 1 + sizeof(int);
     }else if(is_symaction(action)){
@@ -98,6 +102,10 @@ size_t get_action_size(char action){
     }else{
         return 1;
     }
+}
+
+struct lambda_template_t *get_action_lambda_template(const char *action){
+    return *(struct lambda_template_t **)(action + 1);
 }
 
 char *get_action_action(const char *action){
@@ -114,6 +122,10 @@ struct sym_t *get_action_sym(const char *action){
 
 int get_action_var_i(const char *action){
     return *(int *)(action + 1);
+}
+
+void set_action_lambda_template(char *action, struct lambda_template_t *value){
+    *(struct lambda_template_t **)(action + 1) = value;
 }
 
 void set_action_action(char *action, char *value){
@@ -139,6 +151,13 @@ void print_action(const char *action){
     if(*action == ACTION_LITERAL){
         printf(" ");
         print_value(get_action_value(action));
+    }else if(*action == ACTION_MKLAMBDA){
+        printf(" ");
+        print_lambda_template(get_action_lambda_template(action));
+    }else if(is_actionaction(*action)){
+        printf(" <");
+        print_action(get_action_action(action));
+        printf(">");
     }else if(is_varaction(*action)){
         printf(" #%i", get_action_var_i(action));
     }else if(is_symaction(*action)){

@@ -11,21 +11,51 @@
 
 #if INTERFACE
     struct lambda_template_t {
-        const struct action_block_t *action_block;
         const char *action;
 
         // The upval_is are basically indices, into *either* the var_env or upval_env:
-        // if there are n vars in var_env, then if a given upval_i is < n, it is an
-        // index into var_env; but if upval_i is >= n, then it is an index (upval_i - n)
+        // if there are n vars in var_env, then if a given upval is < n, it is an
+        // index into var_env; but if upval is >= n, then it is an index (upval - n)
         // into upval_env.
         // If you can understand that, I applaud you. Either way, I'm sorry.
         int n_upvals;
-        int *upval_is;
+        int *upvals;
 
         int n_vars;
         struct lambda_template_t *next;
     };
 #endif
+
+struct lambda_template_t *make_lambda_template(const char *action, int n_upvals, int n_vars, struct lambda_template_t *next){
+    struct lambda_template_t *template = malloc(sizeof(template));
+    if(template == NULL)return NULL;
+    template->action = action;
+    template->n_upvals = n_upvals;
+    template->n_vars = n_vars;
+    template->next = next;
+    int *upvals = malloc(sizeof(*upvals) * n_upvals);
+    if(upvals == NULL)goto err;
+    for(int i=0; i<n_upvals; i++)upvals[i] = -1;
+    return template;
+err:
+    // free template
+    return NULL;
+}
+
+void print_lambda_template(struct lambda_template_t *template){
+    printf("Lambda Template");
+    if(template == NULL){printf(" NULL"); return;}
+
+    printf(" <");
+    print_action(template->action);
+    printf(">");
+
+    printf(" n_vars=%i", template->n_vars);
+
+    for(int upval_i = 0; upval_i < template->n_upvals; upval_i++){
+        printf(" upval(%i)", template->upvals[upval_i]);
+    }
+}
 
 
 
@@ -56,10 +86,21 @@
 #   define LOCAL_STACK_TYPE_BRACKET  2
     struct local_stack_node_t {
         // Forms a linked list representing the local stacks of each scope.
-        // E.g. after compiling "[x y z", compiler->local_stack->size will be 3.
+        // E.g. after compiling "[x y z", compiler->local_stack->size will be 3,
+        // and compiler->local_stack->action points to the action compiled from "x".
         // When compiling "]", compiler->local_stack is popped.
         int size;
         int type;
+
+        // skip_action is a pointer to the ACTION_SKIP_CODE just before the "["
+        // in the [...] of a stack of type LOCAL_STACK_TYPE_BRACKET.
+        // (So that on reaching the "]", we can edit the skip_action's pointer
+        // to the end of the [...]'s code)
+        // ...start_action is the action after skip_action, or more to the point,
+        // the first action in the [...]
+        char *skip_action;
+        char *start_action;
+
         struct local_stack_node_t *next;
     };
 #endif
@@ -83,8 +124,20 @@ struct local_stack_node_t *make_local_stack_node(int type, struct local_stack_no
     if(node == NULL)return NULL;
     node->type = type;
     node->size = 0;
+    node->skip_action = NULL;
+    node->start_action = NULL;
     node->next = next;
     return node;
+}
+
+int env_len(struct env_node_t *node){
+    int len = 0;
+    struct env_frame_node_t *frame_node = node->frame_nodes;
+    while(frame_node != NULL){
+        frame_node = frame_node->next;
+        len++;
+    }
+    return len;
 }
 
 struct env_node_t *pop_env_node(struct env_node_t *node){
@@ -557,15 +610,31 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             compiler->local_stack = new_local_stack;
             compiler->var_env = new_var_env;
             compiler->upval_env = new_upval_env;
+
+            ADD_ACTION(ACTION_SKIP_CODE);
+            char *skip_action = compiler->current_action - get_action_size(ACTION_SKIP_CODE);
+            set_action_action(skip_action, NULL);
+            new_local_stack->skip_action = skip_action;
+            new_local_stack->start_action = compiler->current_action;
         }else if(CMP_TOKEN(token, 1, "]")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACKET){LOCAL_STACK_ERROR("]", "Wrong closing symbol");}
             else if(compiler->local_stack->size != 0 && compiler->local_stack->size != -1){LOCAL_STACK_ERROR("]", "Stack size != 0 or -1");}
+
+            char *skip_action = compiler->local_stack->skip_action;
+            char *start_action = compiler->local_stack->start_action;
 
             compiler->local_stack = pop_local_stack_node(compiler->local_stack);
             compiler->var_env = pop_env_node(compiler->var_env);
             compiler->upval_env = pop_env_node(compiler->upval_env);
 
-            compiler->local_stack->size++;
+            ADD_ACTION(ACTION_RETURN);
+
+            struct lambda_template_t *template = make_lambda_template(start_action, env_len(compiler->upval_env), env_len(compiler->var_env), compiler->lambda_templates);
+            if(template == NULL)return -1;
+            compiler->lambda_templates = template;
+            ADD_ACTION(ACTION_MKLAMBDA);
+            set_action_lambda_template(compiler->current_action - get_action_size(ACTION_MKLAMBDA), template);
+            set_action_action(skip_action, compiler->current_action - get_action_size(ACTION_MKLAMBDA));
         }else if(CMP_TOKEN(token, 1, "@")){
             ADD_ACTION(ACTION_APPLY);
         }else if(CMP_TOKEN(token, 1, "=")){
@@ -629,17 +698,16 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 "'q'uit, 't'oken(%i), 'n'ametable(%i), 'u'pvals(%i), 'v'ars(%i), 's'tack(%i), 'd'ebug(%i), 'v'erbosity(%i): ",
                 show_token, show_nametable, show_upval_env, show_var_env, show_local_stack, compiler->debug, compiler->verbosity
             );
-            do{
-                c = getchar();
+            while(c = getchar(), c != '\n'){
                 if(c == 'q')return -1;
-                if(c == 't')show_token ^= 1;
-                if(c == 'n')show_nametable ^= 1;
-                if(c == 'u')show_upval_env ^= 1;
-                if(c == 'v')show_var_env ^= 1;
-                if(c == 's')show_local_stack ^= 1;
-                if(c == 'd')compiler->debug ^= 1;
-                if(c == 'v')compiler->verbosity = (compiler->verbosity + 1) % 2;
-            }while(c != '\n');
+                else if(c == 't')show_token ^= 1;
+                else if(c == 'n')show_nametable ^= 1;
+                else if(c == 'u')show_upval_env ^= 1;
+                else if(c == 'v')show_var_env ^= 1;
+                else if(c == 's')show_local_stack ^= 1;
+                else if(c == 'd')compiler->debug ^= 1;
+                else if(c == 'v')compiler->verbosity = (compiler->verbosity + 1) % 2;
+            }
             printf("\n");
             if(show_token)printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
             if(show_nametable)print_nametable(compiler->nametable);

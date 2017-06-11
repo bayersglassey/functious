@@ -20,6 +20,33 @@ The latter is simpler, I think, but harder to debug, I suppose.
 Ok, so: let's introduce an action which is SKIP_LAMBDA, or SKIP_CODE or something.
 Then when we print it, we can just show: (code skipped) or something. Or indent it.
 
+Ok, ACTION_SKIP_CODE and ACTION_RETURN added.
+So, [...] should become:
+
+  label0: SKIP_CODE (label2)
+     ...
+  label1: ACTION_RETURN
+  label2: ACTION_LITERAL (lambda template)
+
+...which we achieve by: at "[", allocate the SKIP_CODE & save that location in the new stack.
+When the new stack is done (we reach "]"), push ACTION_RETURN and ACTION_LITERAL, then go back
+and edit the SKIP_CODE at the saved location to point at the new... uhh.....
+
+  WAIT CHANGE OF PLANS
+
+I prefer just having a LITERAL action, no SKIP_CODE nonsense.
+So, instead of each lambda template storing its own action_block list, let's just
+give the compiler two such lists: the main one, and one for lambdas.
+...nope doesn't make sense: what happens when we're in a lambda, and start defining a new one?
+One approach would be to have 1 list of action_block per depth of lambda definition...
+...but that's obviously gross...
+Hmm. We may be stuck with SKIP_CODE or equivalent. Unless we want to go copying chunks of memory
+after a lambda definition is finished.
+
+  OK BACK TO ORIGINAL PLAN
+
+...ok its done
+
 
 
 June 9, 2017:

@@ -93,14 +93,21 @@ typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {
         const struct action_block_t *action_block;
         const char *action;
-        int upvals_len;
-        int *upvals;
-        int vars_len;
+
+        // The upval_is are basically indices, into *either* the var_env or upval_env:
+        // if there are n vars in var_env, then if a given upval_i is < n, it is an
+        // index into var_env; but if upval_i is >= n, then it is an index (upval_i - n)
+        // into upval_env.
+        // If you can understand that, I applaud you. Either way, I'm sorry.
+        int n_upvals;
+        int *upval_is;
+
+        int n_vars;
         struct lambda_template_t *next;
     };
 typedef struct env_frame_node_t env_frame_node_t;
 struct env_frame_node_t {
-        int sym_i;
+        const struct sym_t *sym;
         struct env_frame_node_t *next;
     };
 typedef struct env_node_t env_node_t;
@@ -123,18 +130,20 @@ struct local_stack_node_t {
         int type;
         struct local_stack_node_t *next;
     };
-struct env_frame_node_t *make_env_frame_node(int sym_i,struct env_frame_node_t *next);
+struct env_frame_node_t *make_env_frame_node(const struct sym_t *sym,struct env_frame_node_t *next);
 struct env_node_t *make_env_node(struct env_node_t *next);
 struct local_stack_node_t *make_local_stack_node(int type,struct local_stack_node_t *next);
+struct env_node_t *pop_env_node(struct env_node_t *node);
+struct local_stack_node_t *pop_local_stack_node(struct local_stack_node_t *node);
 void print_env_frame_node(struct env_frame_node_t *node);
 void print_local_stack_node(struct local_stack_node_t *node);
 void prettyprint_env_frame_node(struct env_frame_node_t *node);
 void prettyprint_env_node(struct env_node_t *node);
 void prettyprint_local_stack_node(struct local_stack_node_t *node);
-int env_frame_find(struct env_frame_node_t *node,int sym_i);
-int env_find(struct env_node_t *node,int sym_i);
-int env_frame_add(struct env_frame_node_t **node_ptr,int sym_i);
-int env_add(struct env_node_t *node,int sym_i);
+int env_frame_find(struct env_frame_node_t *node,const struct sym_t *sym);
+int env_find(struct env_node_t *node,const struct sym_t *sym);
+int env_frame_add(struct env_frame_node_t **node_ptr,const struct sym_t *sym);
+int env_add(struct env_node_t *node,const struct sym_t *sym);
 typedef struct nametable_node_t nametable_node_t;
 struct sym_t {
         int sym_i;
@@ -176,6 +185,8 @@ struct functious_compiler_t {
         struct env_node_t *var_env;
         struct env_node_t *upval_env;
         struct local_stack_node_t *local_stack;
+        int debug;
+        int verbosity;
     };
 struct functious_compiler_t *make_functious_compiler();
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler);
@@ -263,21 +274,26 @@ void prettyprint_object_node(struct object_node_t *node,int depth);
 void attach_value(struct value_t *value);
 void detach_value(struct value_t *value);
 struct int_t *value_int(struct value_t *value);
+const struct int_t *const_value_int(const struct value_t *value);
 struct str_t *value_str(struct value_t *value);
+const struct str_t *const_value_str(const struct value_t *value);
 struct sym_t *value_sym(struct value_t *value);
+const struct sym_t *const_value_sym(const struct value_t *value);
 struct fun_t *value_fun(struct value_t *value);
+const struct fun_t *const_value_fun(const struct value_t *value);
 struct obj_t *value_obj(struct value_t *value);
+const struct obj_t *const_value_obj(const struct value_t *value);
 struct value_t *make_value_int(int i);
 struct value_t *make_value_sym(int sym_i,const char *name);
 struct value_t *make_value_str(const char *s);
 struct value_t *make_value_fun(int type);
 struct value_t *make_value_obj(int type);
-void print_int(struct int_t *ii);
-void print_str(struct str_t *ss);
-void print_sym(struct sym_t *sym);
-void print_fun(struct fun_t *fun);
-void print_obj(struct obj_t *obj);
-void print_value(struct value_t *value);
+void print_int(const struct int_t *ii);
+void print_str(const struct str_t *ss);
+void print_sym(const struct sym_t *sym);
+void print_fun(const struct fun_t *fun);
+void print_obj(const struct obj_t *obj);
+void print_value(const struct value_t *value);
 #define VALUE_TYPE_NONE   0
 #define VALUE_TYPE_INT    1
 #define VALUE_TYPE_STR    2

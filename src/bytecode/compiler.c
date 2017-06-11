@@ -562,16 +562,16 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     #define ADD_ACTION_LITERAL(value) { \
         if((value) == NULL)return -1; \
         ADD_ACTION(ACTION_LITERAL); \
-        set_action_value(compiler->current_action - get_action_size(ACTION_LITERAL), value); \
+        GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_LITERAL), struct value_t *) = value; \
     }
     #define ADD_SYMACTION(action, node) { \
         if((node) == NULL)return -1; \
         ADD_ACTION(action); \
-        set_action_sym(compiler->current_action - get_action_size((action)), &(node)->sym); \
+        GET_ACTION_DATA(compiler->current_action - get_action_size((action)), struct sym_t *) = &(node)->sym; \
     }
     #define ADD_VARACTION(action, var_i) { \
         ADD_ACTION(action); \
-        set_action_var_i(compiler->current_action - get_action_size((action)), (var_i)); \
+        GET_ACTION_DATA(compiler->current_action - get_action_size((action)), int) = (var_i); \
     }
     #define LOCAL_STACK_ERROR(sym, msg) { \
         printf("ERROR: " msg " at '" sym "' while parsing local stack:\n"); \
@@ -621,7 +621,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
 
             ADD_ACTION(ACTION_SKIP_CODE);
             char *skip_action = compiler->current_action - get_action_size(ACTION_SKIP_CODE);
-            set_action_action(skip_action, NULL);
+            GET_ACTION_DATA(skip_action, char *) = NULL;
             new_local_stack->skip_action = skip_action;
             new_local_stack->start_action = compiler->current_action;
         }else if(CMP_TOKEN(token, 1, "]")){
@@ -677,8 +677,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
 
             ADD_ACTION(ACTION_RETURN);
             ADD_ACTION(ACTION_MKLAMBDA);
-            set_action_lambda_template(compiler->current_action - get_action_size(ACTION_MKLAMBDA), template);
-            set_action_action(skip_action, compiler->current_action - get_action_size(ACTION_MKLAMBDA));
+            GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_MKLAMBDA), struct lambda_template_t *) = template;
+            GET_ACTION_DATA(skip_action, char *) = compiler->current_action - get_action_size(ACTION_MKLAMBDA);
         }else if(CMP_TOKEN(token, 1, "@")){
             ADD_ACTION(ACTION_APPLY);
         }else if(CMP_TOKEN(token, 1, "=")){
@@ -769,6 +769,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(compiler->verbosity >= 2){
                 printf("\n");
                 prettyprint_action_blocks(compiler->action_blocks);
+                if(show_token)printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
             }
             printf("\n");
         }

@@ -6,6 +6,7 @@
 #if INTERFACE
 
 #   define ACTION_BLOCK_ACTIONS_LEN 32
+#   define GET_ACTION_DATA(action, T) *(T *)((action) + 1)
 
     struct action_block_t {
         char actions[ACTION_BLOCK_ACTIONS_LEN];
@@ -104,65 +105,25 @@ size_t get_action_size(char action){
     }
 }
 
-struct lambda_template_t *get_action_lambda_template(const char *action){
-    return *(struct lambda_template_t **)(action + 1);
-}
-
-char *get_action_action(const char *action){
-    return *(char **)(action + 1);
-}
-
-struct value_t *get_action_value(const char *action){
-    return *(struct value_t **)(action + 1);
-}
-
-struct sym_t *get_action_sym(const char *action){
-    return *(struct sym_t **)(action + 1);
-}
-
-int get_action_var_i(const char *action){
-    return *(int *)(action + 1);
-}
-
-void set_action_lambda_template(char *action, struct lambda_template_t *value){
-    *(struct lambda_template_t **)(action + 1) = value;
-}
-
-void set_action_action(char *action, char *value){
-    *(char **)(action + 1) = value;
-}
-
-void set_action_value(char *action, struct value_t *value){
-    *(struct value_t **)(action + 1) = value;
-}
-
-void set_action_sym(char *action, struct sym_t *sym){
-    *(struct sym_t **)(action + 1) = sym;
-}
-
-void set_action_var_i(char *action, int var_i){
-    *(int *)(action + 1) = var_i;
-}
-
 void print_action(const char *action){
     printf("Action");
     if(action == NULL){printf(" NULL"); return;}
     printf(" %s", get_action_title(*action));
     if(*action == ACTION_LITERAL){
         printf(" ");
-        print_value(get_action_value(action));
+        print_value(GET_ACTION_DATA(action, struct value_t *));
     }else if(*action == ACTION_MKLAMBDA){
         printf(" ");
-        print_lambda_template(get_action_lambda_template(action));
+        print_lambda_template(GET_ACTION_DATA(action, struct lambda_template_t *));
     }else if(is_actionaction(*action)){
         printf(" <");
-        print_action(get_action_action(action));
+        print_action(GET_ACTION_DATA(action, char *));
         printf(">");
     }else if(is_varaction(*action)){
-        printf(" #%i", get_action_var_i(action));
+        printf(" #%i", GET_ACTION_DATA(action, int));
     }else if(is_symaction(*action)){
         printf(" ");
-        print_sym(get_action_sym(action));
+        print_sym(GET_ACTION_DATA(action, struct sym_t *));
     }
 }
 

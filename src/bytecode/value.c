@@ -83,7 +83,7 @@
 
 void init_lambda(struct lambda_t *lambda, const struct lambda_template_t *template){
     lambda->template = template;
-    lambda->upvals = malloc(sizeof(*lambda->upvals) * template->upvals_len);
+    lambda->upvals = malloc(sizeof(*lambda->upvals) * template->n_upvals);
     // CALLER SHOULD INITIALIZE THE UPVALS RIGHT AWAY! AND CHECK THEM FOR NULL
 }
 
@@ -239,21 +239,31 @@ void detach_value(struct value_t *value){
 
 struct int_t *value_int(struct value_t *value){
     return (struct int_t *)((char *)value + sizeof(struct value_t));
+}const struct int_t *const_value_int(const struct value_t *value){
+    return (struct int_t *)((char *)value + sizeof(struct value_t));
 }
 
 struct str_t *value_str(struct value_t *value){
+    return (struct str_t *)((char *)value + sizeof(struct value_t));
+}const struct str_t *const_value_str(const struct value_t *value){
     return (struct str_t *)((char *)value + sizeof(struct value_t));
 }
 
 struct sym_t *value_sym(struct value_t *value){
     return (struct sym_t *)((char *)value + sizeof(struct value_t));
+}const struct sym_t *const_value_sym(const struct value_t *value){
+    return (struct sym_t *)((char *)value + sizeof(struct value_t));
 }
 
 struct fun_t *value_fun(struct value_t *value){
     return (struct fun_t *)((char *)value + sizeof(struct value_t));
+}const struct fun_t *const_value_fun(const struct value_t *value){
+    return (struct fun_t *)((char *)value + sizeof(struct value_t));
 }
 
 struct obj_t *value_obj(struct value_t *value){
+    return (struct obj_t *)((char *)value + sizeof(struct value_t));
+}const struct obj_t *const_value_obj(const struct value_t *value){
     return (struct obj_t *)((char *)value + sizeof(struct value_t));
 }
 
@@ -329,43 +339,43 @@ struct value_t *make_value_obj(int type){
  * VALUE PRINTERS *
  ******************/
 
-void print_int(struct int_t *ii){
+void print_int(const struct int_t *ii){
     printf("Int");
     if(ii == NULL){printf(" NULL"); return;}
     printf(" i=%i", ii->i);
 }
-void print_str(struct str_t *ss){
+void print_str(const struct str_t *ss){
     printf("Str");
     if(ss == NULL){printf(" NULL"); return;}
     printf(" s=\"%s\"", string_or_NULL(ss->s));
 }
-void print_sym(struct sym_t *sym){
+void print_sym(const struct sym_t *sym){
     printf("Sym");
     if(sym == NULL){printf(" NULL"); return;}
-    printf(" %s(%i)", string_or_NULL(sym->name), sym->sym_i);
+    printf(" sym_i=%i name=%s", sym->sym_i, string_or_NULL(sym->name));
 }
-void print_fun(struct fun_t *fun){
+void print_fun(const struct fun_t *fun){
     printf("Fun");
     if(fun == NULL){printf(" NULL"); return;}
     printf(" type=%i", fun->type);
 }
-void print_obj(struct obj_t *obj){
+void print_obj(const struct obj_t *obj){
     printf("Obj");
     if(obj == NULL){printf(" NULL"); return;}
     printf(" type=%i", obj->type);
 }
 
-void print_value(struct value_t *value){
+void print_value(const struct value_t *value){
     printf("Value");
     if(value == NULL){printf(" NULL"); return;}
     printf(" ");
     switch(value->type){
         case VALUE_TYPE_NONE: printf("None"); break;
-        case VALUE_TYPE_INT: print_int(value_int(value)); break;
-        case VALUE_TYPE_STR: print_str(value_str(value)); break;
-        case VALUE_TYPE_SYM: print_sym(value_sym(value)); break;
-        case VALUE_TYPE_FUN: print_fun(value_fun(value)); break;
-        case VALUE_TYPE_OBJ: print_obj(value_obj(value)); break;
+        case VALUE_TYPE_INT: print_int(const_value_int(value)); break;
+        case VALUE_TYPE_STR: print_str(const_value_str(value)); break;
+        case VALUE_TYPE_SYM: print_sym(const_value_sym(value)); break;
+        case VALUE_TYPE_FUN: print_fun(const_value_fun(value)); break;
+        case VALUE_TYPE_OBJ: print_obj(const_value_obj(value)); break;
         default: printf("Unknown(%i)", value->type); break;
     }
 }

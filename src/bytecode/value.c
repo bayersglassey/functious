@@ -352,7 +352,7 @@ void print_str(const struct str_t *ss){
 void print_sym(const struct sym_t *sym){
     printf("Sym");
     if(sym == NULL){printf(" NULL"); return;}
-    printf(" sym_i=%i name=%s", sym->sym_i, string_or_NULL(sym->name));
+    printf(" sym_i=%i name=\"%s\"", sym->sym_i, string_or_NULL(sym->name));
 }
 void print_fun(const struct fun_t *fun){
     printf("Fun");

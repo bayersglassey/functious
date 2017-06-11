@@ -13,12 +13,15 @@ char get_action_from_code(const char *code,int code_len);
 char get_symaction_from_code(const char *code,int code_len,char *ret_action,int *ret_prefix_len);
 bool is_symaction(char action);
 bool is_varaction(char action);
+bool is_actionaction(char action);
 size_t get_action_size(char action);
+char *get_action_action(const char *action);
 typedef struct value_t value_t;
 struct value_t *get_action_value(const char *action);
 typedef struct sym_t sym_t;
 struct sym_t *get_action_sym(const char *action);
 int get_action_var_i(const char *action);
+void set_action_action(char *action,char *value);
 void set_action_value(char *action,struct value_t *value);
 void set_action_sym(char *action,struct sym_t *sym);
 void set_action_var_i(char *action,int var_i);
@@ -29,21 +32,21 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "SetMethDef", "SetMeth", "SetProfDef", "SetProp", "GetMethDef", "GetMeth", \
     "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "If", \
     "Print", "PrintStack", "Breakpoint", "Assert", "Obj", "List", "Head", "Tail", "Push", "Pop", \
-    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version" \
+    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version", "SkipCode" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", \
     "=::", "=..", "=:", "=.", "::", "..", \
     ":", ".", "=", "", "", "..", ".", "?dup", "?drop", "?swap", "?if", \
     "?print", "?printstack", "?breakpoint", "?assert", "?obj", "?list", "?head", "?tail", "?push", "?pop", \
-    "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version" \
+    "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version", "" \
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, \
     -1, -1, -1, -1, 0, -1, \
     0, 0, -1, 1, 1, -2, -1, 1, -1, 0, -2, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
 };
 #define ACTION_NONE          0
 #define ACTION_APPLY         1 // @
@@ -86,7 +89,8 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_IS_BOOL      38
 #define ACTION_FUNCTIOUS    39
 #define ACTION_VERSION      40
-#define ACTIONS             41
+#define ACTION_SKIP_CODE    41
+#define ACTIONS             42
 #define SYMACTION_RANGE_START (ACTION_SETMETHDEF)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
 typedef struct lambda_template_t lambda_template_t;
@@ -124,10 +128,12 @@ struct env_node_t {
 typedef struct local_stack_node_t local_stack_node_t;
 struct local_stack_node_t {
         // Forms a linked list representing the local stacks of each scope.
-        // E.g. after compiling "[x y z", compiler->local_stack->size will be 3.
+        // E.g. after compiling "[x y z", compiler->local_stack->size will be 3,
+        // and compiler->local_stack->action points to the action compiled from "x".
         // When compiling "]", compiler->local_stack is popped.
         int size;
         int type;
+        char *action;
         struct local_stack_node_t *next;
     };
 struct env_frame_node_t *make_env_frame_node(const struct sym_t *sym,struct env_frame_node_t *next);

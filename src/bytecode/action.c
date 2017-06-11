@@ -84,6 +84,10 @@ bool is_varaction(char action){
     return action == ACTION_SETVAR || action == ACTION_GETVAR || action == ACTION_GETUPVAL;
 }
 
+bool is_actionaction(char action){
+    return action == ACTION_SKIP_CODE;
+}
+
 size_t get_action_size(char action){
     if(action == ACTION_LITERAL){
         return 1 + sizeof(struct value_t *);
@@ -96,6 +100,10 @@ size_t get_action_size(char action){
     }
 }
 
+char *get_action_action(const char *action){
+    return *(char **)(action + 1);
+}
+
 struct value_t *get_action_value(const char *action){
     return *(struct value_t **)(action + 1);
 }
@@ -106,6 +114,10 @@ struct sym_t *get_action_sym(const char *action){
 
 int get_action_var_i(const char *action){
     return *(int *)(action + 1);
+}
+
+void set_action_action(char *action, char *value){
+    *(char **)(action + 1) = value;
 }
 
 void set_action_value(char *action, struct value_t *value){

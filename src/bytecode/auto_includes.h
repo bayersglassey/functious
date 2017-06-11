@@ -1,5 +1,5 @@
 /* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */
-#   define ACTION_BLOCK_ACTIONS_LEN 64
+#   define ACTION_BLOCK_ACTIONS_LEN 32
 typedef struct action_block_t action_block_t;
 struct action_block_t {
         char actions[ACTION_BLOCK_ACTIONS_LEN];

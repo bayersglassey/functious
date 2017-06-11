@@ -5,7 +5,7 @@
 
 #if INTERFACE
 
-#   define ACTION_BLOCK_ACTIONS_LEN 64
+#   define ACTION_BLOCK_ACTIONS_LEN 32
 
     struct action_block_t {
         char actions[ACTION_BLOCK_ACTIONS_LEN];

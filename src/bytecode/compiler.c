@@ -27,13 +27,13 @@
 #endif
 
 struct lambda_template_t *make_lambda_template(const char *action, int n_upvals, int n_vars, struct lambda_template_t *next){
-    struct lambda_template_t *template = malloc(sizeof(template));
+    struct lambda_template_t *template = malloc(sizeof(*template));
     if(template == NULL)return NULL;
     template->action = action;
     template->n_upvals = n_upvals;
     template->n_vars = n_vars;
     template->next = next;
-    int *upvals = malloc(sizeof(*upvals) * n_upvals);
+    int *upvals = template->upvals = malloc(sizeof(*upvals) * n_upvals);
     if(upvals == NULL)goto err;
     for(int i=0; i<n_upvals; i++)upvals[i] = -1;
     return template;
@@ -622,16 +622,24 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
 
             char *skip_action = compiler->local_stack->skip_action;
             char *start_action = compiler->local_stack->start_action;
+            int n_vars = env_len(compiler->var_env);
+            int n_upvals = env_len(compiler->upval_env);
+
+            struct lambda_template_t *template = make_lambda_template(start_action, n_upvals, n_vars, compiler->lambda_templates);
+            if(template == NULL)return -1;
+            compiler->lambda_templates = template;
+
+            for(int upval_i=0; upval_i<n_upvals; upval_i++){
+                int upval = -1;
+                // *** !!! TOODOOOOOOOOO RIGHT HEEEEEERE
+                template->upvals[upval_i] = upval;
+            }
 
             compiler->local_stack = pop_local_stack_node(compiler->local_stack);
             compiler->var_env = pop_env_node(compiler->var_env);
             compiler->upval_env = pop_env_node(compiler->upval_env);
 
             ADD_ACTION(ACTION_RETURN);
-
-            struct lambda_template_t *template = make_lambda_template(start_action, env_len(compiler->upval_env), env_len(compiler->var_env), compiler->lambda_templates);
-            if(template == NULL)return -1;
-            compiler->lambda_templates = template;
             ADD_ACTION(ACTION_MKLAMBDA);
             set_action_lambda_template(compiler->current_action - get_action_size(ACTION_MKLAMBDA), template);
             set_action_action(skip_action, compiler->current_action - get_action_size(ACTION_MKLAMBDA));
@@ -695,7 +703,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         if(compiler->debug){
             char c;
             printf(
-                "'q'uit, 't'oken(%i), 'n'ametable(%i), 'u'pvals(%i), 'v'ars(%i), 's'tack(%i), 'd'ebug(%i), 'v'erbosity(%i): ",
+                "'q'uit, 't'oken(%i), 'n'ametable(%i), 'u'pvals(%i), 'v'ars(%i), 's'tack(%i), 'd'ebug(%i), 'V'erbosity(%i), print 'c'ode: ",
                 show_token, show_nametable, show_upval_env, show_var_env, show_local_stack, compiler->debug, compiler->verbosity
             );
             while(c = getchar(), c != '\n'){
@@ -706,7 +714,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 else if(c == 'v')show_var_env ^= 1;
                 else if(c == 's')show_local_stack ^= 1;
                 else if(c == 'd')compiler->debug ^= 1;
-                else if(c == 'v')compiler->verbosity = (compiler->verbosity + 1) % 2;
+                else if(c == 'V')compiler->verbosity = (compiler->verbosity + 1) % 3;
             }
             printf("\n");
             if(show_token)printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
@@ -714,9 +722,13 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(show_upval_env){printf("Upvals "); prettyprint_env_node(compiler->upval_env);}
             if(show_var_env){printf("Vars "); prettyprint_env_node(compiler->var_env);}
             if(show_local_stack)prettyprint_local_stack_node(compiler->local_stack);
+            if(compiler->verbosity >= 2){
+                printf("\n");
+                prettyprint_action_blocks(compiler->action_blocks);
+            }
             printf("\n");
         }
     }while(token.code_len > 0);
-    if(compiler->verbosity > 0)prettyprint_action_blocks(compiler->action_blocks);
+    if(compiler->verbosity >= 1)prettyprint_action_blocks(compiler->action_blocks);
     return 0;
 }

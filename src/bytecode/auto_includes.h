@@ -100,18 +100,17 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 struct lambda_template_t {
         const char *action;
 
-        // The upval_is are basically indices, into *either* the var_env or upval_env:
-        // if there are n vars in var_env, then if a given upval is < n, it is an
-        // index into var_env; but if upval is >= n, then it is an index (upval - n)
-        // into upval_env.
-        // If you can understand that, I applaud you. Either way, I'm sorry.
+        // The upvals are indices into *either* the parent's var_env or upval_env.
+        // For a given upval, if upval < n_var_upvals then upval is an index into parent's vars.
+        // If upval >= n_var_upvals then (upval - n_var_upvals) is an index into parent's upvals.
+        int n_var_upvals;
         int n_upvals;
         int *upvals;
 
         int n_vars;
         struct lambda_template_t *next;
     };
-struct lambda_template_t *make_lambda_template(const char *action,int n_upvals,int n_vars,struct lambda_template_t *next);
+struct lambda_template_t *make_lambda_template(const char *action,int n_var_upvals,int n_upvals,int n_vars,struct lambda_template_t *next);
 void print_lambda_template(struct lambda_template_t *template);
 typedef struct env_frame_node_t env_frame_node_t;
 struct env_frame_node_t {

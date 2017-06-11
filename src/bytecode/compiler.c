@@ -13,11 +13,10 @@
     struct lambda_template_t {
         const char *action;
 
-        // The upval_is are basically indices, into *either* the var_env or upval_env:
-        // if there are n vars in var_env, then if a given upval is < n, it is an
-        // index into var_env; but if upval is >= n, then it is an index (upval - n)
-        // into upval_env.
-        // If you can understand that, I applaud you. Either way, I'm sorry.
+        // The upvals are indices into *either* the parent's var_env or upval_env.
+        // For a given upval, if upval < n_var_upvals then upval is an index into parent's vars.
+        // If upval >= n_var_upvals then (upval - n_var_upvals) is an index into parent's upvals.
+        int n_var_upvals;
         int n_upvals;
         int *upvals;
 
@@ -26,15 +25,16 @@
     };
 #endif
 
-struct lambda_template_t *make_lambda_template(const char *action, int n_upvals, int n_vars, struct lambda_template_t *next){
+struct lambda_template_t *make_lambda_template(const char *action, int n_var_upvals, int n_upvals, int n_vars, struct lambda_template_t *next){
     struct lambda_template_t *template = malloc(sizeof(*template));
     if(template == NULL)return NULL;
     template->action = action;
+    template->n_var_upvals = n_var_upvals;
     template->n_upvals = n_upvals;
     template->n_vars = n_vars;
     template->next = next;
     int *upvals = template->upvals = malloc(sizeof(*upvals) * n_upvals);
-    if(upvals == NULL)goto err;
+    if(n_upvals > 0 && upvals == NULL)goto err;
     for(int i=0; i<n_upvals; i++)upvals[i] = -1;
     return template;
 err:
@@ -43,18 +43,25 @@ err:
 }
 
 void print_lambda_template(struct lambda_template_t *template){
-    printf("Lambda Template");
+    printf("LambdaTemplate");
     if(template == NULL){printf(" NULL"); return;}
 
     printf(" <");
     print_action(template->action);
     printf(">");
 
-    printf(" n_vars=%i", template->n_vars);
-
-    for(int upval_i = 0; upval_i < template->n_upvals; upval_i++){
-        printf(" upval(%i)", template->upvals[upval_i]);
+    int n_var_upvals = template->n_var_upvals;
+    int n_upvals = template->n_upvals;
+    int n_vars = template->n_vars;
+    int *upvals = template->upvals;
+    printf(" n_vars=%i upvals=(", n_vars);
+    for(int upval_i = 0; upval_i < n_upvals; upval_i++){
+        int upval = upvals[upval_i];
+        if(upval_i > 0)printf(" ");
+        if(upval < n_var_upvals)printf("var #%i", upval);
+        else printf("upval #%i", upval - n_var_upvals);
     }
+    printf(")");
 }
 
 
@@ -131,6 +138,7 @@ struct local_stack_node_t *make_local_stack_node(int type, struct local_stack_no
 }
 
 int env_len(struct env_node_t *node){
+    if(node == NULL)return 0;
     int len = 0;
     struct env_frame_node_t *frame_node = node->frame_nodes;
     while(frame_node != NULL){
@@ -625,14 +633,42 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             int n_vars = env_len(compiler->var_env);
             int n_upvals = env_len(compiler->upval_env);
 
-            struct lambda_template_t *template = make_lambda_template(start_action, n_upvals, n_vars, compiler->lambda_templates);
+            struct env_node_t *parent_var_env = compiler->var_env->next;
+            struct env_node_t *parent_upval_env = compiler->upval_env->next;
+            int n_var_upvals = env_len(parent_var_env);
+
+            struct lambda_template_t *template = make_lambda_template(start_action, n_var_upvals, n_upvals, n_vars, compiler->lambda_templates);
             if(template == NULL)return -1;
             compiler->lambda_templates = template;
 
-            for(int upval_i=0; upval_i<n_upvals; upval_i++){
-                int upval = -1;
-                // *** !!! TOODOOOOOOOOO RIGHT HEEEEEERE
-                template->upvals[upval_i] = upval;
+            if(n_upvals > 0){
+
+                // TODO: These checks and their error messages need to be improved. A lot.
+                if(parent_var_env == NULL){printf("ERROR: compiler->var_env->next == NULL\n"); return -1;}
+                if(parent_upval_env == NULL){printf("ERROR: compiler->upval_env->next == NULL\n"); return -1;}
+
+                int n_parent_vars = env_len(parent_var_env);
+                struct env_frame_node_t *frame_node = compiler->upval_env->frame_nodes;
+                int upval_i = 0;
+                while(frame_node != NULL){
+                    const struct sym_t *sym = frame_node->sym;
+                    int var_i;
+                    if(var_i = env_find(parent_var_env, sym), var_i >= 0){
+                        //printf("FOUND PARENT VAR: #%i %s\n", var_i, sym->name);
+                        template->upvals[upval_i] = var_i;
+                    }else if(var_i = env_add(parent_upval_env, sym), var_i >= 0){
+                        //printf("FOUND PARENT UPVAL: #%i %s\n", var_i, sym->name);
+                        template->upvals[upval_i] = n_parent_vars + var_i;
+                    }else{
+                        printf("ERROR: Could not find or add: ");
+                        print_sym(sym);
+                        printf("\n");
+                        return -1;
+                    }
+
+                    frame_node = frame_node->next;
+                    upval_i++;
+                }
             }
 
             compiler->local_stack = pop_local_stack_node(compiler->local_stack);
@@ -691,10 +727,18 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 if(var_i = env_find(compiler->var_env, &node->sym), var_i >= 0){
                     //printf("FOUND VAR: #%i %.*s\n", var_i, token.code_len, token.code);
                     ADD_VARACTION(ACTION_GETVAR, var_i);
+                }else if(compiler->local_stack->type == LOCAL_STACK_TYPE_GLOBAL){
+                    printf("ERROR: Could not find global: ");
+                    print_sym(&node->sym);
+                    printf("\n");
+                    return -1;
                 }else if(var_i = env_add(compiler->upval_env, &node->sym), var_i >= 0){
                     //printf("FOUND UPVAL: #%i %.*s\n", var_i, token.code_len, token.code);
                     ADD_VARACTION(ACTION_GETUPVAL, var_i);
                 }else{
+                    printf("ERROR: Could not find or add: ");
+                    print_sym(&node->sym);
+                    printf("\n");
                     return -1;
                 }
             }

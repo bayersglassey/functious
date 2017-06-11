@@ -4,10 +4,21 @@ June 10, 2017:
 
 [...] can be a function or a method.
 If it's a function, the stack effect is 0.
-If it's a method, the stack effect is -1.
+If it's a property, the stack effect is -1.
+If it's a method, the stack effect is -2.
 So the compiler needs to be able to accept both cases.
 Also at runtime "f x @" needs to make sure f is a function,
 and similarly "f m ." and "f x m .." need to make sure m is a method.
+
+Ok, now how do we do lambda templates?
+The compiler's stack should store a pointer to the start of the current scope's code.
+
+Do lambda templates store their own code_block linked lists?
+Or do we introduce a JUMP action, so lambda code is stored inline and skipped over?
+The latter is simpler, I think, but harder to debug, I suppose.
+(Cos if you print it you'll just see this massive bunch of code w/ no separation)
+Ok, so: let's introduce an action which is SKIP_LAMBDA, or SKIP_CODE or something.
+Then when we print it, we can just show: (code skipped) or something. Or indent it.
 
 
 

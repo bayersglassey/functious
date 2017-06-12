@@ -1,12 +1,25 @@
 
 # A dictionary object
 
+
+#####
+# Y #
+#####
+
 [=f [=x [=z (f (x x @) @) z @]] ?dup @] =Y
 
+
+
+########
+# DICT #
+########
+
+# Start of Dict defn:
 ?obj
 
     ?list =.entries
 
+    # Start of get defn:
     [=self =name
         Y [=search [=entries
             entries ?is_empty
@@ -24,6 +37,7 @@
         ]] @ self .entries @
     ] =::get
 
+    # Start of set defn:
     [=self =name [=value
         ?list name ?push value ?push =new_entry
         Y [=search [=entries
@@ -47,6 +61,10 @@
 =Dict
 
 
+
+#########
+# TESTS #
+#########
 
 Dict
     `x ..set 10 @

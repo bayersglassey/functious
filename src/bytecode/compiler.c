@@ -456,20 +456,32 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
     int code_len = 0;
     char c;
 
+    #define COMMENT_TOKENS 1
+
     /* eat whitespace and comments */
     while(1){
         while(c = *code, c != '\0' && isspace(c))code++;
         c = *code;
-        if(c == '#'){
-            while(c = *code, c != '\0' && c != '\n')code++;
-        }else{
+        #if COMMENT_TOKENS
             break;
-        }
+        #else
+            if(c == '#'){
+                while(c = *code, c != '\0' && c != '\n')code++;
+            }else{
+                break;
+            }
+        #endif
     }
 
     c = code[code_len];
     if(c == '\0'){
-    }else if(c == '"'){
+    }
+    #if COMMENT_TOKENS
+        else if(c == '#'){
+            while(c = code[code_len], c != '\0' && c != '\n')code_len++;
+        }
+    #endif
+    else if(c == '"'){
         code_len++;
         while(1){
             if(code[code_len] == '\\'){
@@ -715,6 +727,10 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 char *s = parse_str(token.code+1, token.code_len-2);
                 struct value_t *value = make_value_str(s);
                 ADD_ACTION_LITERAL(value);
+            }else if(token.code[0] == '#'){
+                char *s = parse_str(token.code, token.code_len);
+                ADD_ACTION(ACTION_COMMENT);
+                GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_COMMENT), char *) = s;
             }else if(token.code[0] == '`'){
                 struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
                 if(node == NULL)return -1;

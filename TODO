@@ -1,14 +1,32 @@
 
+June 11, 2017:
+--------------
+
+I think the bytecode compiler is done!
+Time to get it actually evaluating bytecode.
+So we need what...
+
+ - stack of code pointers
+ - stack of values
+ - stack of var arrays
+ - stack of upval arrays
+
+...also we should figure out how properties/methods work with our struct object_t,
+and get some utility functions dealing with struct obj_t and struct fun_t...
+There should be a generic "call" function for use with APPLY, GET_PROP, GET_METH, PROP, METH, etc.
+
+
 June 10, 2017:
 --------------
 
-[...] can be a function or a method.
+[...] can be a function or a method or a property.
 If it's a function, the stack effect is 0.
 If it's a property, the stack effect is -1.
 If it's a method, the stack effect is -2.
-So the compiler needs to be able to accept both cases.
+So the compiler needs to be able to accept all cases.
 Also at runtime "f x @" needs to make sure f is a function,
-and similarly "f m ." and "f x m .." need to make sure m is a method.
+and similarly "f m ." needs to make sure m is a property,
+and "f x m .." need to make sure m is a method.
 
 Ok, now how do we do lambda templates?
 The compiler's stack should store a pointer to the start of the current scope's code.

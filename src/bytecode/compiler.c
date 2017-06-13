@@ -551,12 +551,21 @@ char *parse_str(const char *code, int code_len){
 
 int functious_compiler_push_action(struct functious_compiler_t *compiler, char action){
     size_t size = get_action_size(action);
-    if(compiler->current_action + size >= compiler->current_action_block->actions + ACTION_BLOCK_ACTIONS_LEN){
+    // We need to check if there is enough space for action *and* a JUMP.
+    // If there wouldn't be enough space for a JUMP after the action, we need to
+    // insert the JUMP right away and put the action at the start of a new block.
+    if(compiler->current_action + size + get_action_size(ACTION_JUMP) > compiler->current_action_block->actions + ACTION_BLOCK_ACTIONS_LEN){
+        *compiler->current_action = ACTION_JUMP;
+        char **jump_action = &GET_ACTION_DATA(compiler->current_action, char *);
+        *jump_action = NULL;
+
         struct action_block_t *new_action_block = make_action_block(NULL);
         if(new_action_block == NULL)return -1;
         compiler->current_action_block->next = new_action_block;
         compiler->current_action_block = new_action_block;
         compiler->current_action = new_action_block->actions;
+
+        *jump_action = new_action_block->actions;
     }
     *compiler->current_action = action;
     compiler->current_action += size;
@@ -603,7 +612,10 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         token = functious_compiler_get_token(compiler);
 
         if(token.code_len == 0){
-            // End of code reached. We'll fall through the bottom of the loop
+            // End of code reached. We'll fall through the bottom of the loop.
+            // Push an ACTION_JUMP to NULL to signal end of code
+            ADD_ACTION(ACTION_JUMP);
+            GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_JUMP), char *) = NULL;
         }else if(token.code[0] == '?'){
             char action = get_action_from_code(token.code, token.code_len);
             ADD_ACTION(action);

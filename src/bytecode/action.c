@@ -5,7 +5,7 @@
 
 #if INTERFACE
 
-#   define ACTION_BLOCK_ACTIONS_LEN 32
+#   define ACTION_BLOCK_ACTIONS_LEN 64
 #   define GET_ACTION_DATA(action, T) *(T *)((action) + 1)
 
     struct action_block_t {
@@ -86,7 +86,7 @@ bool is_varaction(char action){
 }
 
 bool is_actionaction(char action){
-    return action == ACTION_SKIP_CODE;
+    return action == ACTION_SKIP_CODE || action == ACTION_JUMP;
 }
 
 size_t get_action_size(char action){
@@ -164,6 +164,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block){
                 print_action(action);
                 printf("\n");
             }
+            if(*action == ACTION_JUMP)break;
             action_i += get_action_size(*action);
         }
         action_block = action_block->next;

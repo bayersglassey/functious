@@ -1,4 +1,15 @@
 
+June 12, 2017:
+--------------
+
+We also need a function which turns any value into the code to generate that value.
+For now, though, let's just get the PRINT and PRINT_STACK actions working, for debug purposes.
+
+We need an ACTION_JUMP to link action blocks together.
+Otherwise, finding the next action requires both a pointer to current action and a pointer to current block.
+Ok, that's done.
+
+
 June 11, 2017:
 --------------
 

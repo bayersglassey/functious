@@ -1,5 +1,5 @@
 /* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */
-#   define ACTION_BLOCK_ACTIONS_LEN 32
+#   define ACTION_BLOCK_ACTIONS_LEN 64
 #   define GET_ACTION_DATA(action, T) *(T *)((action) + 1)
 typedef struct action_block_t action_block_t;
 struct action_block_t {
@@ -23,21 +23,21 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "SetMethDef", "SetMeth", "SetProfDef", "SetProp", "GetMethDef", "GetMeth", \
     "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "If", \
     "Print", "PrintStack", "Breakpoint", "Assert", "Obj", "List", "Head", "Tail", "Push", "Pop", \
-    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version", "SkipCode", "Return" \
+    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version", "SkipCode", "Jump", "Return" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", \
     "=::", "=..", "=:", "=.", "::", "..", \
     ":", ".", "=", "", "", "..", ".", "?dup", "?drop", "?swap", "?if", \
     "?print", "?printstack", "?breakpoint", "?assert", "?obj", "?list", "?head", "?tail", "?push", "?pop", \
-    "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version", "", "" \
+    "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version", "", "", "" \
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, \
     -1, -1, -1, -1, 0, -1, \
     0, 0, -1, 1, 1, -2, -1, 1, -1, 0, -2, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
 };
 #define ACTION_NONE          0
 #define ACTION_APPLY         1 // @
@@ -82,8 +82,9 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_FUNCTIOUS    40
 #define ACTION_VERSION      41
 #define ACTION_SKIP_CODE    42
-#define ACTION_RETURN       43
-#define ACTIONS             44
+#define ACTION_JUMP         43
+#define ACTION_RETURN       44
+#define ACTIONS             45
 #define SYMACTION_RANGE_START (ACTION_SETMETHDEF)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
 typedef struct lambda_template_t lambda_template_t;
@@ -215,10 +216,9 @@ int main(int argc,char *argv[]);
 typedef struct runtime_t runtime_t;
 struct runtime_t {
         const struct nametable_t *nametable;
-        const struct lambda_template_t *lambda_templates;
-        const struct action_block_t *current_action_block;
         const char *current_action;
     };
+struct runtime_t *make_runtime(const struct nametable_t *nametable,const char *current_action);
 typedef struct lambda_t lambda_t;
 typedef struct value_t value_t;
 struct lambda_t {

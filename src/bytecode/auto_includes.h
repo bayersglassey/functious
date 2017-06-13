@@ -213,14 +213,22 @@ int stack_test();
 int test_picker();
 void compile_file(struct functious_compiler_t *compiler,const char *fname);
 int main(int argc,char *argv[]);
+typedef struct runtime_stack_t runtime_stack_t;
+typedef struct value_t value_t;
+struct runtime_stack_t {
+        struct value_t *value;
+        struct runtime_stack_t *next;
+    };
+struct runtime_stack_t *make_runtime_stack(struct value_t *value,struct runtime_stack_t *next);
 typedef struct runtime_t runtime_t;
 struct runtime_t {
         const struct nametable_t *nametable;
         const char *current_action;
+        struct runtime_stack_t *stack;
     };
 struct runtime_t *make_runtime(const struct nametable_t *nametable,const char *current_action);
+int step_runtime(struct runtime_t *runtime);
 typedef struct lambda_t lambda_t;
-typedef struct value_t value_t;
 struct lambda_t {
         const struct lambda_template_t *template;
         struct value_t **upvals;

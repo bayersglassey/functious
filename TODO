@@ -8,6 +8,7 @@ For now, though, let's just get the PRINT and PRINT_STACK actions working, for d
 We need an ACTION_JUMP to link action blocks together.
 Otherwise, finding the next action requires both a pointer to current action and a pointer to current block.
 Ok, that's done.
+...But this still isn't great for debugging. Pointers to char don't make good line numbers.
 
 
 June 11, 2017:

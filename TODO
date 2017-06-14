@@ -1,4 +1,16 @@
 
+June 13, 2017:
+--------------
+
+Ok, we've got basic step-by-step debugging on the bytecode runtime.
+It's already clear that a bare char* as code pointer is not good enough:
+if I want to print the code where I'm currently at, it's not possible to
+do so in a safe way right now.
+
+So let's think things through and get a decent code model
+
+
+
 June 12, 2017:
 --------------
 

@@ -21,6 +21,7 @@ void print_help(){
         " -t                       Runs the tests for struct object_t\n"
         " -v                       Increase verbosity by 1\n"
         " -d                       Turn on debugging\n"
+        " -r                       Run compiled code\n"
     );
 }
 
@@ -192,6 +193,7 @@ int main(int argc, char *argv[]){
     int n_source_strings = 0;
     int n_source_files = 0;
     int arg_i = 1;
+    int run = 0;
     struct functious_compiler_t *compiler = make_functious_compiler();
     if(argc == 1){
         print_help();
@@ -261,6 +263,9 @@ int main(int argc, char *argv[]){
                             case 'd':
                                 compiler->debug = 1;
                                 break;
+                            case 'r':
+                                run = 1;
+                                break;
                             default:
                                 printf("Unrecognized option '%c' in \"%s\"\n", c, arg);
                                 return -1;
@@ -281,6 +286,17 @@ int main(int argc, char *argv[]){
         arg_i++;
     }
     printf("Compiled successfully! (%i files, %i strings)\n", n_source_files, n_source_strings);
+
+    if(run){
+        int e;
+        struct runtime_t *runtime = make_runtime(compiler->nametable, compiler->action_blocks->actions);
+        while(runtime->current_action != NULL){
+            e = runtime_step(runtime);
+            if(e < 0)return e;
+        }
+        printf("Successfully ran compiled code!\n");
+    }
+
     return 0;
 }
 

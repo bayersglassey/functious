@@ -220,6 +220,7 @@ struct runtime_stack_t {
         struct runtime_stack_t *next;
     };
 struct runtime_stack_t *make_runtime_stack(struct value_t *value,struct runtime_stack_t *next);
+void prettyprint_runtime_stack(struct runtime_stack_t *stack);
 typedef struct runtime_t runtime_t;
 struct runtime_t {
         const struct nametable_t *nametable;
@@ -227,7 +228,7 @@ struct runtime_t {
         struct runtime_stack_t *stack;
     };
 struct runtime_t *make_runtime(const struct nametable_t *nametable,const char *current_action);
-int step_runtime(struct runtime_t *runtime);
+int runtime_step(struct runtime_t *runtime);
 typedef struct lambda_t lambda_t;
 struct lambda_t {
         const struct lambda_template_t *template;

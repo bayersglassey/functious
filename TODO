@@ -9,6 +9,44 @@ do so in a safe way right now.
 
 So let's think things through and get a decent code model
 
+The main reason for pure char* was to try to keep the bytecode compact.
+Does that matter so much, though? Especially for ACTION_JUMP, which only
+happens @ end of code blocks...
+We could be fancy and have an ACTION_CODE_BLOCK which just stores a pointer
+to current code block. Very strange.
+K wait a minute - lambdas are the really important case, forget about JUMP.
+Lambdas will be all over. Right now we've already got SKIP_CODE, plus
+the various lambda-calling actions.
+Why do we care about code blocks? It came up just now because of wanting to
+print current code during debug. So mightn't it be enough to have markers
+@ start and end of the block? Right now there's JUMP at the end, but we
+essentially want... uhhh... JUMPED_FROM. Good lord, echoes of INTERCAL.
+The idea being that it would never actually be executed. (But be a noop anyway.)
+But it would actually store the previous code block, so that we could follow
+the chain backwards when debugging etc.
+Are we actually ok with that?..
+
+Ok -- one of the main reasons any of this SKIP_CODE, JUMP, etc nonsense exists
+is that we wanted the compiler to emit actions sequentially, and have all code
+blocks be the same size.
+But basically the ideal thing would be to have one code block for each lambda.
+Aaaahhhhh never mind, I see a solution -- keep the current code blocks which own
+their actions, but then have a different kind of object which is very similar to
+a code block, but just points to a slice of one or more code blocks.
+This object would be what... a "code slice"? Sure. And these form doubly-linked
+lists, and... ok ok here we go:
+
+struct code_slice_t {
+    const char *actions;
+    int start, end;
+    struct code_slice_t *prev;
+    struct code_slice_t *next;
+};
+
+...and now ACTION_MKLAMBDA stores a pointer to one of these things.
+And struct runtime_t stores a pointer to one of these things, plus an
+"int action_i" indexing its "const char *actions".
+
 
 
 June 12, 2017:

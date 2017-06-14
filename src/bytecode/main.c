@@ -77,7 +77,7 @@ int nametable_test(){
     TABLE_GET(table, "18");
 
     printf("NAMETABLE:\n");
-    print_nametable(table);
+    prettyprint_nametable(table);
     printf("\n");
 
     printf("NAMETABLE NAME LIST:\n");

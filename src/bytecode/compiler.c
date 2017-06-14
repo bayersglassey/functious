@@ -289,12 +289,12 @@ struct nametable_t *make_nametable(){
     return nametable;
 }
 
-void print_nametable(struct nametable_t *table){
+void prettyprint_nametable(const struct nametable_t *table){
     printf("Nametable:\n");
-    print_nametable_node(table->nodes, 0);
+    prettyprint_nametable_node(table->nodes, 0);
 }
 
-void print_nametable_node(struct nametable_node_t *node, int depth){
+void prettyprint_nametable_node(const struct nametable_node_t *node, int depth){
     while(node != NULL){
         int i;
         if(node == NULL)return;
@@ -306,7 +306,7 @@ void print_nametable_node(struct nametable_node_t *node, int depth){
         if(node->sym.sym_i >= 0)printf(" (%i)", node->sym.sym_i);
         printf("\n");
 
-        print_nametable_node(node->hit, depth + 1);
+        prettyprint_nametable_node(node->hit, depth + 1);
         node = node->miss;
     }
 }
@@ -790,7 +790,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             }
             printf("\n");
             if(show_token)printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
-            if(show_nametable)print_nametable(compiler->nametable);
+            if(show_nametable)prettyprint_nametable(compiler->nametable);
             if(show_upval_env){printf("Upvals "); prettyprint_env_node(compiler->upval_env);}
             if(show_var_env){printf("Vars "); prettyprint_env_node(compiler->var_env);}
             if(show_local_stack)prettyprint_local_stack_node(compiler->local_stack);

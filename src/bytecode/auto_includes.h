@@ -176,8 +176,8 @@ struct nametable_t {
 #   define MIN_SYM_NAMES_SIZE 4
 struct nametable_node_t *make_nametable_node(char c);
 struct nametable_t *make_nametable();
-void print_nametable(struct nametable_t *table);
-void print_nametable_node(struct nametable_node_t *node,int depth);
+void prettyprint_nametable(const struct nametable_t *table);
+void prettyprint_nametable_node(const struct nametable_node_t *node,int depth);
 int nametable_add(struct nametable_t *table,const char *name,int name_len,struct nametable_node_t *node);
 struct nametable_node_t *nametable_get(struct nametable_t *table,const char *name,int name_len);
 typedef struct token_t token_t;
@@ -223,6 +223,8 @@ struct runtime_stack_t *make_runtime_stack(struct value_t *value,struct runtime_
 void prettyprint_runtime_stack(struct runtime_stack_t *stack);
 typedef struct runtime_t runtime_t;
 struct runtime_t {
+        int debug;
+        int verbosity;
         const struct nametable_t *nametable;
         const char *current_action;
         struct runtime_stack_t *stack;

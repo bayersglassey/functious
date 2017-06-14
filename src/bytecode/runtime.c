@@ -1,4 +1,5 @@
 
+#include <stdbool.h>
 #include "includes.h"
 
 
@@ -41,6 +42,8 @@ void prettyprint_runtime_stack(struct runtime_stack_t *stack){
 
 #if INTERFACE
     struct runtime_t {
+        int debug;
+        int verbosity;
         const struct nametable_t *nametable;
         const char *current_action;
         struct runtime_stack_t *stack;
@@ -51,6 +54,7 @@ void prettyprint_runtime_stack(struct runtime_stack_t *stack){
 struct runtime_t *make_runtime(const struct nametable_t *nametable, const char *current_action){
     struct runtime_t *runtime = malloc(sizeof(*runtime));
     if(runtime == NULL)return NULL;
+    runtime->debug = 0;
     runtime->nametable = nametable;
     runtime->current_action = current_action;
     return runtime;
@@ -60,6 +64,22 @@ int runtime_step(struct runtime_t *runtime){
     const char *err_msg = "";
     const char *action = runtime->current_action;
     if(runtime->current_action == NULL){err_msg = "NULL action"; goto err;}
+
+    if(runtime->debug){
+        char c;
+        printf(
+            "'q'uit, 'n'ametable, 's'tack, 'd'ebug(%i): ",
+            runtime->debug
+        );
+        while(c = getchar(), c != '\n'){
+            if(c == 'q')return -1;
+            else if(c == 'n')prettyprint_nametable(runtime->nametable);
+            else if(c == 's')prettyprint_runtime_stack(runtime->stack);
+            else if(c == 'd')runtime->debug ^= 1;
+            else if(c == 'V')runtime->verbosity = (runtime->verbosity + 1) % 2;
+        }
+    }
+
     switch(*action){
         case ACTION_DUP: {
             if(runtime->stack == NULL){err_msg = "Tried to dup a NULL stack"; goto err;}
@@ -95,6 +115,8 @@ int runtime_step(struct runtime_t *runtime){
             printf("\n");
             runtime->stack = runtime->stack->next;
             break;
+        } case ACTION_BREAKPOINT: {
+            runtime->debug ^= 1;
         } case ACTION_PRINTSTACK: {
             prettyprint_runtime_stack(runtime->stack);
             break;
@@ -103,7 +125,8 @@ int runtime_step(struct runtime_t *runtime){
             goto dont_increment_action;
         } default: break;
     }
-    runtime->current_action++;
+
+    runtime->current_action += get_action_size(*action);
 dont_increment_action:
     return 0;
 err:

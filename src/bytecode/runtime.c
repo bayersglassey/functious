@@ -120,7 +120,7 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_PRINTSTACK: {
             prettyprint_runtime_stack(runtime->stack);
             break;
-        } case ACTION_JUMP: case ACTION_SKIP_CODE: {
+        } case ACTION_JUMP: {
             runtime->current_action = GET_ACTION_DATA(action, char *);
             goto dont_increment_action;
         } default: break;

@@ -4,7 +4,7 @@
     "SetMethDef", "SetMeth", "SetProfDef", "SetProp", "GetMethDef", "GetMeth", \
     "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "If", \
     "Print", "PrintStack", "Breakpoint", "Assert", "Obj", "List", "Head", "Tail", "Push", "Pop", \
-    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version", "SkipCode", "Jump", "Return" \
+    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version", "Jump", "Return" \
 };
 
 #define ACTION_KEYWORDS { \
@@ -12,7 +12,7 @@
     "=::", "=..", "=:", "=.", "::", "..", \
     ":", ".", "=", "", "", "..", ".", "?dup", "?drop", "?swap", "?if", \
     "?print", "?printstack", "?breakpoint", "?assert", "?obj", "?list", "?head", "?tail", "?push", "?pop", \
-    "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version", "", "", "" \
+    "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version", "", "" \
 };
 
 #define ACTION_STACK_EFFECTS { \
@@ -65,10 +65,9 @@
 #define ACTION_IS_BOOL      39
 #define ACTION_FUNCTIOUS    40
 #define ACTION_VERSION      41
-#define ACTION_SKIP_CODE    42
-#define ACTION_JUMP         43
-#define ACTION_RETURN       44
-#define ACTIONS             45
+#define ACTION_JUMP         42
+#define ACTION_RETURN       43
+#define ACTIONS             44
 
 #define SYMACTION_RANGE_START (ACTION_SETMETHDEF)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)

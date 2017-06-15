@@ -12,6 +12,14 @@
         char actions[ACTION_BLOCK_ACTIONS_LEN];
         struct action_block_t *next;
     };
+
+    struct action_slice_t {
+        const char *actions;
+        int actions_len;
+        struct action_slice_t *prev;
+        struct action_slice_t *next;
+    };
+
 #endif
 
 struct action_block_t *make_action_block(struct action_block_t *next){
@@ -20,6 +28,15 @@ struct action_block_t *make_action_block(struct action_block_t *next){
     memset(action_block->actions, ACTION_NONE, ACTION_BLOCK_ACTIONS_LEN);
     action_block->next = next;
     return action_block;
+}
+struct action_slice_t *make_action_slice(const char *actions, int actions_len, struct action_slice_t *prev){
+    struct action_slice_t *action_slice = malloc(sizeof(*action_slice));
+    if(action_slice == NULL)return NULL;
+    action_slice->actions = actions;
+    action_slice->actions_len = actions_len;
+    action_slice->prev = prev;
+    action_slice->next = NULL;
+    return action_slice;
 }
 
 int get_action_stack_effect(char action){
@@ -86,7 +103,7 @@ bool is_varaction(char action){
 }
 
 bool is_actionaction(char action){
-    return action == ACTION_SKIP_CODE || action == ACTION_JUMP;
+    return action == ACTION_JUMP;
 }
 
 size_t get_action_size(char action){
@@ -131,12 +148,8 @@ void print_action(const char *action){
     }
 }
 
-void prettyprint_action_blocks(const struct action_block_t *action_block){
-    #define PRETTYPRINT_ACTION_BLOCKS_DEPTH 1
+void prettyprint_action_blocks(const struct action_block_t *action_block, int depth){
     printf("Action Blocks:\n");
-    #if PRETTYPRINT_ACTION_BLOCKS_DEPTH
-        int depth = 0;
-    #endif
     int n_actions = 0;
     int n_action_blocks = 0;
     while(action_block != NULL){
@@ -146,21 +159,13 @@ void prettyprint_action_blocks(const struct action_block_t *action_block){
             const char *action = action_block->actions + action_i;
             if(*action != ACTION_NONE && *action != ACTION_COMMENT){
                 printf("    %3i %2i: ", n_actions, action_i);
-                #if PRETTYPRINT_ACTION_BLOCKS_DEPTH
-                    for(int i=0; i<depth; i++)printf("  ");
-                #endif
+                for(int i=0; i<depth; i++)printf("  ");
                 print_action(action);
                 printf("\n");
-                #if PRETTYPRINT_ACTION_BLOCKS_DEPTH
-                    if(*action == ACTION_SKIP_CODE)depth++;
-                    else if(*action == ACTION_RETURN)depth--;
-                #endif
                 n_actions++;
             }else{
                 printf("        %2i: ", action_i);
-                #if PRETTYPRINT_ACTION_BLOCKS_DEPTH
-                    for(int i=0; i<depth; i++)printf("  ");
-                #endif
+                for(int i=0; i<depth; i++)printf("  ");
                 print_action(action);
                 printf("\n");
             }

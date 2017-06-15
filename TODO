@@ -1,4 +1,29 @@
 
+June 14, 2017:
+--------------
+
+Removed ACTION_SKIP_CODE.
+
+Added:
+ - struct action_slice_t
+ - struct code_stack_node_t
+
+In struct local_stack_node_t:
+ - removed skip_action, start_action
+
+In struct lambda_template_t:
+ - removed action
+ - added action_slices
+
+NEED TO DO WHAT:
+ - Fix references to removed struct fields
+ - Fix compiler's processing of '[' and ']' tokens
+ - When pushing action blocks, should also push code_stack_nodes
+
+WANT TO DO WHAT:
+ - Clean up struct *_node_t inconsistencies... I think we can get rid of the "_node" in these things....
+
+
 June 13, 2017:
 --------------
 
@@ -36,16 +61,18 @@ a code block, but just points to a slice of one or more code blocks.
 This object would be what... a "code slice"? Sure. And these form doubly-linked
 lists, and... ok ok here we go:
 
-struct code_slice_t {
+struct action_slice_t {
     const char *actions;
     int start, end;
-    struct code_slice_t *prev;
-    struct code_slice_t *next;
+    struct action_slice_t *prev;
+    struct action_slice_t *next;
 };
 
 ...and now ACTION_MKLAMBDA stores a pointer to one of these things.
 And struct runtime_t stores a pointer to one of these things, plus an
 "int action_i" indexing its "const char *actions".
+
+TODO: compiler needs to keep track of actions_len for each scope
 
 
 

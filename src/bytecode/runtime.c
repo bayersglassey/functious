@@ -120,14 +120,10 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_PRINTSTACK: {
             prettyprint_runtime_stack(runtime->stack);
             break;
-        } case ACTION_JUMP: {
-            runtime->current_action = GET_ACTION_DATA(action, char *);
-            goto dont_increment_action;
         } default: break;
     }
 
     runtime->current_action += get_action_size(*action);
-dont_increment_action:
     return 0;
 err:
     printf("ERROR: At ");

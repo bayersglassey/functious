@@ -11,7 +11,7 @@
 
 #if INTERFACE
     struct lambda_template_t {
-        const struct action_slice_t *action_slices;
+        struct action_slice_t *action_slices;
 
         // The upvals are indices into *either* the parent's var_env or upval_env.
         // For a given upval, if upval < n_var_upvals then upval is an index into parent's vars.
@@ -25,7 +25,7 @@
     };
 #endif
 
-struct lambda_template_t *make_lambda_template(const struct action_slice_t *action_slices, int n_var_upvals, int n_upvals, int n_vars, struct lambda_template_t *next){
+struct lambda_template_t *make_lambda_template(struct action_slice_t *action_slices, int n_var_upvals, int n_upvals, int n_vars, struct lambda_template_t *next){
     struct lambda_template_t *template = malloc(sizeof(*template));
     if(template == NULL)return NULL;
     template->action_slices = action_slices;
@@ -46,9 +46,11 @@ void print_lambda_template(struct lambda_template_t *template){
     printf("LambdaTemplate");
     if(template == NULL){printf(" NULL"); return;}
 
+    /*
     printf(" <");
-    print_action(template->action_slices->actions);
+    print_action_slice(template->action_slices);
     printf(">");
+    */
 
     int n_var_upvals = template->n_var_upvals;
     int n_upvals = template->n_upvals;
@@ -137,16 +139,22 @@ struct local_stack_node_t *make_local_stack_node(int type, struct local_stack_no
     node->next = next;
     return node;
 }
-struct code_stack_node_t *make_code_stack_node(char *actions, struct code_stack_node_t *next){
+struct code_stack_node_t *make_code_stack_node(struct code_stack_node_t *next){
     struct code_stack_node_t *node = malloc(sizeof(*node));
     if(node == NULL)return NULL;
-    node->action_slices = make_action_slice(actions, 0, NULL);
-    node->current_action_slice = node->action_slices;
+    node->action_slices = NULL;
+    node->current_action_slice = NULL;
     node->next = next;
-    if(node->action_slices == NULL)goto err;
     return node;
-err:
-    return NULL;
+}
+
+int code_stack_push_action_slice(struct code_stack_node_t *code_stack, char *action, size_t action_size){
+    struct action_slice_t *new_action_slice = make_action_slice(action, action_size, code_stack->current_action_slice);
+    if(new_action_slice == NULL)return -1;
+    if(code_stack->current_action_slice == NULL)code_stack->action_slices = new_action_slice;
+    else code_stack->current_action_slice->next = new_action_slice;
+    code_stack->current_action_slice = new_action_slice;
+    return 0;
 }
 
 int env_len(struct env_node_t *node){
@@ -166,9 +174,15 @@ struct env_node_t *pop_env_node(struct env_node_t *node){
     // free node
     return next;
 }
-struct local_stack_node_t *pop_local_stack_node(struct local_stack_node_t *node){
+struct local_stack_node_t *pop_local_stack(struct local_stack_node_t *node){
     if(node == NULL)return NULL;
     struct local_stack_node_t *next = node->next;
+    // free node
+    return next;
+}
+struct code_stack_node_t *pop_code_stack(struct code_stack_node_t *node){
+    if(node == NULL)return NULL;
+    struct code_stack_node_t *next = node->next;
     // free node
     return next;
 }
@@ -179,7 +193,7 @@ void print_env_frame_node(struct env_frame_node_t *node){
     printf(" ");
     print_sym(node->sym);
 }
-void print_local_stack_node(struct local_stack_node_t *node){
+void print_local_stack(struct local_stack_node_t *node){
     printf("Local Stack");
     if(node == NULL){printf(" NULL"); return;}
     switch(node->type){
@@ -207,12 +221,26 @@ void prettyprint_env_node(struct env_node_t *node){
         node = node->next;
     }
 }
-void prettyprint_local_stack_node(struct local_stack_node_t *node){
+void prettyprint_local_stack(struct local_stack_node_t *node){
     printf("Local Stacks:\n");
     while(node != NULL){
         printf("  ");
-        print_local_stack_node(node);
+        print_local_stack(node);
         printf("\n");
+        node = node->next;
+    }
+}
+void prettyprint_code_stack(struct code_stack_node_t *node){
+    printf("Code Stacks:\n");
+    while(node != NULL){
+        printf("  Code Stack:\n");
+        struct action_slice_t *action_slice = node->action_slices;
+        while(action_slice != NULL){
+            printf("    ");
+            print_action_slice(action_slice);
+            printf("\n");
+            action_slice = action_slice->next;
+        }
         node = node->next;
     }
 }
@@ -429,6 +457,7 @@ struct nametable_node_t *nametable_get(struct nametable_t *table, const char *na
         struct env_node_t *var_env;
         struct env_node_t *upval_env;
         struct local_stack_node_t *local_stack;
+        struct code_stack_node_t *code_stack;
         int debug;
         int verbosity;
     };
@@ -437,7 +466,7 @@ struct nametable_node_t *nametable_get(struct nametable_t *table, const char *na
 struct functious_compiler_t *make_functious_compiler(){
     struct functious_compiler_t *compiler = malloc(sizeof(*compiler));
     if(compiler == NULL)goto err;
-    struct action_block_t *action_block = make_action_block(NULL);
+    struct action_block_t *action_block = make_action_block();
     if(action_block == NULL)goto err;
     struct env_node_t *var_env = make_env_node(NULL);
     if(var_env == NULL)goto err;
@@ -445,6 +474,8 @@ struct functious_compiler_t *make_functious_compiler(){
     if(upval_env == NULL)goto err;
     struct local_stack_node_t *local_stack = make_local_stack_node(LOCAL_STACK_TYPE_GLOBAL, NULL);
     if(local_stack == NULL)goto err;
+    struct code_stack_node_t *code_stack = make_code_stack_node(NULL);
+    if(code_stack == NULL)goto err;
     compiler->code = NULL;
     compiler->nametable = make_nametable();
     compiler->lambda_templates = NULL;
@@ -454,6 +485,7 @@ struct functious_compiler_t *make_functious_compiler(){
     compiler->var_env = var_env;
     compiler->upval_env = upval_env;
     compiler->local_stack = local_stack;
+    compiler->code_stack = code_stack;
     compiler->debug = 0;
     compiler->verbosity = 0;
     return compiler;
@@ -562,25 +594,24 @@ char *parse_str(const char *code, int code_len){
 }
 
 int functious_compiler_push_action(struct functious_compiler_t *compiler, char action){
-    size_t size = get_action_size(action);
-    // We need to check if there is enough space for action *and* a JUMP.
-    // If there wouldn't be enough space for a JUMP after the action, we need to
-    // insert the JUMP right away and put the action at the start of a new block.
-    if(compiler->current_action + size + get_action_size(ACTION_JUMP) > compiler->current_action_block->actions + ACTION_BLOCK_ACTIONS_LEN){
-        *compiler->current_action = ACTION_JUMP;
-        char **jump_action = &GET_ACTION_DATA(compiler->current_action, char *);
-        *jump_action = NULL;
+    struct code_stack_node_t *code_stack = compiler->code_stack;
 
-        struct action_block_t *new_action_block = make_action_block(NULL);
+    size_t action_size = get_action_size(action);
+    if(compiler->current_action + action_size > compiler->current_action_block->actions + ACTION_BLOCK_ACTIONS_LEN){
+        struct action_block_t *new_action_block = make_action_block();
         if(new_action_block == NULL)return -1;
         compiler->current_action_block->next = new_action_block;
         compiler->current_action_block = new_action_block;
         compiler->current_action = new_action_block->actions;
 
-        *jump_action = new_action_block->actions;
+        RET_IF_LTZ(code_stack_push_action_slice(code_stack, compiler->current_action, 0));
     }
+
+    if(code_stack->current_action_slice == NULL)RET_IF_LTZ(code_stack_push_action_slice(code_stack, compiler->current_action, 0));
+    code_stack->current_action_slice->actions_len += action_size;
+
     *compiler->current_action = action;
-    compiler->current_action += size;
+    compiler->current_action += action_size;
     return 0;
 }
 
@@ -608,7 +639,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     }
     #define LOCAL_STACK_ERROR(sym, msg) { \
         printf("ERROR: " msg " at '" sym "' while parsing local stack:\n"); \
-        prettyprint_local_stack_node(compiler->local_stack); \
+        prettyprint_local_stack(compiler->local_stack); \
         return -1; \
     }
 
@@ -616,6 +647,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     int show_var_env = 1;
     int show_upval_env = 1;
     int show_local_stack = 1;
+    int show_code_stack = 1;
+    int show_action_blocks = 0;
     int show_nametable = 0;
 
     struct token_t token;
@@ -625,9 +658,6 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
 
         if(token.code_len == 0){
             // End of code reached. We'll fall through the bottom of the loop.
-            // Push an ACTION_JUMP to NULL to signal end of code
-            ADD_ACTION(ACTION_JUMP);
-            GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_JUMP), char *) = NULL;
         }else if(token.code[0] == '?'){
             char action = get_action_from_code(token.code, token.code_len);
             ADD_ACTION(action);
@@ -640,18 +670,21 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_PAREN){LOCAL_STACK_ERROR(")", "Wrong closing symbol");}
             else if(compiler->local_stack->size != 1){LOCAL_STACK_ERROR(")", "Stack size != 1");}
 
-            compiler->local_stack = pop_local_stack_node(compiler->local_stack);
+            compiler->local_stack = pop_local_stack(compiler->local_stack);
 
             compiler->local_stack->size++;
         }else if(CMP_TOKEN(token, 1, "[")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BRACKET, compiler->local_stack);
             if(new_local_stack == NULL)return -1;
+            struct code_stack_node_t *new_code_stack = make_code_stack_node(compiler->code_stack);
+            if(new_code_stack == NULL)return -1;
             struct env_node_t *new_var_env = make_env_node(compiler->var_env);
             if(new_var_env == NULL)return -1;
             struct env_node_t *new_upval_env = make_env_node(compiler->upval_env);
             if(new_upval_env == NULL)return -1;
 
             compiler->local_stack = new_local_stack;
+            compiler->code_stack = new_code_stack;
             compiler->var_env = new_var_env;
             compiler->upval_env = new_upval_env;
 
@@ -669,10 +702,6 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACKET){LOCAL_STACK_ERROR("]", "Wrong closing symbol");}
             else if(compiler->local_stack->size != 0 && compiler->local_stack->size != -1){LOCAL_STACK_ERROR("]", "Stack size != 0 or -1");}
 
-            // !!! THIS STUFF WILL NEED TO CHANGE
-
-            //char *skip_action = compiler->local_stack->skip_action;
-            //char *start_action = compiler->local_stack->start_action;
             int n_vars = env_len(compiler->var_env);
             int n_upvals = env_len(compiler->upval_env);
 
@@ -680,7 +709,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             struct env_node_t *parent_upval_env = compiler->upval_env->next;
             int n_var_upvals = env_len(parent_var_env);
 
-            struct lambda_template_t *template = make_lambda_template(action_slices, n_var_upvals, n_upvals, n_vars, compiler->lambda_templates);
+            struct lambda_template_t *template = make_lambda_template(compiler->code_stack->action_slices, n_var_upvals, n_upvals, n_vars, compiler->lambda_templates);
             if(template == NULL)return -1;
             compiler->lambda_templates = template;
 
@@ -714,14 +743,16 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 }
             }
 
-            compiler->local_stack = pop_local_stack_node(compiler->local_stack);
+            compiler->local_stack = pop_local_stack(compiler->local_stack);
+            compiler->code_stack = pop_code_stack(compiler->code_stack);
             compiler->var_env = pop_env_node(compiler->var_env);
             compiler->upval_env = pop_env_node(compiler->upval_env);
 
-            ADD_ACTION(ACTION_RETURN);
             ADD_ACTION(ACTION_MKLAMBDA);
-            GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_MKLAMBDA), struct lambda_template_t *) = template;
-            //GET_ACTION_DATA(skip_action, char *) = compiler->current_action - get_action_size(ACTION_MKLAMBDA);
+            size_t new_action_size = get_action_size(ACTION_MKLAMBDA);
+            char *new_action = compiler->current_action - new_action_size;
+            GET_ACTION_DATA(new_action, struct lambda_template_t *) = template;
+            RET_IF_LTZ(code_stack_push_action_slice(compiler->code_stack, new_action, new_action_size));
         }else if(CMP_TOKEN(token, 1, "@")){
             ADD_ACTION(ACTION_APPLY);
         }else if(CMP_TOKEN(token, 1, "=")){
@@ -794,8 +825,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         if(compiler->debug){
             char c;
             printf(
-                "'q'uit, 't'oken(%i), 'n'ametable(%i), 'u'pvals(%i), 'v'ars(%i), 's'tack(%i), 'd'ebug(%i), 'V'erbosity(%i), print 'c'ode: ",
-                show_token, show_nametable, show_upval_env, show_var_env, show_local_stack, compiler->debug, compiler->verbosity
+                "'q'uit, 't'oken(%i), 'n'ametable(%i), 'u'pvals(%i), 'v'ars(%i), 'l'ocal tack(%i), 'c'ode stack(%i), action 'b'locks(%i), 'd'ebug(%i), 'V'erbosity(%i): ",
+                show_token, show_nametable, show_upval_env, show_var_env, show_local_stack, show_code_stack, show_action_blocks, compiler->debug, compiler->verbosity
             );
             while(c = getchar(), c != '\n'){
                 if(c == 'q')return -1;
@@ -803,7 +834,9 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 else if(c == 'n')show_nametable ^= 1;
                 else if(c == 'u')show_upval_env ^= 1;
                 else if(c == 'v')show_var_env ^= 1;
-                else if(c == 's')show_local_stack ^= 1;
+                else if(c == 'l')show_local_stack ^= 1;
+                else if(c == 'c')show_code_stack ^= 1;
+                else if(c == 'b')show_action_blocks ^= 1;
                 else if(c == 'd')compiler->debug ^= 1;
                 else if(c == 'V')compiler->verbosity = (compiler->verbosity + 1) % 3;
             }
@@ -812,15 +845,20 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(show_nametable)prettyprint_nametable(compiler->nametable);
             if(show_upval_env){printf("Upvals "); prettyprint_env_node(compiler->upval_env);}
             if(show_var_env){printf("Vars "); prettyprint_env_node(compiler->var_env);}
-            if(show_local_stack)prettyprint_local_stack_node(compiler->local_stack);
+            if(show_local_stack)prettyprint_local_stack(compiler->local_stack);
+            if(show_code_stack)prettyprint_code_stack(compiler->code_stack);
+            if(show_action_blocks){
+                printf("\n");
+                prettyprint_action_blocks(compiler->action_blocks);
+            }
             if(compiler->verbosity >= 2){
                 printf("\n");
-                prettyprint_action_blocks(compiler->action_blocks, 0);
+                prettyprint_action_slices(compiler->code_stack->action_slices);
                 if(show_token)printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
             }
             printf("\n");
         }
     }while(token.code_len > 0);
-    if(compiler->verbosity >= 1)prettyprint_action_blocks(compiler->action_blocks, 0);
+    if(compiler->verbosity >= 1)prettyprint_action_slices(compiler->code_stack->action_slices);
     return 0;
 }

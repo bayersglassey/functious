@@ -16,17 +16,18 @@
     struct action_slice_t {
         const char *actions;
         int actions_len;
+
         struct action_slice_t *prev;
         struct action_slice_t *next;
     };
 
 #endif
 
-struct action_block_t *make_action_block(struct action_block_t *next){
+struct action_block_t *make_action_block(){
     struct action_block_t *action_block = malloc(sizeof(*action_block));
     if(action_block == NULL)return NULL;
     memset(action_block->actions, ACTION_NONE, ACTION_BLOCK_ACTIONS_LEN);
-    action_block->next = next;
+    action_block->next = NULL;
     return action_block;
 }
 struct action_slice_t *make_action_slice(const char *actions, int actions_len, struct action_slice_t *prev){
@@ -102,10 +103,6 @@ bool is_varaction(char action){
     return action == ACTION_SETVAR || action == ACTION_GETVAR || action == ACTION_GETUPVAL;
 }
 
-bool is_actionaction(char action){
-    return action == ACTION_JUMP;
-}
-
 size_t get_action_size(char action){
     if(action == ACTION_LITERAL){
         return 1 + sizeof(struct value_t *);
@@ -113,8 +110,6 @@ size_t get_action_size(char action){
         return 1 + sizeof(char *);
     }else if(action == ACTION_MKLAMBDA){
         return 1 + sizeof(struct lambda_template_t *);
-    }else if(is_actionaction(action)){
-        return 1 + sizeof(char *);
     }else if(is_varaction(action)){
         return 1 + sizeof(int);
     }else if(is_symaction(action)){
@@ -136,10 +131,6 @@ void print_action(const char *action){
     }else if(*action == ACTION_MKLAMBDA){
         printf(" ");
         print_lambda_template(GET_ACTION_DATA(action, struct lambda_template_t *));
-    }else if(is_actionaction(*action)){
-        printf(" <");
-        print_action(GET_ACTION_DATA(action, char *));
-        printf(">");
     }else if(is_varaction(*action)){
         printf(" #%i", GET_ACTION_DATA(action, int));
     }else if(is_symaction(*action)){
@@ -148,28 +139,68 @@ void print_action(const char *action){
     }
 }
 
-void prettyprint_action_blocks(const struct action_block_t *action_block, int depth){
+void print_action_slice(const struct action_slice_t *action_slice){
+    printf("Action Slice");
+    if(action_slice == NULL){printf(" NULL"); return;}
+    printf(" <");
+    print_action(action_slice->actions);
+    printf("> (%i)", action_slice->actions_len);
+}
+
+void prettyprint_action_slices_core(const struct action_slice_t *action_slice, int depth, int *n_actions){
+    while(action_slice != NULL){
+        int action_i = 0;
+        int actions_len = action_slice->actions_len;
+        while(action_i < actions_len){
+            const char *action = action_slice->actions + action_i;
+
+            if(*action == ACTION_MKLAMBDA){
+                struct lambda_template_t *template = GET_ACTION_DATA(action, struct lambda_template_t * );
+                prettyprint_action_slices_core(template->action_slices, depth + 1, n_actions);
+            }
+
+            if(*action != ACTION_NONE && *action != ACTION_COMMENT){
+                printf("    %3i %2i: ", *n_actions, action_i);
+                (*n_actions)++;
+            }else{
+                printf("        %2i: ", action_i);
+            }
+            for(int i=0; i<depth; i++)printf("  ");
+            print_action(action);
+            printf("\n");
+
+            action_i += get_action_size(*action);
+        }
+        action_slice = action_slice->next;
+    }
+}
+void prettyprint_action_slices(const struct action_slice_t *action_slice){
+    printf("Action Slices:\n");
+    int n_actions = 0;
+
+    prettyprint_action_slices_core(action_slice, 0, &n_actions);
+
+    printf("Total actions: %i\n", n_actions);
+}
+
+void prettyprint_action_blocks(const struct action_block_t *action_block){
     printf("Action Blocks:\n");
     int n_actions = 0;
     int n_action_blocks = 0;
     while(action_block != NULL){
         int action_i = 0;
-        printf("  Action Block #%i:\n", n_action_blocks);
+        printf("     --- :  Action Block #%i:\n", n_action_blocks);
         while(action_i < ACTION_BLOCK_ACTIONS_LEN){
             const char *action = action_block->actions + action_i;
             if(*action != ACTION_NONE && *action != ACTION_COMMENT){
                 printf("    %3i %2i: ", n_actions, action_i);
-                for(int i=0; i<depth; i++)printf("  ");
-                print_action(action);
-                printf("\n");
                 n_actions++;
             }else{
                 printf("        %2i: ", action_i);
-                for(int i=0; i<depth; i++)printf("  ");
-                print_action(action);
-                printf("\n");
             }
-            if(*action == ACTION_JUMP)break;
+            print_action(action);
+            printf("\n");
+
             action_i += get_action_size(*action);
         }
         action_block = action_block->next;

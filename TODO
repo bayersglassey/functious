@@ -15,6 +15,9 @@ In struct lambda_template_t:
  - removed action
  - added action_slices
 
+In struct functious_compiler_t:
+ - added code_stack
+
 NEED TO DO WHAT:
  - Fix references to removed struct fields
  - Fix compiler's processing of '[' and ']' tokens

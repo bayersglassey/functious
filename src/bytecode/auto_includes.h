@@ -6,7 +6,16 @@ struct action_block_t {
         char actions[ACTION_BLOCK_ACTIONS_LEN];
         struct action_block_t *next;
     };
-struct action_block_t *make_action_block(struct action_block_t *next);
+typedef struct action_slice_t action_slice_t;
+struct action_slice_t {
+        const char *actions;
+        int actions_len;
+
+        struct action_slice_t *prev;
+        struct action_slice_t *next;
+    };
+struct action_block_t *make_action_block();
+struct action_slice_t *make_action_slice(const char *actions,int actions_len,struct action_slice_t *prev);
 int get_action_stack_effect(char action);
 const char *get_action_title(char action);
 const char *get_action_keyword(char action);
@@ -14,30 +23,32 @@ char get_action_from_code(const char *code,int code_len);
 char get_symaction_from_code(const char *code,int code_len,char *ret_action,int *ret_prefix_len);
 bool is_symaction(char action);
 bool is_varaction(char action);
-bool is_actionaction(char action);
 size_t get_action_size(char action);
 void print_action(const char *action);
+void print_action_slice(const struct action_slice_t *action_slice);
+void prettyprint_action_slices_core(const struct action_slice_t *action_slice,int depth,int *n_actions);
+void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", \
     "SetMethDef", "SetMeth", "SetProfDef", "SetProp", "GetMethDef", "GetMeth", \
     "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "If", \
     "Print", "PrintStack", "Breakpoint", "Assert", "Obj", "List", "Head", "Tail", "Push", "Pop", \
-    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version", "SkipCode", "Jump", "Return" \
+    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", \
     "=::", "=..", "=:", "=.", "::", "..", \
     ":", ".", "=", "", "", "..", ".", "?dup", "?drop", "?swap", "?if", \
     "?print", "?printstack", "?breakpoint", "?assert", "?obj", "?list", "?head", "?tail", "?push", "?pop", \
-    "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version", "", "", "" \
+    "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version" \
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, \
     -1, -1, -1, -1, 0, -1, \
     0, 0, -1, 1, 1, -2, -1, 1, -1, 0, -2, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
 };
 #define ACTION_NONE          0
 #define ACTION_APPLY         1 // @
@@ -81,15 +92,12 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_IS_BOOL      39
 #define ACTION_FUNCTIOUS    40
 #define ACTION_VERSION      41
-#define ACTION_SKIP_CODE    42
-#define ACTION_JUMP         43
-#define ACTION_RETURN       44
-#define ACTIONS             45
+#define ACTIONS             42
 #define SYMACTION_RANGE_START (ACTION_SETMETHDEF)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
 typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {
-        const char *action;
+        struct action_slice_t *action_slices;
 
         // The upvals are indices into *either* the parent's var_env or upval_env.
         // For a given upval, if upval < n_var_upvals then upval is an index into parent's vars.
@@ -101,7 +109,7 @@ struct lambda_template_t {
         int n_vars;
         struct lambda_template_t *next;
     };
-struct lambda_template_t *make_lambda_template(const char *action,int n_var_upvals,int n_upvals,int n_vars,struct lambda_template_t *next);
+struct lambda_template_t *make_lambda_template(struct action_slice_t *action_slices,int n_var_upvals,int n_upvals,int n_vars,struct lambda_template_t *next);
 void print_lambda_template(struct lambda_template_t *template);
 typedef struct env_frame_node_t env_frame_node_t;
 typedef struct sym_t sym_t;
@@ -129,28 +137,35 @@ struct local_stack_node_t {
         int size;
         int type;
 
-        // skip_action is a pointer to the ACTION_SKIP_CODE just before the "["
-        // in the [...] of a stack of type LOCAL_STACK_TYPE_BRACKET.
-        // (So that on reaching the "]", we can edit the skip_action's pointer
-        // to the end of the [...]'s code)
-        // ...start_action is the action after skip_action, or more to the point,
-        // the first action in the [...]
-        char *skip_action;
-        char *start_action;
-
         struct local_stack_node_t *next;
+    };
+typedef struct code_stack_node_t code_stack_node_t;
+struct code_stack_node_t {
+        // action_slices points to the start of the linked list of slices.
+        // current_action initially points to action_slices, and as actions are emitted
+        // by the compiler, its actions_len grows. Whenever an action_block is pushed,
+        // a new code_stack_node is pushed too.
+        // Also, when exiting a [...], the parent's code stack jumps over the inner code.
+        struct action_slice_t *action_slices;
+        struct action_slice_t *current_action_slice;
+
+        struct code_stack_node_t *next;
     };
 struct env_frame_node_t *make_env_frame_node(const struct sym_t *sym,struct env_frame_node_t *next);
 struct env_node_t *make_env_node(struct env_node_t *next);
 struct local_stack_node_t *make_local_stack_node(int type,struct local_stack_node_t *next);
+struct code_stack_node_t *make_code_stack_node(struct code_stack_node_t *next);
+int code_stack_push_action_slice(struct code_stack_node_t *code_stack,char *action,size_t action_size);
 int env_len(struct env_node_t *node);
 struct env_node_t *pop_env_node(struct env_node_t *node);
-struct local_stack_node_t *pop_local_stack_node(struct local_stack_node_t *node);
+struct local_stack_node_t *pop_local_stack(struct local_stack_node_t *node);
+struct code_stack_node_t *pop_code_stack(struct code_stack_node_t *node);
 void print_env_frame_node(struct env_frame_node_t *node);
-void print_local_stack_node(struct local_stack_node_t *node);
+void print_local_stack(struct local_stack_node_t *node);
 void prettyprint_env_frame_node(struct env_frame_node_t *node);
 void prettyprint_env_node(struct env_node_t *node);
-void prettyprint_local_stack_node(struct local_stack_node_t *node);
+void prettyprint_local_stack(struct local_stack_node_t *node);
+void prettyprint_code_stack(struct code_stack_node_t *node);
 int env_frame_find(struct env_frame_node_t *node,const struct sym_t *sym);
 int env_find(struct env_node_t *node,const struct sym_t *sym);
 int env_frame_add(struct env_frame_node_t **node_ptr,const struct sym_t *sym);
@@ -196,6 +211,7 @@ struct functious_compiler_t {
         struct env_node_t *var_env;
         struct env_node_t *upval_env;
         struct local_stack_node_t *local_stack;
+        struct code_stack_node_t *code_stack;
         int debug;
         int verbosity;
     };

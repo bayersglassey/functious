@@ -242,10 +242,11 @@ struct runtime_t {
         int debug;
         int verbosity;
         const struct nametable_t *nametable;
-        const char *current_action;
+        const struct action_slice_t *action_slice;
+        const char *action;
         struct runtime_stack_t *stack;
     };
-struct runtime_t *make_runtime(const struct nametable_t *nametable,const char *current_action);
+struct runtime_t *make_runtime(const struct nametable_t *nametable,const struct action_slice_t *action_slice);
 int runtime_step(struct runtime_t *runtime);
 typedef struct lambda_t lambda_t;
 struct lambda_t {

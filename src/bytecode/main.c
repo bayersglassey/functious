@@ -289,8 +289,8 @@ int main(int argc, char *argv[]){
 
     if(run){
         int e;
-        struct runtime_t *runtime = make_runtime(compiler->nametable, compiler->action_blocks->actions);
-        while(runtime->current_action != NULL){
+        struct runtime_t *runtime = make_runtime(compiler->nametable, compiler->code_stack->action_slices);
+        while(runtime->action_slice != NULL){
             e = runtime_step(runtime);
             if(e < 0)return e;
         }

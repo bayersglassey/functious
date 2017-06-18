@@ -663,6 +663,10 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             // End of code reached. We'll fall through the bottom of the loop.
         }else if(token.code[0] == '?'){
             char action = get_action_from_code(token.code, token.code_len);
+            if(action == ACTION_NONE){
+                printf("ERROR: Couldn't get action from token \"%.*s\"\n", token.code_len, token.code);
+                return -1;
+            }
             ADD_ACTION(action);
         }else if(CMP_TOKEN(token, 1, "(")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_PAREN, compiler->local_stack);

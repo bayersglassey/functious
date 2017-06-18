@@ -45,25 +45,29 @@ void prettyprint_runtime_stack(struct runtime_stack_t *stack){
         int debug;
         int verbosity;
         const struct nametable_t *nametable;
-        const char *current_action;
+        const struct action_slice_t *action_slice;
+        const char *action;
         struct runtime_stack_t *stack;
     };
 #endif
 
 
-struct runtime_t *make_runtime(const struct nametable_t *nametable, const char *current_action){
+struct runtime_t *make_runtime(const struct nametable_t *nametable, const struct action_slice_t *action_slice){
     struct runtime_t *runtime = malloc(sizeof(*runtime));
     if(runtime == NULL)return NULL;
     runtime->debug = 0;
     runtime->nametable = nametable;
-    runtime->current_action = current_action;
+    runtime->action_slice = action_slice;
+    runtime->action = (action_slice == NULL)? NULL: action_slice->actions;
     return runtime;
 }
 
 int runtime_step(struct runtime_t *runtime){
     const char *err_msg = "";
-    const char *action = runtime->current_action;
-    if(runtime->current_action == NULL){err_msg = "NULL action"; goto err;}
+    if(runtime->action_slice == NULL){err_msg = "NULL action_slice"; goto err;}
+    if(runtime->action == NULL){err_msg = "NULL action"; goto err;}
+    const char *action = runtime->action;
+    size_t action_size = get_action_size(*action);
 
     if(runtime->debug){
         char c;
@@ -123,7 +127,12 @@ int runtime_step(struct runtime_t *runtime){
         } default: break;
     }
 
-    runtime->current_action += get_action_size(*action);
+    if(runtime->action >= runtime->action_slice->actions + runtime->action_slice->actions_len){
+        runtime->action_slice = runtime->action_slice->next;
+        runtime->action = (runtime->action_slice == NULL)? NULL: runtime->action_slice->actions;
+    }else{
+        runtime->action += action_size;
+    }
     return 0;
 err:
     printf("ERROR: At ");

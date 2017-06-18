@@ -593,7 +593,7 @@ char *parse_str(const char *code, int code_len){
     return s0;
 }
 
-int functious_compiler_push_action(struct functious_compiler_t *compiler, char action){
+int functious_compiler_push_action(struct functious_compiler_t *compiler, char action, bool force_push_action_slice){
     struct code_stack_node_t *code_stack = compiler->code_stack;
 
     size_t action_size = get_action_size(action);
@@ -605,9 +605,10 @@ int functious_compiler_push_action(struct functious_compiler_t *compiler, char a
         compiler->current_action = new_action_block->actions;
 
         RET_IF_LTZ(code_stack_push_action_slice(code_stack, compiler->current_action, 0));
+        force_push_action_slice = false;
     }
 
-    if(code_stack->current_action_slice == NULL)RET_IF_LTZ(code_stack_push_action_slice(code_stack, compiler->current_action, 0));
+    if(force_push_action_slice || code_stack->current_action_slice == NULL)RET_IF_LTZ(code_stack_push_action_slice(code_stack, compiler->current_action, 0));
     code_stack->current_action_slice->actions_len += action_size;
 
     *compiler->current_action = action;
@@ -618,11 +619,12 @@ int functious_compiler_push_action(struct functious_compiler_t *compiler, char a
 int functious_compiler_compile(struct functious_compiler_t *compiler, const char *code){
     #define CMP_TOKEN(token, len, s) ((token).code_len == (len) && strncmp((token).code, (s), (len)) == 0)
     #define CMP_TOKEN_PREFIX(token, len, s) ((token).code_len > (len) && strncmp((token).code, (s), (len)) == 0)
-    #define ADD_ACTION(action) { \
-        int e = functious_compiler_push_action(compiler, (action)); \
-        if(e)return e; \
+    #define ADD_ACTION_CORE(action, force_push_action_slice) { \
+        RET_IF_LTZ(functious_compiler_push_action(compiler, (action), (force_push_action_slice))); \
         compiler->local_stack->size += get_action_stack_effect((action)); \
     }
+    #define ADD_ACTION(action) ADD_ACTION_CORE(action, false)
+    #define ADD_ACTION_FORCE_PUSH_ACTION_SLICE(action) ADD_ACTION_CORE(action, true)
     #define ADD_ACTION_LITERAL(value) { \
         if((value) == NULL)return -1; \
         ADD_ACTION(ACTION_LITERAL); \
@@ -649,6 +651,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     int show_local_stack = 1;
     int show_code_stack = 1;
     int show_action_blocks = 0;
+    int show_action_slices = 0;
     int show_nametable = 0;
 
     struct token_t token;
@@ -687,17 +690,6 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             compiler->code_stack = new_code_stack;
             compiler->var_env = new_var_env;
             compiler->upval_env = new_upval_env;
-
-            /*
-
-            !!! THIS STUFF IS NO GOOD NOW
-
-            ADD_ACTION(ACTION_SKIP_CODE);
-            char *skip_action = compiler->current_action - get_action_size(ACTION_SKIP_CODE);
-            GET_ACTION_DATA(skip_action, char *) = NULL;
-            new_local_stack->skip_action = skip_action;
-            new_local_stack->start_action = compiler->current_action;
-            */
         }else if(CMP_TOKEN(token, 1, "]")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACKET){LOCAL_STACK_ERROR("]", "Wrong closing symbol");}
             else if(compiler->local_stack->size != 0 && compiler->local_stack->size != -1){LOCAL_STACK_ERROR("]", "Stack size != 0 or -1");}
@@ -748,11 +740,11 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             compiler->var_env = pop_env_node(compiler->var_env);
             compiler->upval_env = pop_env_node(compiler->upval_env);
 
-            ADD_ACTION(ACTION_MKLAMBDA);
+            ADD_ACTION_FORCE_PUSH_ACTION_SLICE(ACTION_MKLAMBDA);
             size_t new_action_size = get_action_size(ACTION_MKLAMBDA);
             char *new_action = compiler->current_action - new_action_size;
             GET_ACTION_DATA(new_action, struct lambda_template_t *) = template;
-            RET_IF_LTZ(code_stack_push_action_slice(compiler->code_stack, new_action, new_action_size));
+            //RET_IF_LTZ(code_stack_push_action_slice(compiler->code_stack, new_action, new_action_size));
         }else if(CMP_TOKEN(token, 1, "@")){
             ADD_ACTION(ACTION_APPLY);
         }else if(CMP_TOKEN(token, 1, "=")){
@@ -825,8 +817,12 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         if(compiler->debug){
             char c;
             printf(
-                "'q'uit, 't'oken(%i), 'n'ametable(%i), 'u'pvals(%i), 'v'ars(%i), 'l'ocal tack(%i), 'c'ode stack(%i), action 'b'locks(%i), 'd'ebug(%i), 'V'erbosity(%i): ",
-                show_token, show_nametable, show_upval_env, show_var_env, show_local_stack, show_code_stack, show_action_blocks, compiler->debug, compiler->verbosity
+                "'q'uit, 't'oken(%i), 'n'ametable(%i), 'u'pvals(%i), 'v'ars(%i), 'l'ocal tack(%i), "
+                "'c'ode stack(%i), action 'b'locks(%i), action 's'lices(%i), "
+                "'d'ebug(%i), 'V'erbosity(%i): ",
+                show_token, show_nametable, show_upval_env, show_var_env, show_local_stack,
+                show_code_stack, show_action_blocks, show_action_slices,
+                compiler->debug, compiler->verbosity
             );
             while(c = getchar(), c != '\n'){
                 if(c == 'q')return -1;
@@ -837,6 +833,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 else if(c == 'l')show_local_stack ^= 1;
                 else if(c == 'c')show_code_stack ^= 1;
                 else if(c == 'b')show_action_blocks ^= 1;
+                else if(c == 's')show_action_slices = (show_action_slices + 1) % 3;
                 else if(c == 'd')compiler->debug ^= 1;
                 else if(c == 'V')compiler->verbosity = (compiler->verbosity + 1) % 3;
             }
@@ -851,14 +848,23 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 printf("\n");
                 prettyprint_action_blocks(compiler->action_blocks);
             }
-            if(compiler->verbosity >= 2){
+            if(show_action_slices > 0){
                 printf("\n");
-                prettyprint_action_slices(compiler->code_stack->action_slices);
-                if(show_token)printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
+                if(show_action_slices == 1){
+                    prettyprint_action_slices(compiler->code_stack->action_slices);
+                }else if(show_action_slices == 2){
+                    struct code_stack_node_t *code_stack = compiler->code_stack;
+                    while(code_stack != NULL){
+                        prettyprint_action_slices(code_stack->action_slices);
+                        code_stack = code_stack->next;
+                    }
+                }
             }
+            if(show_token)printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
             printf("\n");
         }
     }while(token.code_len > 0);
     if(compiler->verbosity >= 1)prettyprint_action_slices(compiler->code_stack->action_slices);
+    if(compiler->verbosity >= 2)prettyprint_action_blocks(compiler->action_blocks);
     return 0;
 }

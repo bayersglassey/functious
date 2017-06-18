@@ -26,7 +26,7 @@ bool is_varaction(char action);
 size_t get_action_size(char action);
 void print_action(const char *action);
 void print_action_slice(const struct action_slice_t *action_slice);
-void prettyprint_action_slices_core(const struct action_slice_t *action_slice,int depth,int *n_actions);
+void prettyprint_action_slices_core(const struct action_slice_t *action_slice,int depth,int *n_actions,int *actions_size);
 void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
@@ -219,7 +219,7 @@ struct functious_compiler_t *make_functious_compiler();
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler);
 int parse_int(const char *code,int code_len);
 char *parse_str(const char *code,int code_len);
-int functious_compiler_push_action(struct functious_compiler_t *compiler,char action);
+int functious_compiler_push_action(struct functious_compiler_t *compiler,char action,bool force_push_action_slice);
 int functious_compiler_compile(struct functious_compiler_t *compiler,const char *code);
 void print_version();
 void print_help();

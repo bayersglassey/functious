@@ -6,7 +6,7 @@
 # Y #
 #####
 
-[=f [=x [=z (f (x x @) @) z @]] ?dup @] =Y
+[=f [=x [=z (f (x + @) @) z @]] + @] =Y
 
 
 
@@ -15,50 +15,56 @@
 ########
 
 # Start of Dict defn:
-?obj
 
-    ?list =.entries
+($
+    (') =.entries
 
     # Start of get defn:
-    [=self =name
+    [=self [=name
         Y [=search [=entries
-            entries ?is_empty
-            [= ?list]
-            [=
-                entries .head
-                    ?pop =entry_name
-                    ?pop =entry_value
-                =
-                entry_name name ..==
-                [= ?list entry_value ?push]
-                [= search (entries .tail) @]
-                ?if
-            ] ?if
-        ]] @ self .entries @
-    ] =::get
+            (entries .is_empty)
+            [?
+                (')
+            |-
+                {entries .head
+                    > =entry_name
+                    > =entry_value
+                -}
+                (entry_name name ..==)
+                [?
+                    (entry_value ')
+                |-
+                    search (entries .tail) @
+                ] / @
+            ] / @
+        ]] @ (self .entries) @
+    ]] =::get
 
     # Start of set defn:
-    [=self =name [=value
-        ?list name ?push value ?push =new_entry
+    [=self [=name [=value
+        (name value ') =new_entry
         Y [=search [=entries
-            entries ?is_empty
-            [= ?list new_entry ?push ]
-            [=
-                entries .head
-                    ?dup =entry
-                    ?pop =entry_name
-                    ?pop =entry_value
-                =
-                entry_name name ..==
-                [= (entries .tail) new_entry ?push]
-                [= (search (entries .tail) @) entry ?push]
-                ?if
-            ] ?if
-        ]] @ self .entries @
-        self ?swap =.entries
-    ]] =::set
+            (entries .is_empty)
+            [?
+                (new_entry ')
+            |-
+                {entries .head
+                    + =entry
+                    > =entry_name
+                    > =entry_value
+                -}
+                (entry_name name ..==)
+                [?
+                    (entries .tail) new_entry <
+                |-
+                    (search (entries .tail) @) entry <
+                ] / @
+            ] / @
+        ]] @ (self .entries) @
+        self / =.entries
+    ]]] =::set
 
-=Dict
+) =Dict
 
 
 
@@ -66,14 +72,14 @@
 # TESTS #
 #########
 
-Dict
+(Dict
     `x ..set 10 @
     `y ..set 20 @
     `z ..set 30 @
-=d
+) =d
 
-(d `y ..get) (?list 20 ?push) ..== ?assert
-(d `x ..get) (?list 10 ?push) ..== ?assert
-(d `z ..get) (?list 30 ?push) ..== ?assert
-(d `a ..get) (?list) ..== ?assert
+(d `y ..get) (20 ') ..== %assert
+(d `x ..get) (10 ') ..== %assert
+(d `z ..get) (30 ') ..== %assert
+(d `a ..get) (') ..== %assert
 

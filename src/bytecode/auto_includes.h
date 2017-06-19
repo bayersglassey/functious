@@ -32,21 +32,21 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", \
     "SetMethDef", "SetMeth", "SetProfDef", "SetProp", "GetMethDef", "GetMeth", \
-    "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "If", \
-    "Print", "PrintStack", "Breakpoint", "Assert", "Obj", "List", "Head", "Tail", "Push", "Pop", \
+    "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "Match", \
+    "Print", "PrintStack", "Breakpoint", "Assert", "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", \
     "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", \
     "=::", "=..", "=:", "=.", "::", "..", \
-    ":", ".", "=", "", "", "..", ".", "?dup", "?drop", "?swap", "?if", \
-    "?print", "?printstack", "?breakpoint", "?assert", "?obj", "?list", "?head", "?tail", "?push", "?pop", \
-    "?is_empty", "?is_int", "?is_str", "?is_sym", "?is_fun", "?is_obj", "?is_list", "?is_bool", "?functious", "?version" \
+    ":", ".", "=", "", "", "..", ".", "%dup", "%drop", "%swap", "%match", \
+    "%print", "%printstack", "%breakpoint", "%assert", "%mkobj", "%mklist", "%head", "%tail", "%push", "%pop", \
+    "%is_empty", "%is_int", "%is_str", "%is_sym", "%is_fun", "%is_obj", "%is_list", "%is_bool", "%functious", "%version" \
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, \
     -1, -1, -1, -1, 0, -1, \
-    0, 0, -1, 1, 1, -2, -1, 1, -1, 0, -2, \
+    0, 0, -1, 1, 1, -2, -1, 1, -1, 0, -1, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, \
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
 };
@@ -71,13 +71,13 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_DUP          18
 #define ACTION_DROP         19
 #define ACTION_SWAP         20
-#define ACTION_IF           21
+#define ACTION_MATCH        21
 #define ACTION_PRINT        22
 #define ACTION_PRINTSTACK   23
 #define ACTION_BREAKPOINT   24
 #define ACTION_ASSERT       25
-#define ACTION_OBJ          26
-#define ACTION_LIST         27
+#define ACTION_MKOBJ        26
+#define ACTION_MKLIST       27
 #define ACTION_HEAD         28
 #define ACTION_TAIL         29
 #define ACTION_PUSH         30

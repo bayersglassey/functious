@@ -537,10 +537,10 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
             if(code[code_len] == '"'){code_len++; break;}
             code_len++;
         }
-    }else if(strchr("()[]{}", c) != NULL){
+    }else if(strchr("()[]{}|", c) != NULL){
         code_len++;
     }else{
-        while(c = code[code_len], c != '\0' && isgraph(c) && strchr("()[]{}", c) == NULL)code_len++;
+        while(c = code[code_len], c != '\0' && isgraph(c) && strchr("()[]{}|", c) == NULL)code_len++;
     }
 
     compiler->code = code + code_len;
@@ -661,7 +661,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
 
         if(token.code_len == 0){
             // End of code reached. We'll fall through the bottom of the loop.
-        }else if(token.code[0] == '?'){
+        }else if(token.code[0] == '%'){
             char action = get_action_from_code(token.code, token.code_len);
             if(action == ACTION_NONE){
                 printf("ERROR: Couldn't get action from token \"%.*s\"\n", token.code_len, token.code);
@@ -680,6 +680,16 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             compiler->local_stack = pop_local_stack(compiler->local_stack);
 
             compiler->local_stack->size++;
+        }else if(CMP_TOKEN(token, 1, "|")){
+            if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACKET){LOCAL_STACK_ERROR("|", "Wrong closing symbol");}
+            else if(compiler->local_stack->size != 0){LOCAL_STACK_ERROR("|", "Stack size != 0");}
+
+            compiler->local_stack = pop_local_stack(compiler->local_stack);
+
+            struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BRACKET, compiler->local_stack);
+            if(new_local_stack == NULL)return -1;
+
+            compiler->local_stack = new_local_stack;
         }else if(CMP_TOKEN(token, 1, "[")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BRACKET, compiler->local_stack);
             if(new_local_stack == NULL)return -1;
@@ -696,7 +706,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             compiler->upval_env = new_upval_env;
         }else if(CMP_TOKEN(token, 1, "]")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACKET){LOCAL_STACK_ERROR("]", "Wrong closing symbol");}
-            else if(compiler->local_stack->size != 0 && compiler->local_stack->size != -1){LOCAL_STACK_ERROR("]", "Stack size != 0 or -1");}
+            else if(compiler->local_stack->size != 0){LOCAL_STACK_ERROR("]", "Stack size != 0");}
 
             int n_vars = env_len(compiler->var_env);
             int n_upvals = env_len(compiler->upval_env);
@@ -751,8 +761,23 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             //RET_IF_LTZ(code_stack_push_action_slice(compiler->code_stack, new_action, new_action_size));
         }else if(CMP_TOKEN(token, 1, "@")){
             ADD_ACTION(ACTION_APPLY);
-        }else if(CMP_TOKEN(token, 1, "=")){
+        }else if(CMP_TOKEN(token, 1, "-")){
             ADD_ACTION(ACTION_DROP);
+        }else if(CMP_TOKEN(token, 1, "+")){
+            ADD_ACTION(ACTION_DUP);
+        }else if(CMP_TOKEN(token, 1, "/")){
+            ADD_ACTION(ACTION_SWAP);
+        }else if(CMP_TOKEN(token, 1, "$")){
+            ADD_ACTION(ACTION_MKOBJ);
+        }else if(CMP_TOKEN(token, 1, "'")){
+            ADD_ACTION(ACTION_MKLIST);
+            compiler->local_stack->size = 1;
+        }else if(CMP_TOKEN(token, 1, "?")){
+            ADD_ACTION(ACTION_MATCH);
+        }else if(CMP_TOKEN(token, 1, "<")){
+            ADD_ACTION(ACTION_PUSH);
+        }else if(CMP_TOKEN(token, 1, ">")){
+            ADD_ACTION(ACTION_POP);
         }else if(CMP_TOKEN(token, 1, ".")){
             ADD_ACTION(ACTION_PROP);
         }else if(CMP_TOKEN(token, 2, "..")){

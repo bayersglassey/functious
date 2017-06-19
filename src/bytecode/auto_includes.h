@@ -128,6 +128,7 @@ struct env_node_t {
 #   define LOCAL_STACK_TYPE_GLOBAL   0
 #   define LOCAL_STACK_TYPE_PAREN    1
 #   define LOCAL_STACK_TYPE_BRACKET  2
+#   define LOCAL_STACK_TYPE_BRACE    3
 typedef struct local_stack_node_t local_stack_node_t;
 struct local_stack_node_t {
         // Forms a linked list representing the local stacks of each scope.
@@ -203,6 +204,8 @@ struct token_t {
 typedef struct functious_compiler_t functious_compiler_t;
 struct functious_compiler_t {
         const char *code;
+        const char *code_row;
+        int code_row_i;
         struct nametable_t *nametable;
         struct lambda_template_t *lambda_templates;
         struct action_block_t *action_blocks;
@@ -220,6 +223,7 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
 int parse_int(const char *code,int code_len);
 char *parse_str(const char *code,int code_len);
 int functious_compiler_push_action(struct functious_compiler_t *compiler,char action,bool force_push_action_slice);
+void functious_compiler_load_code(struct functious_compiler_t *compiler,const char *code);
 int functious_compiler_compile(struct functious_compiler_t *compiler,const char *code);
 void print_version();
 void print_help();

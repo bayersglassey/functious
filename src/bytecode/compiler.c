@@ -93,6 +93,7 @@ void print_lambda_template(struct lambda_template_t *template){
 #   define LOCAL_STACK_TYPE_GLOBAL   0
 #   define LOCAL_STACK_TYPE_PAREN    1
 #   define LOCAL_STACK_TYPE_BRACKET  2
+#   define LOCAL_STACK_TYPE_BRACE    3
     struct local_stack_node_t {
         // Forms a linked list representing the local stacks of each scope.
         // E.g. after compiling "[x y z", compiler->local_stack->size will be 3,
@@ -200,6 +201,7 @@ void print_local_stack(struct local_stack_node_t *node){
         case LOCAL_STACK_TYPE_GLOBAL: printf(" Global"); break;
         case LOCAL_STACK_TYPE_PAREN: printf(" Paren"); break;
         case LOCAL_STACK_TYPE_BRACKET: printf(" Bracket"); break;
+        case LOCAL_STACK_TYPE_BRACE: printf(" Brace"); break;
         default: printf(" Unknown"); break;
     }
     printf(" (%i)", node->size);
@@ -449,6 +451,8 @@ struct nametable_node_t *nametable_get(struct nametable_t *table, const char *na
 #if INTERFACE
     struct functious_compiler_t {
         const char *code;
+        const char *code_row;
+        int code_row_i;
         struct nametable_t *nametable;
         struct lambda_template_t *lambda_templates;
         struct action_block_t *action_blocks;
@@ -477,6 +481,8 @@ struct functious_compiler_t *make_functious_compiler(){
     struct code_stack_node_t *code_stack = make_code_stack_node(NULL);
     if(code_stack == NULL)goto err;
     compiler->code = NULL;
+    compiler->code_row = NULL;
+    compiler->code_row_i = 0;
     compiler->nametable = make_nametable();
     compiler->lambda_templates = NULL;
     compiler->action_blocks = action_block;
@@ -504,7 +510,13 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
 
     /* eat whitespace and comments */
     while(1){
-        while(c = *code, c != '\0' && isspace(c))code++;
+        while(c = *code, c != '\0' && isspace(c)){
+            if(c == '\n'){
+                compiler->code_row = code+1;
+                compiler->code_row_i++;
+            }
+            code++;
+        }
         c = *code;
         #if COMMENT_TOKENS
             break;
@@ -616,6 +628,12 @@ int functious_compiler_push_action(struct functious_compiler_t *compiler, char a
     return 0;
 }
 
+void functious_compiler_load_code(struct functious_compiler_t *compiler, const char *code){
+    compiler->code = code;
+    compiler->code_row = code;
+    compiler->code_row_i = 0;
+}
+
 int functious_compiler_compile(struct functious_compiler_t *compiler, const char *code){
     #define CMP_TOKEN(token, len, s) ((token).code_len == (len) && strncmp((token).code, (s), (len)) == 0)
     #define CMP_TOKEN_PREFIX(token, len, s) ((token).code_len > (len) && strncmp((token).code, (s), (len)) == 0)
@@ -655,7 +673,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     int show_nametable = 0;
 
     struct token_t token;
-    compiler->code = code;
+    functious_compiler_load_code(compiler, code);
     do{
         token = functious_compiler_get_token(compiler);
 
@@ -678,17 +696,24 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             else if(compiler->local_stack->size != 1){LOCAL_STACK_ERROR(")", "Stack size != 1");}
 
             compiler->local_stack = pop_local_stack(compiler->local_stack);
-
             compiler->local_stack->size++;
+        }else if(CMP_TOKEN(token, 1, "{")){
+            struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BRACE, compiler->local_stack);
+            if(new_local_stack == NULL)return -1;
+
+            compiler->local_stack = new_local_stack;
+        }else if(CMP_TOKEN(token, 1, "}")){
+            if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACE){LOCAL_STACK_ERROR("}", "Wrong closing symbol");}
+            else if(compiler->local_stack->size != 0){LOCAL_STACK_ERROR("}", "Stack size != 0");}
+
+            compiler->local_stack = pop_local_stack(compiler->local_stack);
         }else if(CMP_TOKEN(token, 1, "|")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACKET){LOCAL_STACK_ERROR("|", "Wrong closing symbol");}
             else if(compiler->local_stack->size != 0){LOCAL_STACK_ERROR("|", "Stack size != 0");}
 
             compiler->local_stack = pop_local_stack(compiler->local_stack);
-
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BRACKET, compiler->local_stack);
             if(new_local_stack == NULL)return -1;
-
             compiler->local_stack = new_local_stack;
         }else if(CMP_TOKEN(token, 1, "[")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BRACKET, compiler->local_stack);
@@ -770,7 +795,9 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         }else if(CMP_TOKEN(token, 1, "$")){
             ADD_ACTION(ACTION_MKOBJ);
         }else if(CMP_TOKEN(token, 1, "'")){
+            int list_size = compiler->local_stack->size;
             ADD_ACTION(ACTION_MKLIST);
+            GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_MKLIST), int) = list_size;
             compiler->local_stack->size = 1;
         }else if(CMP_TOKEN(token, 1, "?")){
             ADD_ACTION(ACTION_MATCH);
@@ -867,7 +894,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 else if(c == 'V')compiler->verbosity = (compiler->verbosity + 1) % 3;
             }
             printf("\n");
-            if(show_token)printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
+            if(show_token)printf("ROW %i: GOT TOKEN: <%.*s>\n", compiler->code_row_i+1, token.code_len, token.code);
             if(show_nametable)prettyprint_nametable(compiler->nametable);
             if(show_upval_env){printf("Upvals "); prettyprint_env_node(compiler->upval_env);}
             if(show_var_env){printf("Vars "); prettyprint_env_node(compiler->var_env);}
@@ -889,7 +916,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                     }
                 }
             }
-            if(show_token)printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);
+            if(show_token)printf("ROW %i: GOT TOKEN: <%.*s>\n", compiler->code_row_i+1, token.code_len, token.code);
             printf("\n");
         }
     }while(token.code_len > 0);

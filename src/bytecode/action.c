@@ -110,6 +110,8 @@ size_t get_action_size(char action){
         return 1 + sizeof(char *);
     }else if(action == ACTION_MKLAMBDA){
         return 1 + sizeof(struct lambda_template_t *);
+    }else if(action == ACTION_MKLIST){
+        return 1 + sizeof(int);
     }else if(is_varaction(action)){
         return 1 + sizeof(int);
     }else if(is_symaction(action)){
@@ -131,6 +133,8 @@ void print_action(const char *action){
     }else if(*action == ACTION_MKLAMBDA){
         printf(" ");
         print_lambda_template(GET_ACTION_DATA(action, struct lambda_template_t *));
+    }else if(*action == ACTION_MKLIST){
+        printf(" size=%i", GET_ACTION_DATA(action, int));
     }else if(is_varaction(*action)){
         printf(" #%i", GET_ACTION_DATA(action, int));
     }else if(is_symaction(*action)){

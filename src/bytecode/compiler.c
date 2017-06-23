@@ -549,10 +549,10 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
             if(code[code_len] == '"'){code_len++; break;}
             code_len++;
         }
-    }else if(strchr("()[]{}|", c) != NULL){
+    }else if(strchr("()[]{}", c) != NULL){
         code_len++;
     }else{
-        while(c = code[code_len], c != '\0' && isgraph(c) && strchr("()[]{}|", c) == NULL)code_len++;
+        while(c = code[code_len], c != '\0' && isgraph(c) && strchr("()[]{}", c) == NULL)code_len++;
     }
 
     compiler->code = code + code_len;
@@ -679,8 +679,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
 
         if(token.code_len == 0){
             // End of code reached. We'll fall through the bottom of the loop.
-        }else if(token.code[0] == '%'){
-            char action = get_action_from_code(token.code, token.code_len);
+        }else if(token.code[0] == ','){
+            char action = get_action_from_code(token.code+1, token.code_len-1);
             if(action == ACTION_NONE){
                 printf("ERROR: Couldn't get action from token \"%.*s\"\n", token.code_len, token.code);
                 return -1;
@@ -688,12 +688,6 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             ADD_ACTION(action);
         }else if(CMP_TOKEN(token, 1, "@")){
             ADD_ACTION(ACTION_APPLY);
-        }else if(CMP_TOKEN(token, 1, "-")){
-            ADD_ACTION(ACTION_DROP);
-        }else if(CMP_TOKEN(token, 1, "+")){
-            ADD_ACTION(ACTION_DUP);
-        }else if(CMP_TOKEN(token, 1, "/")){
-            ADD_ACTION(ACTION_SWAP);
         }else if(CMP_TOKEN(token, 1, "$")){
             ADD_ACTION(ACTION_MKOBJ);
         }else if(CMP_TOKEN(token, 1, "'")){
@@ -702,10 +696,10 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_MKLIST), int) = list_size;
             compiler->local_stack->size = 1;
         }else if(CMP_TOKEN(token, 1, "?")){
-            ADD_ACTION(ACTION_MATCH);
-        }else if(CMP_TOKEN(token, 1, "<")){
-            ADD_ACTION(ACTION_PUSH);
-        }else if(CMP_TOKEN(token, 1, ">")){
+            ADD_ACTION(ACTION_THEN);
+        }else if(CMP_TOKEN(token, 1, "|")){
+            ADD_ACTION(ACTION_ELSE);
+        }else if(CMP_TOKEN(token, 1, "==")){
             ADD_ACTION(ACTION_POP);
         }else if(CMP_TOKEN(token, 1, ".")){
             ADD_ACTION(ACTION_PROP);

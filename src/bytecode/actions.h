@@ -2,25 +2,25 @@
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", \
     "SetMethDef", "SetMeth", "SetProfDef", "SetProp", "GetMethDef", "GetMeth", \
-    "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "Match", \
-    "Print", "PrintStack", "Breakpoint", "Assert", "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", \
-    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Functious", "Version" \
+    "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "Then", "Else", \
+    "Print", "PrintStack", "Breakpoint", "Assert", "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", "Eq", \
+    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Rec", "Functious", "Version" \
 };
 
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", \
     "=::", "=..", "=:", "=.", "::", "..", \
-    ":", ".", "=", "", "", "..", ".", "%dup", "%drop", "%swap", "%match", \
-    "%print", "%printstack", "%breakpoint", "%assert", "%mkobj", "%mklist", "%head", "%tail", "%push", "%pop", \
-    "%is_empty", "%is_int", "%is_str", "%is_sym", "%is_fun", "%is_obj", "%is_list", "%is_bool", "%functious", "%version" \
+    ":", ".", "=", "", "", "..", ".", "dup", "drop", "swap", "then", "else", \
+    "print", "printstack", "breakpoint", "assert", "mkobj", "mklist", "head", "tail", "push", "pop", "eq", \
+    "is_empty", "is_int", "is_str", "is_sym", "is_fun", "is_obj", "is_list", "is_bool", "rec", "functious", "version" \
 };
 
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, \
     -1, -1, -1, -1, 0, -1, \
-    0, 0, -1, 1, 1, -2, -1, 1, -1, 0, -1, \
-    -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
+    0, 0, -1, 1, 1, -2, -1, 1, -1, 0, -1, 0, \
+    -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, -1, \
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
 };
 
 #define ACTION_NONE          0
@@ -44,28 +44,31 @@
 #define ACTION_DUP          18
 #define ACTION_DROP         19
 #define ACTION_SWAP         20
-#define ACTION_MATCH        21
-#define ACTION_PRINT        22
-#define ACTION_PRINTSTACK   23
-#define ACTION_BREAKPOINT   24
-#define ACTION_ASSERT       25
-#define ACTION_MKOBJ        26
-#define ACTION_MKLIST       27
-#define ACTION_HEAD         28
-#define ACTION_TAIL         29
-#define ACTION_PUSH         30
-#define ACTION_POP          31
-#define ACTION_IS_EMPTY     32
-#define ACTION_IS_INT       33
-#define ACTION_IS_STR       34
-#define ACTION_IS_SYM       35
-#define ACTION_IS_FUN       36
-#define ACTION_IS_OBJ       37
-#define ACTION_IS_LIST      38
-#define ACTION_IS_BOOL      39
-#define ACTION_FUNCTIOUS    40
-#define ACTION_VERSION      41
-#define ACTIONS             42
+#define ACTION_THEN         21
+#define ACTION_ELSE         22
+#define ACTION_PRINT        23
+#define ACTION_PRINTSTACK   24
+#define ACTION_BREAKPOINT   25
+#define ACTION_ASSERT       26
+#define ACTION_MKOBJ        27
+#define ACTION_MKLIST       28
+#define ACTION_HEAD         29
+#define ACTION_TAIL         30
+#define ACTION_PUSH         31
+#define ACTION_POP          32
+#define ACTION_EQ           33
+#define ACTION_IS_INT       34
+#define ACTION_IS_STR       35
+#define ACTION_IS_SYM       36
+#define ACTION_IS_FUN       37
+#define ACTION_IS_OBJ       38
+#define ACTION_IS_LIST      39
+#define ACTION_IS_BOOL      40
+#define ACTION_IS_EMPTY     41
+#define ACTION_REC          42
+#define ACTION_FUNCTIOUS    43
+#define ACTION_VERSION      44
+#define ACTIONS             45
 
 #define SYMACTION_RANGE_START (ACTION_SETMETHDEF)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)

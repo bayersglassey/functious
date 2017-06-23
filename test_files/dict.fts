@@ -6,7 +6,10 @@
 # Y #
 #####
 
-[=f [=x [=z (f (x + @) @) z @]] + @] =Y
+
+[=f [=z (f ,rec @) z @]] =Y # ...although we don't actually need Y now that we have ,rec
+
+# [=f [=x [=z (f (x ,dup @) @) z @]] ,dup @] =Y
 
 
 
@@ -21,47 +24,38 @@
 
     # Start of get defn:
     [=self [=name
-        Y [=search [=entries
+        [=entries
             (entries .is_empty)
-            [?
-                (')
-            |-
-                {entries .head
-                    > =entry_name
-                    > =entry_value
-                -}
-                (entry_name name ..==)
-                [?
-                    (entry_value ')
-                |-
-                    search (entries .tail) @
-                ] / @
-            ] / @
-        ]] @ (self .entries) @
+            ,then (')
+            ,else {
+                (entries ,head)
+                ,pop =entry_name
+                ,pop =entry_value
+                ,drop
+            }
+            (entry_name name ==)
+            ,then (entry_value ')
+            ,else ,rec (entries ,tail) @
+        ] (self .entries) @
     ]] =::get
 
     # Start of set defn:
     [=self [=name [=value
         (name value ') =new_entry
-        Y [=search [=entries
+        [=entries
             (entries .is_empty)
-            [?
-                (new_entry ')
-            |-
-                {entries .head
-                    + =entry
-                    > =entry_name
-                    > =entry_value
-                -}
-                (entry_name name ..==)
-                [?
-                    (entries .tail) new_entry <
-                |-
-                    (search (entries .tail) @) entry <
-                ] / @
-            ] / @
-        ]] @ (self .entries) @
-        self / =.entries
+            ,then (new_entry ')
+            ,else {
+                entries ,head
+                ,dup =entry
+                ,pop =entry_name
+                ,pop =entry_value
+                ,drop
+            } (entry_name name ==)
+            ,then (entries ,tail) new_entry ,push
+            ,else (,rec (entries ,tail) @) entry ,push
+        ] (self .entries) @
+        self ,swap =.entries
     ]]] =::set
 
 ) =Dict
@@ -78,8 +72,32 @@
     `z ..set 30 @
 ) =d
 
-(d `y ..get) (20 ') ..== %assert
-(d `x ..get) (10 ') ..== %assert
-(d `z ..get) (30 ') ..== %assert
-(d `a ..get) (') ..== %assert
+(d `y ..get) (20 ') == ,assert
+(d `x ..get) (10 ') == ,assert
+(d `z ..get) (30 ') == ,assert
+(d `a ..get) (') == ,assert
 
+
+##########
+# RANDOM #
+##########
+
+[=cond [cond ? {,pop =x ,pop =y ,drop} (y x ') |]] =swapif
+[=cond [cond ? ,pop ,swap ,pop ,swap ,drop ' |]] =swapif
+
+(swapif cond @ (x y ') @) {,pop =x ,pop =y ,drop}
+x y {cond ? ,swap |} =y =x
+
+
+# :&swapif cond ? ,swap | ;
+# x y cond &swapif =y =x
+
+# :&add ++ ;
+# 1 2 &add
+
+# :&pair (,reach ,reach ') ;  # :&pair =x =y (x y ') ;
+# :&unpair ,pop ,swap ,pop ,swap ,drop ,swap ;
+# x y &pair =p
+# p &unpair =x =y
+
+# [ : =x x x ++ ; : =x2 x2 2 // ; ]

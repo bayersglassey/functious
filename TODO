@@ -2,6 +2,36 @@
 June 14, 2017:
 --------------
 
+I think most of the stuff from the last TODO has been dealt with.
+Now we're trying to get if "statements" working.
+I think it should work like this:
+
+In a block of any type, (...) [...] or {...}, we can use ACTION_IF: "?".
+The remainder of the block must contain an ACTION_ELSE: "|", and is
+split in two by this "|".
+So, the block is ultimately split in 3: condition, if-part, else-part:
+
+    [ condition ? if-part | else-part ]
+
+The stack effect of the condition plus either one of the other parts must
+satisfy the requirements of the block.
+
+Also, each block gets its own scope?.. I'm pretty sure.
+So you don't have a true if/else *statement*, like "if cond then x=2".
+It's still gotta be that functional-style "x = cond? 2 | x" or whatever.
+
+So how is this implemented? action_slices!
+ACTION_IF can literally just store two struct action_slice_t *.
+
+So by the way then, action_slices are essentially Joy-style functions:
+functions from stacks to stacks.
+The code which compiles them should hopefully be equally general.
+
+
+
+June 14, 2017:
+--------------
+
 Removed ACTION_SKIP_CODE.
 
 Added:

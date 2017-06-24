@@ -18,7 +18,7 @@ void print_help(){
         "     --version            Displays version and exits\n"
         " -f FILE                  Compiles FILE as a source file\n"
         " -c CODE                  Compiles CODE as a source string\n"
-        " -t                       Runs the tests for struct object_t\n"
+        " -t                       Runs various tests\n"
         " -v                       Increase verbosity by 1\n"
         " -d                       Turn on debugging\n"
         " -r                       Run compiled code\n"

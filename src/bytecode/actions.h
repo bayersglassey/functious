@@ -23,52 +23,56 @@
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
 };
 
-#define ACTION_NONE          0
-#define ACTION_APPLY         1 // @
-#define ACTION_MKLAMBDA      2 // [...]
-#define ACTION_LITERAL       3 // 123 "abc" [...]
-#define ACTION_COMMENT       4 // # comment
-#define ACTION_SETMETHDEF    5 // =::x
-#define ACTION_SETMETH       6 // =..x
-#define ACTION_SETPROPDEF    7 // =:x
-#define ACTION_SETPROP       8 // =.x
-#define ACTION_GETMETHDEF    9 // ::x
-#define ACTION_GETMETH      10 // ..x
-#define ACTION_GETPROPDEF   11 // :x
-#define ACTION_GETPROP      12 // .x
-#define ACTION_SETVAR       13 // =x
-#define ACTION_GETVAR       14 // x
-#define ACTION_GETUPVAL     15 // x
-#define ACTION_METH         16 // ..
-#define ACTION_PROP         17 // .
-#define ACTION_DUP          18
-#define ACTION_DROP         19
-#define ACTION_SWAP         20
-#define ACTION_THEN         21
-#define ACTION_ELSE         22
-#define ACTION_PRINT        23
-#define ACTION_PRINTSTACK   24
-#define ACTION_BREAKPOINT   25
-#define ACTION_ASSERT       26
-#define ACTION_MKOBJ        27
-#define ACTION_MKLIST       28
-#define ACTION_HEAD         29
-#define ACTION_TAIL         30
-#define ACTION_PUSH         31
-#define ACTION_POP          32
-#define ACTION_EQ           33
-#define ACTION_IS_INT       34
-#define ACTION_IS_STR       35
-#define ACTION_IS_SYM       36
-#define ACTION_IS_FUN       37
-#define ACTION_IS_OBJ       38
-#define ACTION_IS_LIST      39
-#define ACTION_IS_BOOL      40
-#define ACTION_IS_EMPTY     41
-#define ACTION_REC          42
-#define ACTION_FUNCTIOUS    43
-#define ACTION_VERSION      44
-#define ACTIONS             45
+#if INTERFACE
+    enum action_e {
+        ACTION_NONE,
+        ACTION_APPLY, // @
+        ACTION_MKLAMBDA, // [...]
+        ACTION_LITERAL, // 123 "abc" [...]
+        ACTION_COMMENT, // # comment
+        ACTION_SETMETHDEF, // =::x
+        ACTION_SETMETH, // =..x
+        ACTION_SETPROPDEF, // =:x
+        ACTION_SETPROP, // =.x
+        ACTION_GETMETHDEF, // ::x
+        ACTION_GETMETH, // ..x
+        ACTION_GETPROPDEF, // :x
+        ACTION_GETPROP, // .x
+        ACTION_SETVAR, // =x
+        ACTION_GETVAR, // x
+        ACTION_GETUPVAL, // x
+        ACTION_METH, // ..
+        ACTION_PROP, // .
+        ACTION_DUP,
+        ACTION_DROP,
+        ACTION_SWAP,
+        ACTION_THEN,
+        ACTION_ELSE,
+        ACTION_PRINT,
+        ACTION_PRINTSTACK,
+        ACTION_BREAKPOINT,
+        ACTION_ASSERT,
+        ACTION_MKOBJ,
+        ACTION_MKLIST,
+        ACTION_HEAD,
+        ACTION_TAIL,
+        ACTION_PUSH,
+        ACTION_POP,
+        ACTION_EQ,
+        ACTION_IS_INT,
+        ACTION_IS_STR,
+        ACTION_IS_SYM,
+        ACTION_IS_FUN,
+        ACTION_IS_OBJ,
+        ACTION_IS_LIST,
+        ACTION_IS_BOOL,
+        ACTION_IS_EMPTY,
+        ACTION_REC,
+        ACTION_FUNCTIOUS,
+        ACTION_VERSION,
+        ACTIONS
+    };
+#endif
 
 #define SYMACTION_RANGE_START (ACTION_SETMETHDEF)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)

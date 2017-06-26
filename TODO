@@ -1,3 +1,44 @@
+June 25
+-------
+
+Ok, compiler seems to generate ACTION_THENELSE correctly!
+
+
+June 24
+-------
+
+THEN and ELSE branches -- I want them to share the val/upval stacks of their parent.
+But no, I only want to do that if they go all the way to the end of the lambda.
+Otherwise, they actually need their own stacks.
+Unless we want to implement better control of the life of each variable on the var-stack.
+
+So, this is an argument for having "if" work via lambdas:
+ cond [...] [...] ,ifelse
+
+...but then we're limited to the [...] stack effect: 1 arg -> 1 ret
+For instance, we end up wanting to make "procs", which ignore their argument.
+
+So: ideally we want "? ... : ... ;" to work by having the two "..." sections inherit
+their parent's vars/upvars, but have that be "rolled back" after the ";".
+
+OK WAIT -- with ",err", the error value, we have a decent model for undefined variables.
+So we could actually allow "? 1 =x : 2 =x ; x"... if one branch doesn't initialize x,
+it gets initialized to ,err by default.
+
+1 =x
+cond ?
+    2 =x
+:
+    3 =y
+;
+y # either 3 or ,err
+
+...this will work if, at runtime, we initialize functions' vars to all ,err.
+Which is probably a good idea anyway, so we can examine the callstack and not have it be
+filled with garbage.
+
+
+
 
 June 14, 2017:
 --------------

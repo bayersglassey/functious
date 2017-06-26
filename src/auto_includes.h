@@ -360,6 +360,13 @@ void print_value(const struct value_t *value);
 #define FUN_TYPE_LAMBDA        1
 #define OBJ_TYPE_NONE          0
 #define OBJ_TYPE_OBJECT        1
+#define FUNCTIOUS_VERSION_MAJOR 0
+#define FUNCTIOUS_VERSION_MINOR 0
+#define FUNCTIOUS_VERSION_PATCH 0
+#define _STR(x) #x
+#define STR(x) _STR(x)
+#define MAKE_VERSION_STRING(x, y, z) ("v" STR(x) "." STR(y) "." STR(z))
+#define FUNCTIOUS_VERSION MAKE_VERSION_STRING(FUNCTIOUS_VERSION_MAJOR, FUNCTIOUS_VERSION_MINOR, FUNCTIOUS_VERSION_PATCH)
 #define INTERFACE 0
 #define EXPORT_INTERFACE 0
 #define LOCAL_INTERFACE 0

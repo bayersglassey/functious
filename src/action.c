@@ -1,5 +1,5 @@
 
-#include "../util/string_utils.h"
+#include "util/string_utils.h"
 #include "includes.h"
 #include "actions.h"
 
@@ -63,6 +63,7 @@ char get_action_from_code(const char *code, int code_len){
     static const char *action_keywords[] = ACTION_KEYWORDS;
     char action;
     for(action=0; action<ACTIONS; action++){
+        if(action >= SYMACTION_RANGE_START && action < SYMACTION_RANGE_END)continue;
         const char *keyword = action_keywords[(int)action];
         if(strncmp(code, keyword, code_len) == 0){
             // So far we only know that code is a prefix of keyword.
@@ -139,10 +140,11 @@ void print_action(const char *action){
         printf(" size=%i", GET_ACTION_DATA(action, int));
     }else if(*action == ACTION_THENELSE){
         struct action_slice_t **thenelse_action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);
-        printf(" then=");
+        printf(" then=(");
         print_action_slice(thenelse_action_slices[0]);
-        printf(" else=");
+        printf(") else=(");
         print_action_slice(thenelse_action_slices[1]);
+        printf(")");
     }else if(is_varaction(*action)){
         printf(" #%i", GET_ACTION_DATA(action, int));
     }else if(is_symaction(*action)){

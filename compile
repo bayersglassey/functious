@@ -9,14 +9,15 @@ SRC_FNAMES=$(
     src_fnames src/util \
         string_utils
 
-    src_fnames src/type \
-        str int obj fun
-
     src_fnames src \
-        op token lexer term parser \
-        test_lexer test_parser \
-        main
+        main action value compiler compiler_compile runtime
 )
 
+# NOTE: For now I'm using a program, "makeheaders", to generate includes.h.
+# Not everyone has that, so it's not really portable, but maintaining C headers by hand is awful...
+#
+rm src/auto_includes.h
+makeheaders -h src/*.[ch] > src/auto_includes.h
+sed -i '1i/* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */' src/auto_includes.h
 
 "$GCC" -o main $CFLAGS $SRC_FNAMES

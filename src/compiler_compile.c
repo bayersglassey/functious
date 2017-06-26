@@ -1,7 +1,7 @@
 
 #include "includes.h"
-#include "../util/util.h"
-#include "../util/string_utils.h"
+#include "util/util.h"
+#include "util/string_utils.h"
 
 
 int functious_compiler_compile(struct functious_compiler_t *compiler, const char *code){

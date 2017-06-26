@@ -4,6 +4,18 @@ June 25
 Ok, compiler seems to generate ACTION_THENELSE correctly!
 
 
+Let's get the compiler to check tokens a bit more thoroughly.
+123
+-123
+abc_123
+,abc_123
+
+
+Let's also fix all our silly C naming goofs.
+
+
+
+
 June 24
 -------
 

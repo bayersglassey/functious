@@ -112,6 +112,8 @@ size_t get_action_size(char action){
         return 1 + sizeof(struct lambda_template_t *);
     }else if(action == ACTION_MKLIST){
         return 1 + sizeof(int);
+    }else if(action == ACTION_THENELSE){
+        return 1 + sizeof(struct action_slice_t *) * 2;
     }else if(is_varaction(action)){
         return 1 + sizeof(int);
     }else if(is_symaction(action)){
@@ -135,6 +137,12 @@ void print_action(const char *action){
         print_lambda_template(GET_ACTION_DATA(action, struct lambda_template_t *));
     }else if(*action == ACTION_MKLIST){
         printf(" size=%i", GET_ACTION_DATA(action, int));
+    }else if(*action == ACTION_THENELSE){
+        struct action_slice_t **thenelse_action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);
+        printf(" then=");
+        print_action_slice(thenelse_action_slices[0]);
+        printf(" else=");
+        print_action_slice(thenelse_action_slices[1]);
     }else if(is_varaction(*action)){
         printf(" #%i", GET_ACTION_DATA(action, int));
     }else if(is_symaction(*action)){
@@ -161,7 +169,24 @@ void prettyprint_action_slices_core(const struct action_slice_t *action_slice, i
 
             if(*action == ACTION_MKLAMBDA){
                 struct lambda_template_t *template = GET_ACTION_DATA(action, struct lambda_template_t * );
-                prettyprint_action_slices_core(template->action_slices, depth + 1, n_actions, actions_size);
+                int new_depth = depth + 1;
+                printf("          : ");
+                for(int i=0; i<new_depth; i++)printf("  ");
+                printf("MKLAMBDA\n");
+                prettyprint_action_slices_core(template->action_slices, new_depth, n_actions, actions_size);
+            }else if(*action == ACTION_THENELSE){
+                struct action_slice_t **thenelse_action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);
+                int new_depth = depth + 1;
+
+                printf("          : ");
+                for(int i=0; i<new_depth; i++)printf("  ");
+                printf("THEN\n");
+                prettyprint_action_slices_core(thenelse_action_slices[0], new_depth, n_actions, actions_size);
+
+                printf("          : ");
+                for(int i=0; i<new_depth; i++)printf("  ");
+                printf("ELSE\n");
+                prettyprint_action_slices_core(thenelse_action_slices[1], new_depth, n_actions, actions_size);
             }
 
             if(*action != ACTION_NONE && *action != ACTION_COMMENT){

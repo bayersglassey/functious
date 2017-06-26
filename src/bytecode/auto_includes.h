@@ -30,50 +30,50 @@ void prettyprint_action_slices_core(const struct action_slice_t *action_slice,in
 void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
-    "None", "Apply", "MakeLambda", "Literal", "Comment", \
+    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", \
     "SetMethDef", "SetMeth", "SetProfDef", "SetProp", "GetMethDef", "GetMeth", \
-    "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "Then", "Else", \
+    "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "ThenElse", \
     "Print", "PrintStack", "Breakpoint", "Assert", "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", "Eq", \
     "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Rec", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
-    "", "@", "", "", "", \
+    "", "@", "", "", "", "err", \
     "=::", "=..", "=:", "=.", "::", "..", \
-    ":", ".", "=", "", "", "..", ".", "dup", "drop", "swap", "then", "else", \
-    "print", "printstack", "breakpoint", "assert", "mkobj", "mklist", "head", "tail", "push", "pop", "eq", \
+    ":", ".", "=", "", "", "..", ".", "dup", "drop", "swap", "", \
+    "print", "printstack", "breakpoint", "assert", "$", "", "head", "tail", "push", "pop", "==", \
     "is_empty", "is_int", "is_str", "is_sym", "is_fun", "is_obj", "is_list", "is_bool", "rec", "functious", "version" \
 };
 #define ACTION_STACK_EFFECTS { \
-    0, -1, 1, 1, 0, \
+    0, -1, 1, 1, 0, 1, \
     -1, -1, -1, -1, 0, -1, \
-    0, 0, -1, 1, 1, -2, -1, 1, -1, 0, -1, 0, \
+    0, 0, -1, 1, 1, -2, -1, 1, -1, 0, -1, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, -1, \
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
 };
 enum action_e {
         ACTION_NONE,
-        ACTION_APPLY, // @
-        ACTION_MKLAMBDA, // [...]
-        ACTION_LITERAL, // 123 "abc" [...]
-        ACTION_COMMENT, // # comment
-        ACTION_SETMETHDEF, // =::x
-        ACTION_SETMETH, // =..x
-        ACTION_SETPROPDEF, // =:x
-        ACTION_SETPROP, // =.x
-        ACTION_GETMETHDEF, // ::x
-        ACTION_GETMETH, // ..x
-        ACTION_GETPROPDEF, // :x
-        ACTION_GETPROP, // .x
-        ACTION_SETVAR, // =x
-        ACTION_GETVAR, // x
-        ACTION_GETUPVAL, // x
-        ACTION_METH, // ..
-        ACTION_PROP, // .
+        ACTION_APPLY,       // @
+        ACTION_MKLAMBDA,    // [...]
+        ACTION_LITERAL,     // 123 "abc" [...]
+        ACTION_COMMENT,     // # comment
+        ACTION_ERR,         // ,err
+        ACTION_SETMETHDEF,  // =::x
+        ACTION_SETMETH,     // =..x
+        ACTION_SETPROPDEF,  // =:x
+        ACTION_SETPROP,     // =.x
+        ACTION_GETMETHDEF,  // ::x
+        ACTION_GETMETH,     // ..x
+        ACTION_GETPROPDEF,  // :x
+        ACTION_GETPROP,     // .x
+        ACTION_SETVAR,      // =x
+        ACTION_GETVAR,      // x
+        ACTION_GETUPVAL,    // x
+        ACTION_METH,        // ..
+        ACTION_PROP,        // .
         ACTION_DUP,
         ACTION_DROP,
         ACTION_SWAP,
-        ACTION_THEN,
-        ACTION_ELSE,
+        ACTION_THENELSE,
         ACTION_PRINT,
         ACTION_PRINTSTACK,
         ACTION_BREAKPOINT,
@@ -135,6 +135,8 @@ struct env_node_t {
 #   define LOCAL_STACK_TYPE_PAREN    1
 #   define LOCAL_STACK_TYPE_BRACKET  2
 #   define LOCAL_STACK_TYPE_BRACE    3
+#   define LOCAL_STACK_TYPE_THEN     4
+#   define LOCAL_STACK_TYPE_ELSE     5
 typedef struct local_stack_node_t local_stack_node_t;
 struct local_stack_node_t {
         // Forms a linked list representing the local stacks of each scope.
@@ -142,6 +144,8 @@ struct local_stack_node_t {
         // and compiler->local_stack->action points to the action compiled from "x".
         // When compiling "]", compiler->local_stack is popped.
         int size;
+        int min_size;
+        int max_size;
         int type;
 
         struct local_stack_node_t *next;
@@ -162,6 +166,7 @@ struct env_frame_node_t *make_env_frame_node(const struct sym_t *sym,struct env_
 struct env_node_t *make_env_node(struct env_node_t *next);
 struct local_stack_node_t *make_local_stack_node(int type,struct local_stack_node_t *next);
 struct code_stack_node_t *make_code_stack_node(struct code_stack_node_t *next);
+void local_stack_add_size(struct local_stack_node_t *node,size_t size);
 int code_stack_push_action_slice(struct code_stack_node_t *code_stack,char *action,size_t action_size);
 int env_len(struct env_node_t *node);
 struct env_node_t *pop_env_node(struct env_node_t *node);

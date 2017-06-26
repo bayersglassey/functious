@@ -10,7 +10,7 @@ SRC_FNAMES=$(
         string_utils
 
     src_fnames src/bytecode \
-        main action value compiler runtime
+        main action value compiler compiler_compile runtime
 )
 
 # NOTE: For now I'm using a program, "makeheaders", to generate includes.h.

@@ -241,22 +241,22 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             char action;
             int prefix_len;
             if(get_symaction_from_code(token.code, token.code_len, &action, &prefix_len) == 0){
-                if(token.code_len == prefix_len){printf("ERROR: action \"%.*s\" requires symbol name\n", token.code_len, token.code); return -1;}
+                if(check_name(token.code+prefix_len, token.code_len-prefix_len) < 0){printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code); return -1;}
                 struct nametable_node_t *node = nametable_get(compiler->nametable, token.code + prefix_len, token.code_len - prefix_len);
-                if(action == ACTION_SETVAR){
-                    if(node == NULL)return -1;
-                    int var_i = env_add(compiler->var_env, &node->sym);
-                    //printf("SET VAR: #%i %.*s\n", var_i, token.code_len - prefix_len, token.code + prefix_len);
-                    ADD_VARACTION(action, var_i);
-                }else{
-                    ADD_SYMACTION(action, node);
-                }
+                ADD_SYMACTION(action, node);
                 goto show_debug;
             }
         }
 
         // OTHER
-        if(token.code[0] == '-'){
+        if(token.code[0] == '='){
+            if(check_name(token.code+1, token.code_len-1) < 0){printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code); return -1;}
+            struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
+            if(node == NULL)return -1;
+            int var_i = env_add(compiler->var_env, &node->sym);
+            //printf("SET VAR: #%i %.*s\n", var_i, token.code_len - prefix_len, token.code + prefix_len);
+            ADD_VARACTION(ACTION_SETVAR, var_i);
+        }else if(token.code[0] == '-'){
             // Add a function (or #define) to verify that all following chars are digits.
             // stick this in parse_int and have it return byref, actual return value is error.
             int e=0;

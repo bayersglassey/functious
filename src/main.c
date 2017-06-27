@@ -295,6 +295,7 @@ int main(int argc, char *argv[]){
             if(e < 0)return e;
         }
         printf("Successfully ran compiled code!\n");
+        prettyprint_runtime_stack(runtime->stack);
     }
 
     return 0;

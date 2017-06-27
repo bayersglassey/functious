@@ -4,7 +4,7 @@
     "SetPropDef", "SetProp", "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Prop", \
     "Dup", "Drop", "Swap", "ThenElse", \
     "Print", "PrintStack", "Breakpoint", "Assert", "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", "Eq", \
-    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Rec", "Functious", "Version" \
+    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 
 #define ACTION_KEYWORDS { \
@@ -12,7 +12,7 @@
     "=..", "=.", "..", ".", "=", "", "", ".", \
     "dup", "drop", "swap", "", \
     "print", "printstack", "breakpoint", "assert", "$", "", "head", "tail", "push", "pop", "==", \
-    "is_empty", "is_int", "is_str", "is_sym", "is_fun", "is_obj", "is_list", "is_bool", "rec", "functious", "version" \
+    "is_empty", "is_int", "is_str", "is_sym", "is_fun", "is_obj", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
 };
 
 #define ACTION_STACK_EFFECTS { \
@@ -20,7 +20,7 @@
     -1, -1, 0, 0, -1, 1, 1, -1, \
     1, -1, 0, 0, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, -1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
 };
 
 #if INTERFACE

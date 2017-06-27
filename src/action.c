@@ -94,10 +94,7 @@ char get_symaction_from_code(const char *code, int code_len, char *ret_action, i
 }
 
 bool is_symaction(char action){
-    return (
-        (action >= SYMACTION_RANGE_START && action < SYMACTION_RANGE_END)
-        || action == ACTION_GETVAR || action == ACTION_GETUPVAL
-    );
+    return (action >= SYMACTION_RANGE_START && action < SYMACTION_RANGE_END);
 }
 
 bool is_varaction(char action){

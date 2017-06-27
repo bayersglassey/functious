@@ -28,10 +28,13 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         GET_ACTION_DATA(compiler->current_action - get_action_size((action)), int) = (var_i); \
     }
     #define LOCAL_STACK_ERROR(sym, msg) { \
+        PRINT_COMPILER_ROW(); \
         printf("ERROR: " msg " at '" sym "' while parsing local stack:\n"); \
         prettyprint_local_stack(compiler->local_stack); \
         return -1; \
     }
+    #define PRINT_COMPILER_ROW() printf("ROW %i: ", compiler->code_row_i+1);
+
 
     // debug options:
     int show_token = 1;
@@ -55,7 +58,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         if(token.code[0] == ','){
             // ",dup" ",drop" ",swap" etc
             char action = get_action_from_code(token.code+1, token.code_len-1);
-            if(action == ACTION_NONE){printf("ERROR: Could not parse token: %.*s\n", token.code_len, token.code); return -1;}
+            if(action == ACTION_NONE){PRINT_COMPILER_ROW(); printf("ERROR: Could not parse token: %.*s\n", token.code_len, token.code); return -1;}
             ADD_ACTION(action);
             goto show_debug;
         }else{
@@ -83,6 +86,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             struct code_stack_node_t *new_code_stack = make_code_stack_node(compiler->code_stack);
             if(new_code_stack == NULL)return -1;
 
+            compiler->local_stack->size--;
+
             compiler->local_stack = new_local_stack;
             compiler->code_stack = new_code_stack;
 
@@ -106,6 +111,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             struct local_stack_node_t *else_local_stack = compiler->local_stack;
 
             if(then_local_stack->size != else_local_stack->size){
+                PRINT_COMPILER_ROW();
                 printf("ERROR: Stack sizes don't match: then=%i else=%i\n", then_local_stack->size, else_local_stack->size);
                 return -1;
             }
@@ -195,8 +201,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(n_upvals > 0){
 
                 // TODO: These checks and their error messages need to be improved. A lot.
-                if(parent_var_env == NULL){printf("ERROR: compiler->var_env->next == NULL\n"); return -1;}
-                if(parent_upval_env == NULL){printf("ERROR: compiler->upval_env->next == NULL\n"); return -1;}
+                if(parent_var_env == NULL){PRINT_COMPILER_ROW(); printf("ERROR: compiler->var_env->next == NULL\n"); return -1;}
+                if(parent_upval_env == NULL){PRINT_COMPILER_ROW(); printf("ERROR: compiler->upval_env->next == NULL\n"); return -1;}
 
                 int n_parent_vars = env_len(parent_var_env);
                 struct env_frame_node_t *frame_node = compiler->upval_env->frame_nodes;
@@ -211,6 +217,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                         //printf("FOUND PARENT UPVAL: #%i %s\n", var_i, sym->name);
                         template->upvals[upval_i] = n_parent_vars + var_i;
                     }else{
+                        PRINT_COMPILER_ROW();
                         printf("ERROR: Could not find or add: ");
                         print_sym(sym);
                         printf("\n");
@@ -241,7 +248,11 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             char action;
             int prefix_len;
             if(get_symaction_from_code(token.code, token.code_len, &action, &prefix_len) == 0){
-                if(check_name(token.code+prefix_len, token.code_len-prefix_len) < 0){printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code); return -1;}
+                if(check_name(token.code+prefix_len, token.code_len-prefix_len) < 0){
+                    PRINT_COMPILER_ROW();
+                    printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code);
+                    return -1;
+                }
                 struct nametable_node_t *node = nametable_get(compiler->nametable, token.code + prefix_len, token.code_len - prefix_len);
                 ADD_SYMACTION(action, node);
                 goto show_debug;
@@ -250,7 +261,11 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
 
         // OTHER
         if(token.code[0] == '='){
-            if(check_name(token.code+1, token.code_len-1) < 0){printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code); return -1;}
+            if(check_name(token.code+1, token.code_len-1) < 0){
+                PRINT_COMPILER_ROW();
+                printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code);
+                return -1;
+            }
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
             if(node == NULL)return -1;
             int var_i = env_add(compiler->var_env, &node->sym);
@@ -261,17 +276,17 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             // stick this in parse_int and have it return byref, actual return value is error.
             int e=0;
             int i = -parse_int(token.code+1, token.code_len-1, &e);
-            if(e<0){printf("ERROR: Malformed integer literal: %.*s\n", token.code_len, token.code); return -1;}
+            if(e<0){PRINT_COMPILER_ROW(); printf("ERROR: Malformed integer literal: %.*s\n", token.code_len, token.code); return -1;}
             struct value_t *value = make_value_int(i);
             ADD_ACTION_LITERAL(value);
         }else if(isdigit(token.code[0])){
             int e=0;
             int i = parse_int(token.code, token.code_len, &e);
-            if(e<0){printf("ERROR: Malformed integer literal: %.*s\n", token.code_len, token.code); return -1;}
+            if(e<0){PRINT_COMPILER_ROW(); printf("ERROR: Malformed integer literal: %.*s\n", token.code_len, token.code); return -1;}
             struct value_t *value = make_value_int(i);
             ADD_ACTION_LITERAL(value);
         }else if(token.code[0] == '"'){
-            if(token.code_len < 2 || token.code[token.code_len-1] != '"'){printf("ERROR: Malformed string\n"); return -1;}
+            if(token.code_len < 2 || token.code[token.code_len-1] != '"'){PRINT_COMPILER_ROW(); printf("ERROR: Malformed string\n"); return -1;}
             char *s = parse_str(token.code+1, token.code_len-2);
             struct value_t *value = make_value_str(s);
             ADD_ACTION_LITERAL(value);
@@ -280,13 +295,13 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             ADD_ACTION(ACTION_COMMENT);
             GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_COMMENT), char *) = s;
         }else if(token.code[0] == '`'){
-            if(check_name(token.code+1, token.code_len-1) < 0){printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code); return -1;}
+            if(check_name(token.code+1, token.code_len-1) < 0){PRINT_COMPILER_ROW(); printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code); return -1;}
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
             if(node == NULL)return -1;
             struct value_t *value = make_value_sym(node->sym.sym_i, node->sym.name);
             ADD_ACTION_LITERAL(value);
         }else{
-            if(check_name(token.code, token.code_len) < 0){printf("ERROR: Malformed name: %.*s\n", token.code_len, token.code); return -1;}
+            if(check_name(token.code, token.code_len) < 0){PRINT_COMPILER_ROW(); printf("ERROR: Malformed name: %.*s\n", token.code_len, token.code); return -1;}
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code, token.code_len);
             if(node == NULL)return -1;
             int var_i;
@@ -294,6 +309,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 //printf("FOUND VAR: #%i %.*s\n", var_i, token.code_len, token.code);
                 ADD_VARACTION(ACTION_GETVAR, var_i);
             }else if(compiler->local_stack->type == LOCAL_STACK_TYPE_GLOBAL){
+                PRINT_COMPILER_ROW();
                 printf("ERROR: Could not find global: ");
                 print_sym(&node->sym);
                 printf("\n");
@@ -302,6 +318,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 //printf("FOUND UPVAL: #%i %.*s\n", var_i, token.code_len, token.code);
                 ADD_VARACTION(ACTION_GETUPVAL, var_i);
             }else{
+                PRINT_COMPILER_ROW();
                 printf("ERROR: Could not find or add: ");
                 print_sym(&node->sym);
                 printf("\n");
@@ -334,7 +351,7 @@ show_debug:
                 else if(c == 'V')compiler->verbosity = (compiler->verbosity + 1) % 3;
             }
             printf("\n");
-            if(show_token)printf("ROW %i: GOT TOKEN: <%.*s>\n", compiler->code_row_i+1, token.code_len, token.code);
+            if(show_token){PRINT_COMPILER_ROW(); printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);}
             if(show_nametable)prettyprint_nametable(compiler->nametable);
             if(show_upval_env){printf("Upvals "); prettyprint_env_node(compiler->upval_env);}
             if(show_var_env){printf("Vars "); prettyprint_env_node(compiler->var_env);}

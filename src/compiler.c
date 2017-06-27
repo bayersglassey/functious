@@ -575,13 +575,31 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
     return token;
 }
 
-int parse_int(const char *code, int code_len){
+int parse_int(const char *code, int code_len, int *e){
     int n = 0;
     int code_i;
+    if(code_len == 0){*e = -1; return 0;}
     for(code_i = 0; code_i < code_len; code_i++){
-        n = n * 10 + (code[code_i] - '0');
+        char c = code[code_i];
+        if(!isdigit(c)){*e = -1; return 0;}
+        n = n * 10 + (c - '0');
     }
     return n;
+}
+
+int check_name(const char *code, int code_len){
+    int code_i;
+    if(code_len == 0)return -1;
+    for(code_i = 0; code_i < code_len; code_i++){
+        char c = code[code_i];
+        if(!(
+            c == '_' ||
+            isdigit(c) ||
+            (c >= 'a' && c <= 'z') ||
+            (c >= 'A' && c <= 'Z')
+        ))return -1;
+    }
+    return 0;
 }
 
 char *parse_str(const char *code, int code_len){

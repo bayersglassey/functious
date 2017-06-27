@@ -57,13 +57,13 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             char action = get_action_from_code(token.code+1, token.code_len-1);
             if(action == ACTION_NONE){printf("ERROR: Could not parse token: %.*s\n", token.code_len, token.code); return -1;}
             ADD_ACTION(action);
-            continue;
+            goto show_debug;
         }else{
             // "@" "==" "$" etc
             char action = get_action_from_code(token.code, token.code_len);
             if(action != ACTION_NONE){
                 ADD_ACTION(action);
-                continue;
+                goto show_debug;
             }
         }
 
@@ -73,7 +73,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             ADD_ACTION(ACTION_MKLIST);
             GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_MKLIST), int) = list_size;
             compiler->local_stack->size = 1;
-            continue;
+            goto show_debug;
         }
 
         // THENELSE
@@ -86,7 +86,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             compiler->local_stack = new_local_stack;
             compiler->code_stack = new_code_stack;
 
-            continue;
+            goto show_debug;
         }else if(CMP_TOKEN(token, 1, ":")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_THEN){LOCAL_STACK_ERROR("ELSE", "Wrong closing symbol");}
 
@@ -98,7 +98,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             compiler->local_stack = new_local_stack;
             compiler->code_stack = new_code_stack;
 
-            continue;
+            goto show_debug;
         }else if(CMP_TOKEN(token, 1, ";")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_ELSE){LOCAL_STACK_ERROR("ENDIF", "Wrong closing symbol");}
 
@@ -131,36 +131,36 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             thenelse_action_slices[0] = then_action_slices;
             thenelse_action_slices[1] = else_action_slices;
 
-            continue;
+            goto show_debug;
         }
 
-        // (...)
+        // PARENS
         if(CMP_TOKEN(token, 1, "(")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_PAREN, compiler->local_stack);
             if(new_local_stack == NULL)return -1;
             compiler->local_stack = new_local_stack;
-            continue;
+            goto show_debug;
         }else if(CMP_TOKEN(token, 1, ")")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_PAREN){LOCAL_STACK_ERROR(")", "Wrong closing symbol");}
             else if(compiler->local_stack->size != 1){LOCAL_STACK_ERROR(")", "Stack size != 1");}
             compiler->local_stack = pop_local_stack(compiler->local_stack);
             compiler->local_stack->size++;
-            continue;
+            goto show_debug;
         }
 
-        // {...}
+        // BRACES
         if(CMP_TOKEN(token, 1, "{")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BRACE, compiler->local_stack);
             if(new_local_stack == NULL)return -1;
             compiler->local_stack = new_local_stack;
-            continue;
+            goto show_debug;
         }else if(CMP_TOKEN(token, 1, "}")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACE){LOCAL_STACK_ERROR("}", "Wrong closing symbol");}
             compiler->local_stack = pop_local_stack(compiler->local_stack);
-            continue;
+            goto show_debug;
         }
 
-        // [...]
+        // BRACKETS
         if(CMP_TOKEN(token, 1, "[")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BRACKET, compiler->local_stack);
             if(new_local_stack == NULL)return -1;
@@ -176,7 +176,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             compiler->var_env = new_var_env;
             compiler->upval_env = new_upval_env;
 
-            continue;
+            goto show_debug;
         }else if(CMP_TOKEN(token, 1, "]")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACKET){LOCAL_STACK_ERROR("]", "Wrong closing symbol");}
             else if(compiler->local_stack->size != 0){LOCAL_STACK_ERROR("]", "Stack size != 0");}
@@ -233,10 +233,10 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             GET_ACTION_DATA(new_action, struct lambda_template_t *) = template;
             //RET_IF_LTZ(code_stack_push_action_slice(compiler->code_stack, new_action, new_action_size));
 
-            continue;
+            goto show_debug;
         }
 
-
+        // SYMACTIONS
         {
             char action;
             int prefix_len;
@@ -251,53 +251,65 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 }else{
                     ADD_SYMACTION(action, node);
                 }
-            }else if(token.code_len >= 2 && token.code[0] == '-' && isdigit(token.code[1])){
-                // Add a function (or #define) to verify that all following chars are digits.
-                // stick this in parse_int and have it return byref, actual return value is error.
-                int i = -parse_int(token.code+1, token.code_len-1);
-                struct value_t *value = make_value_int(i);
-                ADD_ACTION_LITERAL(value);
-            }else if(isdigit(token.code[0])){
-                int i = parse_int(token.code, token.code_len);
-                struct value_t *value = make_value_int(i);
-                ADD_ACTION_LITERAL(value);
-            }else if(token.code[0] == '"'){
-                char *s = parse_str(token.code+1, token.code_len-2);
-                struct value_t *value = make_value_str(s);
-                ADD_ACTION_LITERAL(value);
-            }else if(token.code[0] == '#'){
-                char *s = parse_str(token.code, token.code_len);
-                ADD_ACTION(ACTION_COMMENT);
-                GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_COMMENT), char *) = s;
-            }else if(token.code[0] == '`'){
-                struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
-                if(node == NULL)return -1;
-                struct value_t *value = make_value_sym(node->sym.sym_i, node->sym.name);
-                ADD_ACTION_LITERAL(value);
-            }else{
-                struct nametable_node_t *node = nametable_get(compiler->nametable, token.code, token.code_len);
-                if(node == NULL)return -1;
-                int var_i;
-                if(var_i = env_find(compiler->var_env, &node->sym), var_i >= 0){
-                    //printf("FOUND VAR: #%i %.*s\n", var_i, token.code_len, token.code);
-                    ADD_VARACTION(ACTION_GETVAR, var_i);
-                }else if(compiler->local_stack->type == LOCAL_STACK_TYPE_GLOBAL){
-                    printf("ERROR: Could not find global: ");
-                    print_sym(&node->sym);
-                    printf("\n");
-                    return -1;
-                }else if(var_i = env_add(compiler->upval_env, &node->sym), var_i >= 0){
-                    //printf("FOUND UPVAL: #%i %.*s\n", var_i, token.code_len, token.code);
-                    ADD_VARACTION(ACTION_GETUPVAL, var_i);
-                }else{
-                    printf("ERROR: Could not find or add: ");
-                    print_sym(&node->sym);
-                    printf("\n");
-                    return -1;
-                }
+                goto show_debug;
             }
         }
 
+        // OTHER
+        if(token.code[0] == '-'){
+            // Add a function (or #define) to verify that all following chars are digits.
+            // stick this in parse_int and have it return byref, actual return value is error.
+            int e=0;
+            int i = -parse_int(token.code+1, token.code_len-1, &e);
+            if(e<0){printf("ERROR: Malformed integer literal: %.*s\n", token.code_len, token.code); return -1;}
+            struct value_t *value = make_value_int(i);
+            ADD_ACTION_LITERAL(value);
+        }else if(isdigit(token.code[0])){
+            int e=0;
+            int i = parse_int(token.code, token.code_len, &e);
+            if(e<0){printf("ERROR: Malformed integer literal: %.*s\n", token.code_len, token.code); return -1;}
+            struct value_t *value = make_value_int(i);
+            ADD_ACTION_LITERAL(value);
+        }else if(token.code[0] == '"'){
+            if(token.code_len < 2 || token.code[token.code_len-1] != '"'){printf("ERROR: Malformed string\n"); return -1;}
+            char *s = parse_str(token.code+1, token.code_len-2);
+            struct value_t *value = make_value_str(s);
+            ADD_ACTION_LITERAL(value);
+        }else if(token.code[0] == '#'){
+            char *s = parse_str(token.code, token.code_len);
+            ADD_ACTION(ACTION_COMMENT);
+            GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_COMMENT), char *) = s;
+        }else if(token.code[0] == '`'){
+            if(check_name(token.code+1, token.code_len-1) < 0){printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code); return -1;}
+            struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
+            if(node == NULL)return -1;
+            struct value_t *value = make_value_sym(node->sym.sym_i, node->sym.name);
+            ADD_ACTION_LITERAL(value);
+        }else{
+            if(check_name(token.code, token.code_len) < 0){printf("ERROR: Malformed name: %.*s\n", token.code_len, token.code); return -1;}
+            struct nametable_node_t *node = nametable_get(compiler->nametable, token.code, token.code_len);
+            if(node == NULL)return -1;
+            int var_i;
+            if(var_i = env_find(compiler->var_env, &node->sym), var_i >= 0){
+                //printf("FOUND VAR: #%i %.*s\n", var_i, token.code_len, token.code);
+                ADD_VARACTION(ACTION_GETVAR, var_i);
+            }else if(compiler->local_stack->type == LOCAL_STACK_TYPE_GLOBAL){
+                printf("ERROR: Could not find global: ");
+                print_sym(&node->sym);
+                printf("\n");
+                return -1;
+            }else if(var_i = env_add(compiler->upval_env, &node->sym), var_i >= 0){
+                //printf("FOUND UPVAL: #%i %.*s\n", var_i, token.code_len, token.code);
+                ADD_VARACTION(ACTION_GETUPVAL, var_i);
+            }else{
+                printf("ERROR: Could not find or add: ");
+                print_sym(&node->sym);
+                printf("\n");
+                return -1;
+            }
+        }
+
+show_debug:
         if(compiler->debug){
             char c;
             printf(

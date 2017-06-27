@@ -45,8 +45,8 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, \
-    -1, -1, -1, -1, 0, -1, \
-    0, 0, -1, 1, 1, -2, -1, 1, -1, 0, -1, \
+    -1, -1, 0, 0, -1, 1, 1, -1, \
+    1, -1, 0, 0, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, -1, \
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
 };

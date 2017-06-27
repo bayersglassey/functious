@@ -63,7 +63,10 @@ char get_action_from_code(const char *code, int code_len){
     static const char *action_keywords[] = ACTION_KEYWORDS;
     char action;
     for(action=0; action<ACTIONS; action++){
-        if(action >= SYMACTION_RANGE_START && action < SYMACTION_RANGE_END)continue;
+        if(action == SYMACTION_RANGE_START){
+            // Skip the symactions
+            action += SYMACTION_RANGE_END - SYMACTION_RANGE_START;
+        }
         const char *keyword = action_keywords[(int)action];
         if(strncmp(code, keyword, code_len) == 0){
             // So far we only know that code is a prefix of keyword.
@@ -79,7 +82,7 @@ char get_symaction_from_code(const char *code, int code_len, char *ret_action, i
     // on failure, returns -1
     static const char *action_keywords[] = ACTION_KEYWORDS;
     char action;
-    for(action=0; action<ACTIONS; action++){
+    for(action=SYMACTION_RANGE_START; action<SYMACTION_RANGE_END; action++){
         const char *keyword = action_keywords[(int)action];
         if(keyword[0] != '\0'){
             size_t keyword_len = strlen(keyword);

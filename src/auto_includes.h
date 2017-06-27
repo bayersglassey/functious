@@ -20,8 +20,8 @@ int get_action_stack_effect(char action);
 const char *get_action_title(char action);
 const char *get_action_keyword(char action);
 char get_action_from_code(const char *code,int code_len);
-char get_symaction_from_code(const char *code,int code_len,char *ret_action,int *ret_prefix_len);
-bool is_symaction(char action);
+char get_nameaction_from_code(const char *code,int code_len,char *ret_action,int *ret_prefix_len);
+bool is_nameaction(char action);
 bool is_varaction(char action);
 size_t get_action_size(char action);
 void print_action(const char *action);
@@ -113,9 +113,9 @@ struct lambda_template_t {
 struct lambda_template_t *make_lambda_template(struct action_slice_t *action_slices,int n_var_upvals,int n_upvals,int n_vars,struct lambda_template_t *next);
 void print_lambda_template(struct lambda_template_t *template);
 typedef struct env_frame_node_t env_frame_node_t;
-typedef struct sym_t sym_t;
+typedef struct name_entry_t name_entry_t;
 struct env_frame_node_t {
-        const struct sym_t *sym;
+        const struct name_entry_t *name;
         struct env_frame_node_t *next;
     };
 typedef struct env_node_t env_node_t;
@@ -157,7 +157,7 @@ struct code_stack_node_t {
 
         struct code_stack_node_t *next;
     };
-struct env_frame_node_t *make_env_frame_node(const struct sym_t *sym,struct env_frame_node_t *next);
+struct env_frame_node_t *make_env_frame_node(const struct name_entry_t *name,struct env_frame_node_t *next);
 struct env_node_t *make_env_node(struct env_node_t *next);
 struct local_stack_node_t *make_local_stack_node(int type,struct local_stack_node_t *next);
 struct code_stack_node_t *make_code_stack_node(struct code_stack_node_t *next);
@@ -173,18 +173,18 @@ void prettyprint_env_frame_node(struct env_frame_node_t *node);
 void prettyprint_env_node(struct env_node_t *node);
 void prettyprint_local_stack(struct local_stack_node_t *node);
 void prettyprint_code_stack(struct code_stack_node_t *node);
-int env_frame_find(struct env_frame_node_t *node,const struct sym_t *sym);
-int env_find(struct env_node_t *node,const struct sym_t *sym);
-int env_frame_add(struct env_frame_node_t **node_ptr,const struct sym_t *sym);
-int env_add(struct env_node_t *node,const struct sym_t *sym);
+int env_frame_find(struct env_frame_node_t *node,const struct name_entry_t *name);
+int env_find(struct env_node_t *node,const struct name_entry_t *name);
+int env_frame_add(struct env_frame_node_t **node_ptr,const struct name_entry_t *name);
+int env_add(struct env_node_t *node,const struct name_entry_t *name);
 typedef struct nametable_node_t nametable_node_t;
-struct sym_t {
+struct name_entry_t {
         int sym_i;
         const char *name;
     };
 struct nametable_node_t {
         char c;
-        struct sym_t sym;
+        struct name_entry_t name;
         struct nametable_node_t *hit;
         struct nametable_node_t *miss;
     };
@@ -236,14 +236,12 @@ void print_version();
 void print_help();
 int nametable_test();
 int object_test();
-int stack_test();
 int test_picker();
 void compile_file(struct functious_compiler_t *compiler,const char *fname);
 int main(int argc,char *argv[]);
 typedef struct runtime_stack_t runtime_stack_t;
-typedef struct value_t value_t;
 struct runtime_stack_t {
-        struct value_t *value;
+        char *value;
         struct runtime_stack_t *next;
     };
 typedef struct runtime_code_stack_t runtime_code_stack_t;
@@ -252,7 +250,7 @@ struct runtime_code_stack_t {
         const char *action;
         struct runtime_code_stack_t *next;
     };
-struct runtime_stack_t *make_runtime_stack(struct value_t *value,struct runtime_stack_t *next);
+struct runtime_stack_t *make_runtime_stack(char *value,struct runtime_stack_t *next);
 struct runtime_code_stack_t *make_runtime_code_stack(const struct action_slice_t *action_slices,struct runtime_code_stack_t *next);
 void prettyprint_runtime_stack(struct runtime_stack_t *stack);
 void prettyprint_runtime_code_stack(struct runtime_code_stack_t *stack);
@@ -266,103 +264,101 @@ struct runtime_t {
     };
 struct runtime_t *make_runtime(const struct nametable_t *nametable,const struct action_slice_t *action_slices);
 int runtime_step(struct runtime_t *runtime);
+enum value_e {
+        // First byte is: 000DTTTT
+        // T - type
+        // D - data (bool value, whether int is big, etc)
+        VALUE_TYPE_ERR,
+        VALUE_TYPE_BOOL,
+        VALUE_TYPE_INT,
+        VALUE_TYPE_SYM,
+        VALUE_TYPE_LIST,
+        VALUE_TYPE_OBJ,
+        VALUE_TYPE_LAMBDA,
+        VALUE_TYPE_STR,
+        VALUE_TYPES
+    };
+typedef enum value_e value_e;
+#   define VALUE_TYPE_MASK   0x0f
+#   define GET_VALUE_TYPE(value) (*(value))
+extern const int VALUE_REFCOUNT_OFFSET;
+#   define GET_VALUE_REFCOUNT(value) (*(int *)((value) + VALUE_REFCOUNT_OFFSET))
+extern const int VALUE_PAYLOAD_OFFSET;
+#   define GET_VALUE_PAYLOAD(value, T) ((T *)((value) + VALUE_PAYLOAD_OFFSET))
+#   define GET_VALUE_BOOL(value)    (GET_VALUE_TYPE(value) & 0x10)
+typedef union int_t int_t;
+typedef struct bigint_t bigint_t;
+union int_t {
+        int i;
+        struct bigint_t *bigint;
+    };
+#   define GET_VALUE_INT(value)     GET_VALUE_PAYLOAD(value, union int_t)
+typedef struct sym_t sym_t;
+struct sym_t {
+        struct name_entry_t *name;
+    };
+#   define GET_VALUE_SYM(value)     GET_VALUE_PAYLOAD(value, struct sym_t)
+typedef struct list_t list_t;
+struct list_t {
+        char *value;
+        char *next;
+    };
+#   define GET_VALUE_LIST(value)    GET_VALUE_PAYLOAD(value, struct list_t)
+typedef struct obj_t obj_t;
+typedef struct obj_node_t obj_node_t;
+struct obj_t {
+        struct obj_node_t *nodes;
+    };
+#   define GET_VALUE_OBJ(value)     GET_VALUE_PAYLOAD(value, struct obj_t)
 typedef struct lambda_t lambda_t;
 struct lambda_t {
         const struct lambda_template_t *template;
-        struct value_t **upvals;
+        char **upvals;
     };
-typedef struct stack_node_t stack_node_t;
-struct stack_node_t {
-        int refcount;
-        struct value_t *value;
-        struct stack_node_t *next;
-    };
-typedef struct stack_t stack_t;
-struct stack_t {
-        struct stack_node_t *nodes;
-    };
-typedef struct object_node_t object_node_t;
-struct object_node_t {
-        int refcount;
-        int sym_i;
-        struct value_t *value;
-        struct object_node_t *less;
-        struct object_node_t *more;
-    };
-typedef struct object_t object_t;
-struct object_t {
-        struct object_node_t *nodes;
-    };
-typedef struct int_t int_t;
-struct int_t {
-        int i;
-    };
+#   define GET_VALUE_LAMBDA(value)  GET_VALUE_PAYLOAD(value, struct lambda_t)
 typedef struct str_t str_t;
 struct str_t {
         char *s;
     };
-typedef struct fun_t fun_t;
-struct fun_t {
-        int type;
-        union {
-            struct lambda_t lambda;
-        } data;
-    };
-typedef struct obj_t obj_t;
-struct obj_t {
-        int type;
-        union {
-            struct object_t *object;
-        } data;
-    };
-struct value_t {
-        int type;
-        int refcount;
-        // allocate extra space for actual value...
-    };
+#   define GET_VALUE_STR(value)     GET_VALUE_PAYLOAD(value, struct str_t)
+#   define SET_VALUE_TRUE(value)    (GET_VALUE_TYPE(value) |= 0x10)
+#   define SET_VALUE_FALSE(value)   (GET_VALUE_TYPE(value) &= ~0x10)
+size_t get_value_type_size(int type);
+size_t get_value_size(char *value);
+void attach_value(char *value);
+void detach_value(char *value);
 void init_lambda(struct lambda_t *lambda,const struct lambda_template_t *template);
-void init_stack(struct stack_t *stack);
-struct stack_node_t *make_stack_node(struct value_t *value,struct stack_node_t *next);
-void init_object(struct object_t *object);
-struct object_node_t *make_object_node(int sym_i,struct value_t *value);
-struct value_t *object_node_get(struct object_node_t *node,int sym_i);
-struct object_node_t *object_node_set(struct object_node_t *node0,int sym_i,struct value_t *value);
-void prettyprint_object_node(struct object_node_t *node,int depth);
-void attach_value(struct value_t *value);
-void detach_value(struct value_t *value);
-struct int_t *value_int(struct value_t *value);
-const struct int_t *const_value_int(const struct value_t *value);
-struct str_t *value_str(struct value_t *value);
-const struct str_t *const_value_str(const struct value_t *value);
-struct sym_t *value_sym(struct value_t *value);
-const struct sym_t *const_value_sym(const struct value_t *value);
-struct fun_t *value_fun(struct value_t *value);
-const struct fun_t *const_value_fun(const struct value_t *value);
-struct obj_t *value_obj(struct value_t *value);
-const struct obj_t *const_value_obj(const struct value_t *value);
-struct value_t *make_value_int(int i);
-struct value_t *make_value_sym(int sym_i,const char *name);
-struct value_t *make_value_str(const char *s);
-struct value_t *make_value_fun(int type);
-struct value_t *make_value_obj(int type);
-void print_int(const struct int_t *ii);
-void print_str(const struct str_t *ss);
+void init_list(struct list_t *list,char *value,char *next);
+struct obj_node_t {
+        int refcount;
+        int sym_i;
+        char *value;
+        struct obj_node_t *less;
+        struct obj_node_t *more;
+    };
+void print_name_entry(const struct name_entry_t *name);
+void init_obj(struct obj_t *obj);
+struct obj_node_t *make_obj_node(int sym_i,char *value);
+char *obj_node_get(struct obj_node_t *node,int sym_i);
+struct obj_node_t *obj_node_set(struct obj_node_t *node0,int sym_i,char *value);
+void prettyprint_obj_node(struct obj_node_t *node,int depth);
+struct bigint_t {
+        // Placeholder for now
+        int i;
+    };
+char *make_value_int(int i);
+char *make_value_sym(struct name_entry_t *name);
+char *make_value_list(struct list_t *list,char *val,char *next);
+char *make_value_obj();
+char *make_value_lambda(const struct lambda_template_t *template);
+char *make_value_str(const char *s);
+void print_int(const union int_t *ii);
 void print_sym(const struct sym_t *sym);
-void print_fun(const struct fun_t *fun);
+void print_list(const struct list_t *list);
 void print_obj(const struct obj_t *obj);
-void print_value(const struct value_t *value);
-#define VALUE_TYPE_NONE   0
-#define VALUE_TYPE_INT    1
-#define VALUE_TYPE_STR    2
-#define VALUE_TYPE_SYM    3
-#define VALUE_TYPE_FUN    4
-#define VALUE_TYPE_OBJ    5
-#define VALUE_TYPE_LIST   6
-#define VALUE_TYPE_BOOL   7
-#define FUN_TYPE_NONE          0
-#define FUN_TYPE_LAMBDA        1
-#define OBJ_TYPE_NONE          0
-#define OBJ_TYPE_OBJECT        1
+void print_lambda(const struct lambda_t *lambda);
+void print_str(const struct str_t *ss);
+void print_value(const char *value);
 #define FUNCTIOUS_VERSION_MAJOR 0
 #define FUNCTIOUS_VERSION_MINOR 0
 #define FUNCTIOUS_VERSION_PATCH 0

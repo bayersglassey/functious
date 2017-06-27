@@ -26,11 +26,11 @@ void print_help(){
 }
 
 int nametable_test(){
-    #define TABLE_GET(table, name) { \
-        struct nametable_node_t *node = nametable_get((table), (name), strlen(name)); \
+    #define TABLE_GET(table, s) { \
+        struct nametable_node_t *node = nametable_get((table), (s), strlen(s)); \
         printf("TABLE_GET(%s) = %i\n", \
-            (name), \
-            node->sym.sym_i \
+            (s), \
+            node->name.sym_i \
         ); \
         printf("\n"); \
     }
@@ -92,12 +92,12 @@ int nametable_test(){
 int object_test(){
     #define NODE_SET(node, sym_i, value) { \
         printf("NODE_SET(%s, %i, %s)\n", #node, (sym_i), #value); \
-        (node) = object_node_set((node), (sym_i), (value)); \
-        prettyprint_object_node((node), 1); \
+        (node) = obj_node_set((node), (sym_i), (value)); \
+        prettyprint_obj_node((node), 1); \
         printf("\n"); \
     }
-    struct object_node_t *node1 = NULL;
-    struct object_node_t *node2 = NULL;
+    struct obj_node_t *node1 = NULL;
+    struct obj_node_t *node2 = NULL;
 
     printf("NODE TEST:\n\n");
 
@@ -115,41 +115,15 @@ int object_test(){
     #undef NODE_SET
 }
 
-int stack_test(){
-    #define NODE_SET(node, val) { \
-        printf("NODE_SET(%s, %s)\n", #node, #val); \
-        (node) = make_stack_node((val), (node)); \
-        struct stack_node_t *temp_node = (node); \
-        while(temp_node != NULL){ \
-            printf("  "); \
-            print_value(temp_node->value); \
-            printf("\n"); \
-            temp_node = temp_node->next; \
-        } \
-        printf("\n"); \
-    }
-    struct stack_node_t *node = NULL;
-
-    printf("STACK TEST:\n\n");
-
-    NODE_SET(node, make_value_int(1));
-    NODE_SET(node, make_value_int(2));
-    NODE_SET(node, make_value_int(3));
-
-    return 0;
-    #undef NODE_SET
-}
-
 int test_picker(){
     char pick_test;
-    printf("Which test? 1=nametable 2=object 3=stack >");
+    printf("Which test? 1=nametable 2=object >");
     pick_test = getchar();
 
     if(pick_test == '1')return nametable_test();
     else if(pick_test == '2')return object_test();
-    else if(pick_test == '3')return stack_test();
 
-    printf("Invalid option '%c'... gotta be '1' '2' or '3'\n", pick_test);
+    printf("Invalid option '%c'... gotta be '1' or '2'\n", pick_test);
     return -1;
 }
 

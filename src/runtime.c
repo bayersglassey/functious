@@ -10,7 +10,7 @@
 
 #if INTERFACE
     struct runtime_stack_t {
-        struct value_t *value;
+        char *value;
         struct runtime_stack_t *next;
     };
 
@@ -22,7 +22,7 @@
 #endif
 
 
-struct runtime_stack_t *make_runtime_stack(struct value_t *value, struct runtime_stack_t *next){
+struct runtime_stack_t *make_runtime_stack(char *value, struct runtime_stack_t *next){
     struct runtime_stack_t *stack = malloc(sizeof(*stack));
     if(stack == NULL)return NULL;
     stack->value = value;
@@ -120,7 +120,7 @@ int runtime_step(struct runtime_t *runtime){
     switch(*action){
         case ACTION_DUP: {
             if(runtime->stack == NULL){err_msg = "Tried to dup a NULL stack"; goto err;}
-            struct value_t *value = runtime->stack->value;
+            char *value = runtime->stack->value;
             struct runtime_stack_t *new_stack = make_runtime_stack(value, runtime->stack);
             if(new_stack == NULL){err_msg = "Could not grow stack"; goto err;}
             attach_value(value);
@@ -140,7 +140,7 @@ int runtime_step(struct runtime_t *runtime){
             runtime->stack = stack1;
             break;
         } case ACTION_LITERAL: {
-            struct value_t *value = GET_ACTION_DATA(action, struct value_t *);
+            char *value = GET_ACTION_DATA(action, char *);
             struct runtime_stack_t *new_stack = make_runtime_stack(value, runtime->stack);
             if(new_stack == NULL){err_msg = "Could not grow stack"; goto err;}
             attach_value(value);
@@ -149,7 +149,7 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_THENELSE: {
             /*
             if(runtime->stack == NULL){err_msg = "Tried to drop a NULL stack"; goto err;}
-            struct value_t *value = runtime->stack->value;
+            char *value = runtime->stack->value;
             runtime->stack = runtime->stack->next;
             struct action_slice_t **thenelse_action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);
             */

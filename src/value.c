@@ -1,79 +1,87 @@
 
 #include "util/string_utils.h"
 #include "includes.h"
-#include "values.h"
 
-#define VALUE_TYPE_NONE   0
-#define VALUE_TYPE_INT    1
-#define VALUE_TYPE_STR    2
-#define VALUE_TYPE_SYM    3
-#define VALUE_TYPE_FUN    4
-#define VALUE_TYPE_OBJ    5
-#define VALUE_TYPE_LIST   6
-#define VALUE_TYPE_BOOL   7
 
 #if INTERFACE
-    struct lambda_t {
-        const struct lambda_template_t *template;
-        struct value_t **upvals;
+    enum value_e {
+        // First byte is: 000DTTTT
+        // T - type
+        // D - data (bool value, whether int is big, etc)
+        VALUE_TYPE_ERR,
+        VALUE_TYPE_BOOL,
+        VALUE_TYPE_INT,
+        VALUE_TYPE_SYM,
+        VALUE_TYPE_LIST,
+        VALUE_TYPE_OBJ,
+        VALUE_TYPE_LAMBDA,
+        VALUE_TYPE_STR,
+        VALUE_TYPES
     };
 
-    struct stack_node_t {
-        int refcount;
-        struct value_t *value;
-        struct stack_node_t *next;
-    };
+#   define VALUE_TYPE_MASK   0x0f
 
-    struct stack_t {
-        struct stack_node_t *nodes;
-    };
+#   define GET_VALUE_TYPE(value) (*(value))
+#   define GET_VALUE_REFCOUNT(value) (*(int *)((value) + VALUE_REFCOUNT_OFFSET))
+#   define GET_VALUE_PAYLOAD(value, T) ((T *)((value) + VALUE_PAYLOAD_OFFSET))
 
-    struct object_node_t {
-        int refcount;
-        int sym_i;
-        struct value_t *value;
-        struct object_node_t *less;
-        struct object_node_t *more;
-    };
+#   define GET_VALUE_BOOL(value)    (GET_VALUE_TYPE(value) & 0x10)
+#   define GET_VALUE_INT(value)     GET_VALUE_PAYLOAD(value, union int_t)
+#   define GET_VALUE_SYM(value)     GET_VALUE_PAYLOAD(value, struct sym_t)
+#   define GET_VALUE_LIST(value)    GET_VALUE_PAYLOAD(value, struct list_t)
+#   define GET_VALUE_OBJ(value)     GET_VALUE_PAYLOAD(value, struct obj_t)
+#   define GET_VALUE_LAMBDA(value)  GET_VALUE_PAYLOAD(value, struct lambda_t)
+#   define GET_VALUE_STR(value)     GET_VALUE_PAYLOAD(value, struct str_t)
 
-    struct object_t {
-        struct object_node_t *nodes;
-    };
-
-    struct int_t {
-        int i;
-    };
-
-    struct sym_t {
-        int sym_i;
-        const char *name;
-    };
-
-    struct str_t {
-        char *s;
-    };
-
-    struct fun_t {
-        int type;
-        union {
-            struct lambda_t lambda;
-        } data;
-    };
-
-    struct obj_t {
-        int type;
-        union {
-            struct object_t *object;
-        } data;
-    };
-
-    struct value_t {
-        int type;
-        int refcount;
-        // allocate extra space for actual value...
-    };
+#   define SET_VALUE_TRUE(value)    (GET_VALUE_TYPE(value) |= 0x10)
+#   define SET_VALUE_FALSE(value)   (GET_VALUE_TYPE(value) &= ~0x10)
 #endif
 
+const int VALUE_REFCOUNT_OFFSET   = 1;
+const int VALUE_PAYLOAD_OFFSET    = 1 + sizeof(int);
+
+size_t get_value_type_size(int type){
+    static const size_t VALUE_SIZES[] = {
+        0,                                   // ERR
+        0,                                   // BOOL
+        sizeof(union int_t),                 // INT
+        sizeof(const struct name_entry_t *), // SYM
+        sizeof(struct list_t),               // LIST
+        sizeof(struct obj_t),                // OBJ
+        sizeof(struct lambda_t),             // LAMBDA
+        sizeof(struct str_t)                 // STR
+    };
+    if(type < 0 || type >= VALUE_TYPES)return 0;
+    return VALUE_PAYLOAD_OFFSET + VALUE_SIZES[type];
+}
+size_t get_value_size(char *value){
+    int type = GET_VALUE_TYPE(value) & VALUE_TYPE_MASK;
+    return get_value_type_size(type);
+}
+
+void attach_value(char *value){
+    if(value == NULL)return;
+    GET_VALUE_REFCOUNT(value)++;
+}
+
+void detach_value(char *value){
+    if(value == NULL)return;
+    GET_VALUE_REFCOUNT(value)--;
+    // IF IT'S ZERO, DESTROY IT
+}
+
+
+
+/**********
+ * SYMBOL *
+ **********/
+
+
+#if INTERFACE
+    struct sym_t {
+        struct name_entry_t *name;
+    };
+#endif
 
 
 
@@ -81,28 +89,36 @@
  * LAMBDA *
  **********/
 
+#if INTERFACE
+    struct lambda_t {
+        const struct lambda_template_t *template;
+        char **upvals;
+    };
+#endif
+
 void init_lambda(struct lambda_t *lambda, const struct lambda_template_t *template){
     lambda->template = template;
-    lambda->upvals = malloc(sizeof(*lambda->upvals) * template->n_upvals);
-    // CALLER SHOULD INITIALIZE THE UPVALS RIGHT AWAY! AND CHECK THEM FOR NULL
+    int n_upvals = template->n_upvals;
+    char **upvals = malloc(sizeof(*lambda->upvals) * n_upvals);
+    for(int i=0; i<n_upvals; i++)upvals[i] = NULL;
+    lambda->upvals = upvals;
 }
 
+/********
+ * LIST *
+ ********/
+
+#if INTERFACE
+    struct list_t {
+        char *value;
+        char *next;
+    };
+#endif
 
 
-/*********
- * STACK *
- *********/
-
-void init_stack(struct stack_t *stack){
-    stack->nodes = NULL;
-}
-
-struct stack_node_t *make_stack_node(struct value_t *value, struct stack_node_t *next){
-    struct stack_node_t *node = malloc(sizeof(*node));
-    if(node == NULL)return NULL;
-    node->value = value;
-    node->next = next;
-    return node;
+void init_list(struct list_t *list, char *value, char *next){
+    list->value = value;
+    list->next = next;
 }
 
 
@@ -111,12 +127,39 @@ struct stack_node_t *make_stack_node(struct value_t *value, struct stack_node_t 
  * OBJECT *
  **********/
 
-void init_object(struct object_t *object){
-    object->nodes = NULL;
+
+#if INTERFACE
+    struct name_entry_t {
+        int sym_i;
+        const char *name;
+    };
+
+    struct obj_node_t {
+        int refcount;
+        int sym_i;
+        char *value;
+        struct obj_node_t *less;
+        struct obj_node_t *more;
+    };
+
+    struct obj_t {
+        struct obj_node_t *nodes;
+    };
+#endif
+
+
+void print_name_entry(const struct name_entry_t *name){
+    printf("Name");
+    if(name == NULL){printf(" NULL"); return;}
+    printf(" sym_i=%i name=\"%s\"", name->sym_i, string_or_NULL(name->name));
 }
 
-struct object_node_t *make_object_node(int sym_i, struct value_t *value){
-    struct object_node_t *node = malloc(sizeof(*node));
+void init_obj(struct obj_t *obj){
+    obj->nodes = NULL;
+}
+
+struct obj_node_t *make_obj_node(int sym_i, char *value){
+    struct obj_node_t *node = malloc(sizeof(*node));
     if(node == NULL)return NULL;
     node->refcount = 1;
     node->sym_i = sym_i;
@@ -127,7 +170,7 @@ struct object_node_t *make_object_node(int sym_i, struct value_t *value){
     return node;
 }
 
-struct value_t *object_node_get(struct object_node_t *node, int sym_i){
+char *obj_node_get(struct obj_node_t *node, int sym_i){
     while(node != NULL){
         if(sym_i == node->sym_i){
             return node->value;
@@ -140,11 +183,11 @@ struct value_t *object_node_get(struct object_node_t *node, int sym_i){
     return NULL;
 }
 
-struct object_node_t *object_node_set(struct object_node_t *node0, int sym_i, struct value_t *value){
+struct obj_node_t *obj_node_set(struct obj_node_t *node0, int sym_i, char *value){
     /*
         Right now our algorithm assumes it's setting a different value than was previously
         stored at the given key (that is, sym_i).
-        So it allocates a new object & nodes right from the start.
+        So it allocates a new obj & nodes right from the start.
         We could avoid this by checking whether the value is different, but that might be
         so expensive as to not be worth checking first.
     */
@@ -153,12 +196,12 @@ struct object_node_t *object_node_set(struct object_node_t *node0, int sym_i, st
         NOTE: We can check node0->refcount, and if it's 1, we can update in-place, right?..
     */
 
-    struct object_node_t *node = node0;
-    struct object_node_t *new_node0 = NULL;
-    struct object_node_t **new_node_ptr = &new_node0;
+    struct obj_node_t *node = node0;
+    struct obj_node_t *new_node0 = NULL;
+    struct obj_node_t **new_node_ptr = &new_node0;
 
     while(node != NULL){
-        struct object_node_t *new_node = make_object_node(node->sym_i, NULL);
+        struct obj_node_t *new_node = make_obj_node(node->sym_i, NULL);
         if(new_node == NULL)goto err;
 
         *new_node_ptr = new_node;
@@ -190,7 +233,7 @@ struct object_node_t *object_node_set(struct object_node_t *node0, int sym_i, st
         }
     }
     {
-        struct object_node_t *new_node = make_object_node(sym_i, value);
+        struct obj_node_t *new_node = make_obj_node(sym_i, value);
         if(new_node == NULL)goto err;
 
         *new_node_ptr = new_node;
@@ -203,69 +246,48 @@ err:
     return NULL;
 }
 
-void prettyprint_object_node(struct object_node_t *node, int depth){
+void prettyprint_obj_node(struct obj_node_t *node, int depth){
     if(node == NULL){printf("Node NULL\n"); return;}
 
-    if(node->less != NULL)prettyprint_object_node(node->less, depth+1);
+    if(node->less != NULL)prettyprint_obj_node(node->less, depth+1);
 
     for(int i=0; i<depth; i++)printf("  ");
     printf("Node refcount=%i sym_i=%i ", node->refcount, node->sym_i);
     print_value(node->value);
     printf("\n");
 
-    if(node->more != NULL)prettyprint_object_node(node->more, depth+1);
+    if(node->more != NULL)prettyprint_obj_node(node->more, depth+1);
 }
 
 
 
-/*********
- * VALUE *
- *********/
+/************
+ * (BIG)INT *
+ ************/
 
-void attach_value(struct value_t *value){
-    if(value == NULL)return;
-    value->refcount++;
-}
+#if INTERFACE
+    struct bigint_t {
+        // Placeholder for now
+        int i;
+    };
 
-void detach_value(struct value_t *value){
-    if(value == NULL)return;
-    value->refcount--;
-    // IF IT'S ZERO, DESTROY IT
-}
+    union int_t {
+        int i;
+        struct bigint_t *bigint;
+    };
+#endif
 
-/*****************
- * VALUE GETTERS *
- *****************/
 
-struct int_t *value_int(struct value_t *value){
-    return (struct int_t *)((char *)value + sizeof(struct value_t));
-}const struct int_t *const_value_int(const struct value_t *value){
-    return (struct int_t *)((char *)value + sizeof(struct value_t));
-}
 
-struct str_t *value_str(struct value_t *value){
-    return (struct str_t *)((char *)value + sizeof(struct value_t));
-}const struct str_t *const_value_str(const struct value_t *value){
-    return (struct str_t *)((char *)value + sizeof(struct value_t));
-}
+/*******
+ * STR *
+ *******/
 
-struct sym_t *value_sym(struct value_t *value){
-    return (struct sym_t *)((char *)value + sizeof(struct value_t));
-}const struct sym_t *const_value_sym(const struct value_t *value){
-    return (struct sym_t *)((char *)value + sizeof(struct value_t));
-}
-
-struct fun_t *value_fun(struct value_t *value){
-    return (struct fun_t *)((char *)value + sizeof(struct value_t));
-}const struct fun_t *const_value_fun(const struct value_t *value){
-    return (struct fun_t *)((char *)value + sizeof(struct value_t));
-}
-
-struct obj_t *value_obj(struct value_t *value){
-    return (struct obj_t *)((char *)value + sizeof(struct value_t));
-}const struct obj_t *const_value_obj(const struct value_t *value){
-    return (struct obj_t *)((char *)value + sizeof(struct value_t));
-}
+#if INTERFACE
+    struct str_t {
+        char *s;
+    };
+#endif
 
 
 
@@ -273,63 +295,62 @@ struct obj_t *value_obj(struct value_t *value){
  * VALUE MAKERS *
  ****************/
 
-struct value_t *make_value_int(int i){
-    struct value_t *value = malloc(sizeof(*value) + sizeof(struct int_t));
+char *make_value_int(int i){
+    const int type = VALUE_TYPE_INT;
+    char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
-    value->type = VALUE_TYPE_INT;
-    value_int(value)->i = i;
+    GET_VALUE_TYPE(value) = type;
+    GET_VALUE_INT(value)->i = i;
     return value;
 }
 
-struct value_t *make_value_sym(int sym_i, const char *name){
-    struct sym_t *sym;
-    struct value_t *value = malloc(sizeof(*value) + sizeof(struct sym_t));
+char *make_value_sym(struct name_entry_t *name){
+    const int type = VALUE_TYPE_SYM;
+    char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
-    value->type = VALUE_TYPE_SYM;
-    sym = value_sym(value);
-    sym->sym_i = sym_i;
-    sym->name = name;
+    GET_VALUE_TYPE(value) = type;
+    GET_VALUE_SYM(value)->name = name;
     return value;
 }
 
-struct value_t *make_value_str(const char *s){
-    char *s2;
-    struct value_t *value = malloc(sizeof(*value) + sizeof(struct str_t));
+char *make_value_list(struct list_t *list, char *val, char *next){
+    const int type = VALUE_TYPE_LIST;
+    char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
-    s2 = strdup(s);
+    GET_VALUE_TYPE(value) = type;
+    init_list(GET_VALUE_LIST(value), val, next);
+    return value;
+}
+
+char *make_value_obj(){
+    const int type = VALUE_TYPE_OBJ;
+    char *value = malloc(get_value_type_size(type));
+    if(value == NULL)return NULL;
+    GET_VALUE_TYPE(value) = type;
+    init_obj(GET_VALUE_OBJ(value));
+    return value;
+}
+
+char *make_value_lambda(const struct lambda_template_t *template){
+    const int type = VALUE_TYPE_LAMBDA;
+    char *value = malloc(get_value_type_size(type));
+    if(value == NULL)return NULL;
+    GET_VALUE_TYPE(value) = type;
+    init_lambda(GET_VALUE_LAMBDA(value), template);
+    return value;
+}
+
+char *make_value_str(const char *s){
+    const int type = VALUE_TYPE_STR;
+    char *value = malloc(get_value_type_size(type));
+    if(value == NULL)return NULL;
+    GET_VALUE_TYPE(value) = type;
+    char *s2 = strdup(s);
     if(s2 == NULL){
-        free(value);
+        // free value
         return NULL;
     }
-    value->type = VALUE_TYPE_STR;
-    value_str(value)->s = s2;
-    return value;
-}
-
-struct value_t *make_value_fun(int type){
-    struct fun_t *fun;
-    struct value_t *value = malloc(sizeof(*value) + sizeof(struct fun_t));
-    if(value == NULL)return NULL;
-    value->type = VALUE_TYPE_FUN;
-    fun = value_fun(value);
-    fun->type = type;
-    if(type == FUN_TYPE_LAMBDA){
-        fun->data.lambda.template = NULL;
-        fun->data.lambda.upvals = NULL;
-    }
-    return value;
-}
-
-struct value_t *make_value_obj(int type){
-    struct obj_t *obj;
-    struct value_t *value = malloc(sizeof(*value) + sizeof(struct obj_t));
-    if(value == NULL)return NULL;
-    value->type = VALUE_TYPE_OBJ;
-    obj = value_obj(value);
-    obj->type = type;
-    if(type == OBJ_TYPE_OBJECT){
-        init_object(obj->data.object);
-    }
+    GET_VALUE_STR(value)->s = s2;
     return value;
 }
 
@@ -339,44 +360,48 @@ struct value_t *make_value_obj(int type){
  * VALUE PRINTERS *
  ******************/
 
-void print_int(const struct int_t *ii){
+void print_int(const union int_t *ii){
     printf("Int");
     if(ii == NULL){printf(" NULL"); return;}
     printf(" i=%i", ii->i);
+}
+void print_sym(const struct sym_t *sym){
+    printf("Sym");
+    if(sym == NULL){printf(" NULL"); return;}
+    print_name_entry(sym->name);
+}
+void print_list(const struct list_t *list){
+    printf("List");
+    if(list == NULL){printf(" NULL"); return;}
+}
+void print_obj(const struct obj_t *obj){
+    printf("Obj");
+    if(obj == NULL){printf(" NULL"); return;}
+}
+void print_lambda(const struct lambda_t *lambda){
+    printf("Lambda");
+    if(lambda == NULL){printf(" NULL"); return;}
 }
 void print_str(const struct str_t *ss){
     printf("Str");
     if(ss == NULL){printf(" NULL"); return;}
     printf(" s=\"%s\"", string_or_NULL(ss->s));
 }
-void print_sym(const struct sym_t *sym){
-    printf("Sym");
-    if(sym == NULL){printf(" NULL"); return;}
-    printf(" sym_i=%i name=\"%s\"", sym->sym_i, string_or_NULL(sym->name));
-}
-void print_fun(const struct fun_t *fun){
-    printf("Fun");
-    if(fun == NULL){printf(" NULL"); return;}
-    printf(" type=%i", fun->type);
-}
-void print_obj(const struct obj_t *obj){
-    printf("Obj");
-    if(obj == NULL){printf(" NULL"); return;}
-    printf(" type=%i", obj->type);
-}
 
-void print_value(const struct value_t *value){
+void print_value(const char *value){
     printf("Value");
     if(value == NULL){printf(" NULL"); return;}
     printf(" ");
-    switch(value->type){
-        case VALUE_TYPE_NONE: printf("None"); break;
-        case VALUE_TYPE_INT: print_int(const_value_int(value)); break;
-        case VALUE_TYPE_STR: print_str(const_value_str(value)); break;
-        case VALUE_TYPE_SYM: print_sym(const_value_sym(value)); break;
-        case VALUE_TYPE_FUN: print_fun(const_value_fun(value)); break;
-        case VALUE_TYPE_OBJ: print_obj(const_value_obj(value)); break;
-        default: printf("Unknown(%i)", value->type); break;
+    switch(GET_VALUE_TYPE(value)){
+        case VALUE_TYPE_ERR:    printf("Err"); break;
+        case VALUE_TYPE_BOOL:   printf(GET_VALUE_BOOL(value)? "True": "False"); break;
+        case VALUE_TYPE_INT:    print_int(GET_VALUE_INT(value)); break;
+        case VALUE_TYPE_SYM:    print_sym(GET_VALUE_SYM(value)); break;
+        case VALUE_TYPE_LIST:   print_list(GET_VALUE_LIST(value)); break;
+        case VALUE_TYPE_OBJ:    print_obj(GET_VALUE_OBJ(value)); break;
+        case VALUE_TYPE_LAMBDA: print_lambda(GET_VALUE_LAMBDA(value)); break;
+        case VALUE_TYPE_STR:    print_str(GET_VALUE_STR(value)); break;
+        default: printf("Unknown(%i)", GET_VALUE_TYPE(value)); break;
     }
 }
 

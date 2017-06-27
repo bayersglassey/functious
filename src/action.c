@@ -64,7 +64,7 @@ char get_action_from_code(const char *code, int code_len){
     char action;
     for(action=0; action<ACTIONS; action++){
         if(action == SYMACTION_RANGE_START){
-            // Skip the symactions
+            // Skip the nameactions
             action += SYMACTION_RANGE_END - SYMACTION_RANGE_START;
         }
         const char *keyword = action_keywords[(int)action];
@@ -77,7 +77,7 @@ char get_action_from_code(const char *code, int code_len){
     return ACTION_NONE;
 }
 
-char get_symaction_from_code(const char *code, int code_len, char *ret_action, int *ret_prefix_len){
+char get_nameaction_from_code(const char *code, int code_len, char *ret_action, int *ret_prefix_len){
     // on success, returns 0 and sets *ret_action and *ret_prefix_len.
     // on failure, returns -1
     static const char *action_keywords[] = ACTION_KEYWORDS;
@@ -96,7 +96,7 @@ char get_symaction_from_code(const char *code, int code_len, char *ret_action, i
     return -1;
 }
 
-bool is_symaction(char action){
+bool is_nameaction(char action){
     return (action >= SYMACTION_RANGE_START && action < SYMACTION_RANGE_END);
 }
 
@@ -106,7 +106,7 @@ bool is_varaction(char action){
 
 size_t get_action_size(char action){
     if(action == ACTION_LITERAL){
-        return 1 + sizeof(struct value_t *);
+        return 1 + sizeof(char *);
     }else if(action == ACTION_COMMENT){
         return 1 + sizeof(char *);
     }else if(action == ACTION_MKLAMBDA){
@@ -117,8 +117,8 @@ size_t get_action_size(char action){
         return 1 + sizeof(struct action_slice_t *) * 2;
     }else if(is_varaction(action)){
         return 1 + sizeof(int);
-    }else if(is_symaction(action)){
-        return 1 + sizeof(struct sym_t *);
+    }else if(is_nameaction(action)){
+        return 1 + sizeof(struct name_entry_t *);
     }else{
         return 1;
     }
@@ -130,7 +130,7 @@ void print_action(const char *action){
     printf(" %s", get_action_title(*action));
     if(*action == ACTION_LITERAL){
         printf(" ");
-        print_value(GET_ACTION_DATA(action, struct value_t *));
+        print_value(GET_ACTION_DATA(action, char *));
     }else if(*action == ACTION_COMMENT){
         printf(" \"%s\"", GET_ACTION_DATA(action, char *));
     }else if(*action == ACTION_MKLAMBDA){
@@ -147,9 +147,9 @@ void print_action(const char *action){
         printf(")");
     }else if(is_varaction(*action)){
         printf(" #%i", GET_ACTION_DATA(action, int));
-    }else if(is_symaction(*action)){
+    }else if(is_nameaction(*action)){
         printf(" ");
-        print_sym(GET_ACTION_DATA(action, struct sym_t *));
+        print_name_entry(GET_ACTION_DATA(action, struct name_entry_t *));
     }
 }
 

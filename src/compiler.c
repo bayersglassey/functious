@@ -78,7 +78,7 @@ void print_lambda_template(struct lambda_template_t *template){
     // A frame is a stack of sym_i.
 
     struct env_frame_node_t {
-        const struct sym_t *sym;
+        const struct name_entry_t *name;
         struct env_frame_node_t *next;
     };
 
@@ -122,10 +122,10 @@ void print_lambda_template(struct lambda_template_t *template){
     };
 #endif
 
-struct env_frame_node_t *make_env_frame_node(const struct sym_t *sym, struct env_frame_node_t *next){
+struct env_frame_node_t *make_env_frame_node(const struct name_entry_t *name, struct env_frame_node_t *next){
     struct env_frame_node_t *node = malloc(sizeof(*node));
     if(node == NULL)return NULL;
-    node->sym = sym;
+    node->name = name;
     node->next = next;
     return node;
 }
@@ -204,7 +204,7 @@ void print_env_frame_node(struct env_frame_node_t *node){
     printf("Node");
     if(node == NULL){printf(" NULL"); return;}
     printf(" ");
-    print_sym(node->sym);
+    print_name_entry(node->name);
 }
 void print_local_stack(struct local_stack_node_t *node){
     printf("Local Stack");
@@ -261,43 +261,43 @@ void prettyprint_code_stack(struct code_stack_node_t *node){
     }
 }
 
-int env_frame_find(struct env_frame_node_t *node, const struct sym_t *sym){
+int env_frame_find(struct env_frame_node_t *node, const struct name_entry_t *name){
     // Returns the index of the node with the given sym_i,
     // or returns -1 if not found
-    int sym_i = sym->sym_i;
+    int sym_i = name->sym_i;
     int node_i = 0;
     while(node != NULL){
-        if(node->sym->sym_i == sym_i)return node_i;
+        if(node->name->sym_i == sym_i)return node_i;
         node = node->next;
         node_i++;
     }
     return -1;
 }
-int env_find(struct env_node_t *node, const struct sym_t *sym){
-    return env_frame_find(node->frame_nodes, sym);
+int env_find(struct env_node_t *node, const struct name_entry_t *name){
+    return env_frame_find(node->frame_nodes, name);
 }
 
-int env_frame_add(struct env_frame_node_t **node_ptr, const struct sym_t *sym){
+int env_frame_add(struct env_frame_node_t **node_ptr, const struct name_entry_t *name){
     // Searches *node_ptr for sym_i, pushing a new node onto the
     // back of the list if not found.
     // Returns the index of the found/created node, or -1 on (memory) error
     struct env_frame_node_t *node;
-    int sym_i = sym->sym_i;
+    int sym_i = name->sym_i;
     int node_i = 0;
     while(node = *node_ptr, node != NULL){
-        if(node->sym->sym_i == sym_i)return node_i;
+        if(node->name->sym_i == sym_i)return node_i;
         node_ptr = &node->next;
         node_i++;
     }
 
-    node = make_env_frame_node(sym, NULL);
+    node = make_env_frame_node(name, NULL);
     if(node == NULL)return -1;
 
     *node_ptr = node;
     return node_i;
 }
-int env_add(struct env_node_t *node, const struct sym_t *sym){
-    return env_frame_add(&node->frame_nodes, sym);
+int env_add(struct env_node_t *node, const struct name_entry_t *name){
+    return env_frame_add(&node->frame_nodes, name);
 }
 
 
@@ -308,7 +308,7 @@ int env_add(struct env_node_t *node, const struct sym_t *sym){
 #if INTERFACE
     struct nametable_node_t {
         char c;
-        struct sym_t sym;
+        struct name_entry_t name;
         struct nametable_node_t *hit;
         struct nametable_node_t *miss;
     };
@@ -328,8 +328,8 @@ struct nametable_node_t *make_nametable_node(char c){
     struct nametable_node_t *node = malloc(sizeof(*node));
     if(node == NULL)return NULL;
     node->c = c;
-    node->sym.sym_i = -1;
-    node->sym.name = NULL;
+    node->name.sym_i = -1;
+    node->name.name = NULL;
     node->hit = NULL;
     node->miss = NULL;
     return node;
@@ -359,7 +359,7 @@ void prettyprint_nametable_node(const struct nametable_node_t *node, int depth){
 
         printf("-");
         if(node->c != '\0')printf(" <%c>", node->c);
-        if(node->sym.sym_i >= 0)printf(" (%i)", node->sym.sym_i);
+        if(node->name.sym_i >= 0)printf(" (%i)", node->name.sym_i);
         printf("\n");
 
         prettyprint_nametable_node(node->hit, depth + 1);
@@ -372,7 +372,7 @@ int nametable_add(struct nametable_t *table, const char *name, int name_len, str
     // When you already know name is *not* in the table, this is
     // how you add it.
     // Updates table->sym_names, table->sym_names_size, table->n_syms
-    // Sets node->sym
+    // Sets node->name
     // Returns 0 on success, -1 on memory error
 
     int sym_i = table->n_syms;
@@ -392,12 +392,12 @@ int nametable_add(struct nametable_t *table, const char *name, int name_len, str
         table->sym_names = new_sym_names;
     }
 
-    node->sym.name = strndup(name, name_len);
-    if(node->sym.name == NULL)return -1;
-    table->sym_names[sym_i] = node->sym.name;
+    node->name.name = strndup(name, name_len);
+    if(node->name.name == NULL)return -1;
+    table->sym_names[sym_i] = node->name.name;
     table->n_syms++;
 
-    node->sym.sym_i = sym_i;
+    node->name.sym_i = sym_i;
     return 0;
 }
 

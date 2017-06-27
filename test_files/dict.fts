@@ -15,7 +15,7 @@
     # Start of get defn:
     [=self [=name
         [=entries
-            (entries .is_empty) ?
+            (entries ,is_empty) ?
                 ,err
             :
                 (entries ,head)
@@ -26,13 +26,13 @@
                 : ,rec (entries ,tail) @ ;
             ;
         ] (self .entries) @
-    ]] =:get
+    ]] =..get
 
     # Start of set defn:
     [=self [=name [=value
         (name value ') =new_entry
         [=entries
-            (entries .is_empty) ?
+            (entries ,is_empty) ?
                 (new_entry ')
             :
                 entries ,head
@@ -48,7 +48,7 @@
             ;
         ] (self .entries) @
         self ,swap =.entries
-    ]]] =:set
+    ]]] =..set
 
 ) =Dict
 

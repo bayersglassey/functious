@@ -34,21 +34,21 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "SetPropDef", "SetProp", "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Prop", \
     "Dup", "Drop", "Swap", "ThenElse", \
     "Print", "PrintStack", "Breakpoint", "Assert", "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", "Eq", \
-    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Rec", "Functious", "Version" \
+    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", "err", \
     "=..", "=.", "..", ".", "=", "", "", ".", \
     "dup", "drop", "swap", "", \
     "print", "printstack", "breakpoint", "assert", "$", "", "head", "tail", "push", "pop", "==", \
-    "is_empty", "is_int", "is_str", "is_sym", "is_fun", "is_obj", "is_list", "is_bool", "rec", "functious", "version" \
+    "is_empty", "is_int", "is_str", "is_sym", "is_fun", "is_obj", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, \
     -1, -1, 0, 0, -1, 1, 1, -1, \
     1, -1, 0, 0, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, -1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 \
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
 };
 enum action_e {
         ACTION_NONE,
@@ -246,18 +246,25 @@ struct runtime_stack_t {
         struct value_t *value;
         struct runtime_stack_t *next;
     };
+typedef struct runtime_code_stack_t runtime_code_stack_t;
+struct runtime_code_stack_t {
+        const struct action_slice_t *action_slices;
+        const char *action;
+        struct runtime_code_stack_t *next;
+    };
 struct runtime_stack_t *make_runtime_stack(struct value_t *value,struct runtime_stack_t *next);
+struct runtime_code_stack_t *make_runtime_code_stack(const struct action_slice_t *action_slices,struct runtime_code_stack_t *next);
 void prettyprint_runtime_stack(struct runtime_stack_t *stack);
+void prettyprint_runtime_code_stack(struct runtime_code_stack_t *stack);
 typedef struct runtime_t runtime_t;
 struct runtime_t {
         int debug;
         int verbosity;
         const struct nametable_t *nametable;
-        const struct action_slice_t *action_slice;
-        const char *action;
+        struct runtime_code_stack_t *code_stack;
         struct runtime_stack_t *stack;
     };
-struct runtime_t *make_runtime(const struct nametable_t *nametable,const struct action_slice_t *action_slice);
+struct runtime_t *make_runtime(const struct nametable_t *nametable,const struct action_slice_t *action_slices);
 int runtime_step(struct runtime_t *runtime);
 typedef struct lambda_t lambda_t;
 struct lambda_t {

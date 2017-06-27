@@ -31,15 +31,15 @@ void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", \
-    "SetMethDef", "SetMeth", "SetProfDef", "SetProp", "GetMethDef", "GetMeth", \
-    "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", "Prop", "Dup", "Drop", "Swap", "ThenElse", \
+    "SetPropDef", "SetProp", "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Prop", \
+    "Dup", "Drop", "Swap", "ThenElse", \
     "Print", "PrintStack", "Breakpoint", "Assert", "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", "Eq", \
     "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "Rec", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", "err", \
-    "=::", "=..", "=:", "=.", "::", "..", \
-    ":", ".", "=", "", "", "..", ".", "dup", "drop", "swap", "", \
+    "=..", "=.", "..", ".", "=", "", "", ".", \
+    "dup", "drop", "swap", "", \
     "print", "printstack", "breakpoint", "assert", "$", "", "head", "tail", "push", "pop", "==", \
     "is_empty", "is_int", "is_str", "is_sym", "is_fun", "is_obj", "is_list", "is_bool", "rec", "functious", "version" \
 };
@@ -57,18 +57,13 @@ enum action_e {
         ACTION_LITERAL,     // 123 "abc" [...]
         ACTION_COMMENT,     // # comment
         ACTION_ERR,         // ,err
-        ACTION_SETMETHDEF,  // =::x
-        ACTION_SETMETH,     // =..x
-        ACTION_SETPROPDEF,  // =:x
+        ACTION_SETPROPDEF,  // =..x
         ACTION_SETPROP,     // =.x
-        ACTION_GETMETHDEF,  // ::x
-        ACTION_GETMETH,     // ..x
-        ACTION_GETPROPDEF,  // :x
+        ACTION_GETPROPDEF,  // ..x
         ACTION_GETPROP,     // .x
         ACTION_SETVAR,      // =x
         ACTION_GETVAR,      // x
         ACTION_GETUPVAL,    // x
-        ACTION_METH,        // ..
         ACTION_PROP,        // .
         ACTION_DUP,
         ACTION_DROP,
@@ -99,7 +94,7 @@ enum action_e {
         ACTIONS
     };
 typedef enum action_e action_e;
-#define SYMACTION_RANGE_START (ACTION_SETMETHDEF)
+#define SYMACTION_RANGE_START (ACTION_SETPROPDEF)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
 typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {
@@ -231,7 +226,8 @@ struct functious_compiler_t {
     };
 struct functious_compiler_t *make_functious_compiler();
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler);
-int parse_int(const char *code,int code_len);
+int parse_int(const char *code,int code_len,int *e);
+int check_name(const char *code,int code_len);
 char *parse_str(const char *code,int code_len);
 int functious_compiler_push_action(struct functious_compiler_t *compiler,char action,bool force_push_action_slice);
 void functious_compiler_load_code(struct functious_compiler_t *compiler,const char *code);

@@ -5,7 +5,7 @@
 
 #if INTERFACE
     enum value_e {
-        // First byte is: 000DTTTT
+        // First byte is: 00DDTTTT
         // T - type
         // D - data (bool value, whether int is big, etc)
         VALUE_TYPE_ERR,
@@ -19,13 +19,16 @@
         VALUE_TYPES
     };
 
-#   define VALUE_TYPE_MASK   0x0f
+#   define VALUE_HEADER_MASK_TYPE   0x0f
+#   define VALUE_HEADER_MASK_DATA1  0x10
+#   define VALUE_HEADER_MASK_DATA2  0x20
 
-#   define GET_VALUE_TYPE(value) (*(value))
+#   define GET_VALUE_HEADER(value) (*(value))
+#   define GET_VALUE_TYPE(value) (*(value) & VALUE_HEADER_MASK_TYPE)
 #   define GET_VALUE_REFCOUNT(value) (*(int *)((value) + VALUE_REFCOUNT_OFFSET))
 #   define GET_VALUE_PAYLOAD(value, T) ((T *)((value) + VALUE_PAYLOAD_OFFSET))
 
-#   define GET_VALUE_BOOL(value)    (GET_VALUE_TYPE(value) & 0x10)
+#   define GET_VALUE_BOOL(value)    (GET_VALUE_HEADER(value) & VALUE_HEADER_MASK_DATA1)
 #   define GET_VALUE_INT(value)     GET_VALUE_PAYLOAD(value, union int_t)
 #   define GET_VALUE_SYM(value)     GET_VALUE_PAYLOAD(value, struct sym_t)
 #   define GET_VALUE_LIST(value)    GET_VALUE_PAYLOAD(value, struct list_t)
@@ -33,8 +36,19 @@
 #   define GET_VALUE_LAMBDA(value)  GET_VALUE_PAYLOAD(value, struct lambda_t)
 #   define GET_VALUE_STR(value)     GET_VALUE_PAYLOAD(value, struct str_t)
 
-#   define SET_VALUE_TRUE(value)    (GET_VALUE_TYPE(value) |= 0x10)
-#   define SET_VALUE_FALSE(value)   (GET_VALUE_TYPE(value) &= ~0x10)
+#   define SET_VALUE_TRUE(value)    (GET_VALUE_HEADER(value) |= VALUE_HEADER_MASK_DATA1)
+#   define SET_VALUE_FALSE(value)   (GET_VALUE_HEADER(value) &= ~VALUE_HEADER_MASK_DATA1)
+
+#   define VALUE_IS(value, type) ((value) != NULL && GET_VALUE_TYPE(value) == type)
+
+#   define VALUE_IS_ERR(value)     VALUE_IS(value, VALUE_TYPE_ERR)
+#   define VALUE_IS_BOOL(value)    VALUE_IS(value, VALUE_TYPE_BOOL)
+#   define VALUE_IS_INT(value)     VALUE_IS(value, VALUE_TYPE_INT)
+#   define VALUE_IS_SYM(value)     VALUE_IS(value, VALUE_TYPE_SYM)
+#   define VALUE_IS_LIST(value)    VALUE_IS(value, VALUE_TYPE_LIST)
+#   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
+#   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
+#   define VALUE_IS_STR(value)     VALUE_IS(value, VALUE_TYPE_STR)
 #endif
 
 const int VALUE_REFCOUNT_OFFSET   = 1;
@@ -55,7 +69,7 @@ size_t get_value_type_size(int type){
     return VALUE_PAYLOAD_OFFSET + VALUE_SIZES[type];
 }
 size_t get_value_size(char *value){
-    int type = GET_VALUE_TYPE(value) & VALUE_TYPE_MASK;
+    int type = GET_VALUE_TYPE(value);
     return get_value_type_size(type);
 }
 
@@ -295,11 +309,28 @@ void prettyprint_obj_node(struct obj_node_t *node, int depth){
  * VALUE MAKERS *
  ****************/
 
+char *make_value_err(){
+    const int type = VALUE_TYPE_ERR;
+    char *value = malloc(get_value_type_size(type));
+    if(value == NULL)return NULL;
+    GET_VALUE_HEADER(value) = type;
+    return value;
+}
+
+char *make_value_bool(int b){
+    const int type = VALUE_TYPE_BOOL;
+    char *value = malloc(get_value_type_size(type));
+    if(value == NULL)return NULL;
+    GET_VALUE_HEADER(value) = type;
+    if(b)SET_VALUE_TRUE(value);
+    return value;
+}
+
 char *make_value_int(int i){
     const int type = VALUE_TYPE_INT;
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
-    GET_VALUE_TYPE(value) = type;
+    GET_VALUE_HEADER(value) = type;
     GET_VALUE_INT(value)->i = i;
     return value;
 }
@@ -308,7 +339,7 @@ char *make_value_sym(struct name_entry_t *name){
     const int type = VALUE_TYPE_SYM;
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
-    GET_VALUE_TYPE(value) = type;
+    GET_VALUE_HEADER(value) = type;
     GET_VALUE_SYM(value)->name = name;
     return value;
 }
@@ -317,7 +348,7 @@ char *make_value_list(struct list_t *list, char *val, char *next){
     const int type = VALUE_TYPE_LIST;
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
-    GET_VALUE_TYPE(value) = type;
+    GET_VALUE_HEADER(value) = type;
     init_list(GET_VALUE_LIST(value), val, next);
     return value;
 }
@@ -326,7 +357,7 @@ char *make_value_obj(){
     const int type = VALUE_TYPE_OBJ;
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
-    GET_VALUE_TYPE(value) = type;
+    GET_VALUE_HEADER(value) = type;
     init_obj(GET_VALUE_OBJ(value));
     return value;
 }
@@ -335,7 +366,7 @@ char *make_value_lambda(const struct lambda_template_t *template){
     const int type = VALUE_TYPE_LAMBDA;
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
-    GET_VALUE_TYPE(value) = type;
+    GET_VALUE_HEADER(value) = type;
     init_lambda(GET_VALUE_LAMBDA(value), template);
     return value;
 }
@@ -344,7 +375,7 @@ char *make_value_str(const char *s){
     const int type = VALUE_TYPE_STR;
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
-    GET_VALUE_TYPE(value) = type;
+    GET_VALUE_HEADER(value) = type;
     char *s2 = strdup(s);
     if(s2 == NULL){
         // free value
@@ -401,7 +432,7 @@ void print_value(const char *value){
         case VALUE_TYPE_OBJ:    print_obj(GET_VALUE_OBJ(value)); break;
         case VALUE_TYPE_LAMBDA: print_lambda(GET_VALUE_LAMBDA(value)); break;
         case VALUE_TYPE_STR:    print_str(GET_VALUE_STR(value)); break;
-        default: printf("Unknown(%i)", GET_VALUE_TYPE(value)); break;
+        default: printf("Unknown(type=%i header=%i)", GET_VALUE_TYPE(value), GET_VALUE_HEADER(value)); break;
     }
 }
 

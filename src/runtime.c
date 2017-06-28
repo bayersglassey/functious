@@ -38,6 +38,19 @@ struct runtime_code_stack_t *make_runtime_code_stack(const struct action_slice_t
     return stack;
 }
 
+struct runtime_stack_t *pop_runtime_stack(struct runtime_stack_t *stack){
+    if(stack == NULL)return NULL;
+    struct runtime_stack_t *next = stack->next;
+    // free stack
+    return next;
+}
+struct runtime_code_stack_t *pop_runtime_code_stack(struct runtime_code_stack_t *stack){
+    if(stack == NULL)return NULL;
+    struct runtime_code_stack_t *next = stack->next;
+    // free stack
+    return next;
+}
+
 void prettyprint_runtime_stack(struct runtime_stack_t *stack){
     printf("Stack:\n");
     while(stack != NULL){
@@ -118,7 +131,60 @@ int runtime_step(struct runtime_t *runtime){
     printf("RUNNING ACTION: "); print_action(action); printf("\n");
 
     switch(*action){
-        case ACTION_DUP: {
+        case ACTION_NONE: {
+            break;
+        } case ACTION_APPLY: {
+            break;
+        } case ACTION_MKLAMBDA: {
+            break;
+        } case ACTION_LITERAL: {
+            char *value = GET_ACTION_DATA(action, char *);
+            struct runtime_stack_t *new_stack = make_runtime_stack(value, runtime->stack);
+            if(new_stack == NULL){err_msg = "Could not grow stack"; goto err;}
+            attach_value(value);
+            runtime->stack = new_stack;
+            break;
+        } case ACTION_COMMENT: {
+            break;
+        }
+
+        #define CASE_ACTION_MKVALUE(value) { \
+            if((value) == NULL){err_msg = "Could not allocate memory for value"; goto err;} \
+            struct runtime_stack_t *new_stack = make_runtime_stack((value), runtime->stack); \
+            if(new_stack == NULL){err_msg = "Could not grow stack"; goto err;} \
+            runtime->stack = new_stack; \
+        }
+        case ACTION_ERR: {
+            char *value = make_value_err();
+            CASE_ACTION_MKVALUE(value);
+            break;
+        } case ACTION_TRUE: {
+            char *value = make_value_bool(1);
+            CASE_ACTION_MKVALUE(value);
+            break;
+        } case ACTION_FALSE: {
+            char *value = make_value_bool(0);
+            CASE_ACTION_MKVALUE(value);
+            break;
+        }
+
+        case ACTION_SETPROPDEF: {
+            break;
+        } case ACTION_SETPROP: {
+            break;
+        } case ACTION_GETPROPDEF: {
+            break;
+        } case ACTION_GETPROP: {
+            break;
+        } case ACTION_SETVAR: {
+            break;
+        } case ACTION_GETVAR: {
+            break;
+        } case ACTION_GETUPVAL: {
+            break;
+        } case ACTION_PROP: {
+            break;
+        } case ACTION_DUP: {
             if(runtime->stack == NULL){err_msg = "Tried to dup a NULL stack"; goto err;}
             char *value = runtime->stack->value;
             struct runtime_stack_t *new_stack = make_runtime_stack(value, runtime->stack);
@@ -128,7 +194,8 @@ int runtime_step(struct runtime_t *runtime){
             break;
         } case ACTION_DROP: {
             if(runtime->stack == NULL){err_msg = "Tried to drop a NULL stack"; goto err;}
-            runtime->stack = runtime->stack->next;
+            detach_value(runtime->stack->value);
+            runtime->stack = pop_runtime_stack(runtime->stack);
             break;
         } case ACTION_SWAP: {
             struct runtime_stack_t *stack0 = runtime->stack;
@@ -138,13 +205,6 @@ int runtime_step(struct runtime_t *runtime){
             stack0->next = stack1->next;
             stack1->next = stack0;
             runtime->stack = stack1;
-            break;
-        } case ACTION_LITERAL: {
-            char *value = GET_ACTION_DATA(action, char *);
-            struct runtime_stack_t *new_stack = make_runtime_stack(value, runtime->stack);
-            if(new_stack == NULL){err_msg = "Could not grow stack"; goto err;}
-            attach_value(value);
-            runtime->stack = new_stack;
             break;
         } case ACTION_THENELSE: {
             /*
@@ -158,14 +218,91 @@ int runtime_step(struct runtime_t *runtime){
             if(runtime->stack == NULL){err_msg = "Tried to print a NULL stack"; goto err;}
             print_value(runtime->stack->value);
             printf("\n");
-            runtime->stack = runtime->stack->next;
+            detach_value(runtime->stack->value);
+            runtime->stack = pop_runtime_stack(runtime->stack);
             break;
-        } case ACTION_BREAKPOINT: {
-            runtime->debug ^= 1;
         } case ACTION_PRINTSTACK: {
             prettyprint_runtime_stack(runtime->stack);
             break;
-        } default: break;
+        } case ACTION_BREAKPOINT: {
+            runtime->debug ^= 1;
+            break;
+        } case ACTION_ASSERT: {
+            break;
+        } case ACTION_MKOBJ: {
+            char *value = make_value_obj();
+            CASE_ACTION_MKVALUE(value);
+            break;
+        } case ACTION_MKLIST: {
+            break;
+        } case ACTION_HEAD: {
+            break;
+        } case ACTION_TAIL: {
+            break;
+        } case ACTION_PUSH: {
+            break;
+        } case ACTION_POP: {
+            break;
+        } case ACTION_EQ: {
+            break;
+        }
+
+        #define CASE_ACTION_IS(type) { \
+            if(runtime->stack == NULL){err_msg = "NULL stack"; goto err;} \
+            char *value = runtime->stack->value; \
+            char *new_value = make_value_bool(VALUE_IS(value, type)); \
+            detach_value(value); \
+            runtime->stack->value = new_value; \
+        }
+
+        case ACTION_IS_INT: {
+            CASE_ACTION_IS(VALUE_TYPE_INT);
+            break;
+        } case ACTION_IS_STR: {
+            CASE_ACTION_IS(VALUE_TYPE_STR);
+            break;
+        } case ACTION_IS_SYM: {
+            CASE_ACTION_IS(VALUE_TYPE_SYM);
+            break;
+        } case ACTION_IS_LAMBDA: {
+            CASE_ACTION_IS(VALUE_TYPE_LAMBDA);
+            break;
+        } case ACTION_IS_OBJ: {
+            CASE_ACTION_IS(VALUE_TYPE_OBJ);
+            break;
+        } case ACTION_IS_LIST: {
+            CASE_ACTION_IS(VALUE_TYPE_LIST);
+            break;
+        } case ACTION_IS_BOOL: {
+            CASE_ACTION_IS(VALUE_TYPE_BOOL);
+            break;
+        } case ACTION_IS_ERR: {
+            CASE_ACTION_IS(VALUE_TYPE_ERR);
+            break;
+        }
+
+        case ACTION_IS_EMPTY: {
+            if(runtime->stack == NULL){err_msg = "NULL stack"; goto err;}
+            char *value = runtime->stack->value;
+            char *new_value = !VALUE_IS_LIST(value)?
+                make_value_err()
+            :
+                make_value_bool(!(GET_VALUE_HEADER(value) & VALUE_HEADER_MASK_DATA1))
+            ;
+            detach_value(value);
+            // attach_value(new_value);
+            runtime->stack->value = new_value;
+            break;
+        } case ACTION_REC: {
+            break;
+        } case ACTION_FUNCTIOUS: {
+            break;
+        } case ACTION_VERSION: {
+            break;
+        } default: {
+            err_msg = "Unrecognized action";
+            goto err;
+        }
     }
 
     action += action_size;

@@ -1,22 +1,22 @@
 
 #define ACTION_TITLES { \
-    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", \
+    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
     "SetPropDef", "SetProp", "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Prop", \
     "Dup", "Drop", "Swap", "ThenElse", \
     "Print", "PrintStack", "Breakpoint", "Assert", "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", "Eq", \
-    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
+    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 
 #define ACTION_KEYWORDS { \
-    "", "@", "", "", "", "err", \
+    "", "@", "", "", "", "err", "true", "false", \
     "=..", "=.", "..", ".", "=", "", "", ".", \
     "dup", "drop", "swap", "", \
     "print", "printstack", "breakpoint", "assert", "$", "", "head", "tail", "push", "pop", "==", \
-    "is_empty", "is_int", "is_str", "is_sym", "is_fun", "is_obj", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
+    "is_empty", "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
 };
 
 #define ACTION_STACK_EFFECTS { \
-    0, -1, 1, 1, 0, 1, \
+    0, -1, 1, 1, 0, 1, 1, 1, \
     -1, -1, 0, 0, -1, 1, 1, -1, \
     1, -1, 0, 0, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, -1, \
@@ -30,7 +30,10 @@
         ACTION_MKLAMBDA,    // [...]
         ACTION_LITERAL,     // 123 "abc" [...]
         ACTION_COMMENT,     // # comment
-        ACTION_ERR,         // ,err
+        ACTION_ERR,
+        ACTION_TRUE,
+        ACTION_FALSE,
+
         ACTION_SETPROPDEF,  // =..x
         ACTION_SETPROP,     // =.x
         ACTION_GETPROPDEF,  // ..x
@@ -39,29 +42,33 @@
         ACTION_GETVAR,      // x
         ACTION_GETUPVAL,    // x
         ACTION_PROP,        // .
+
         ACTION_DUP,
         ACTION_DROP,
         ACTION_SWAP,
-        ACTION_THENELSE,
+        ACTION_THENELSE,    // ? : ;
+
         ACTION_PRINT,
         ACTION_PRINTSTACK,
         ACTION_BREAKPOINT,
         ACTION_ASSERT,
-        ACTION_MKOBJ,
-        ACTION_MKLIST,
+        ACTION_MKOBJ,       // $
+        ACTION_MKLIST,      // '
         ACTION_HEAD,
         ACTION_TAIL,
         ACTION_PUSH,
         ACTION_POP,
-        ACTION_EQ,
+        ACTION_EQ,          // ==
+
+        ACTION_IS_EMPTY,
         ACTION_IS_INT,
         ACTION_IS_STR,
         ACTION_IS_SYM,
-        ACTION_IS_FUN,
+        ACTION_IS_LAMBDA,
         ACTION_IS_OBJ,
         ACTION_IS_LIST,
         ACTION_IS_BOOL,
-        ACTION_IS_EMPTY,
+        ACTION_IS_ERR,
         ACTION_REC,
         ACTION_FUNCTIOUS,
         ACTION_VERSION,

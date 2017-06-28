@@ -30,21 +30,21 @@ void prettyprint_action_slices_core(const struct action_slice_t *action_slice,in
 void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
-    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", \
+    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
     "SetPropDef", "SetProp", "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Prop", \
     "Dup", "Drop", "Swap", "ThenElse", \
     "Print", "PrintStack", "Breakpoint", "Assert", "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", "Eq", \
-    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsFun", "IsObj", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
+    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
-    "", "@", "", "", "", "err", \
+    "", "@", "", "", "", "err", "true", "false", \
     "=..", "=.", "..", ".", "=", "", "", ".", \
     "dup", "drop", "swap", "", \
     "print", "printstack", "breakpoint", "assert", "$", "", "head", "tail", "push", "pop", "==", \
-    "is_empty", "is_int", "is_str", "is_sym", "is_fun", "is_obj", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
+    "is_empty", "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
 };
 #define ACTION_STACK_EFFECTS { \
-    0, -1, 1, 1, 0, 1, \
+    0, -1, 1, 1, 0, 1, 1, 1, \
     -1, -1, 0, 0, -1, 1, 1, -1, \
     1, -1, 0, 0, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, -1, \
@@ -56,7 +56,10 @@ enum action_e {
         ACTION_MKLAMBDA,    // [...]
         ACTION_LITERAL,     // 123 "abc" [...]
         ACTION_COMMENT,     // # comment
-        ACTION_ERR,         // ,err
+        ACTION_ERR,
+        ACTION_TRUE,
+        ACTION_FALSE,
+
         ACTION_SETPROPDEF,  // =..x
         ACTION_SETPROP,     // =.x
         ACTION_GETPROPDEF,  // ..x
@@ -65,29 +68,33 @@ enum action_e {
         ACTION_GETVAR,      // x
         ACTION_GETUPVAL,    // x
         ACTION_PROP,        // .
+
         ACTION_DUP,
         ACTION_DROP,
         ACTION_SWAP,
-        ACTION_THENELSE,
+        ACTION_THENELSE,    // ? : ;
+
         ACTION_PRINT,
         ACTION_PRINTSTACK,
         ACTION_BREAKPOINT,
         ACTION_ASSERT,
-        ACTION_MKOBJ,
-        ACTION_MKLIST,
+        ACTION_MKOBJ,       // $
+        ACTION_MKLIST,      // '
         ACTION_HEAD,
         ACTION_TAIL,
         ACTION_PUSH,
         ACTION_POP,
-        ACTION_EQ,
+        ACTION_EQ,          // ==
+
+        ACTION_IS_EMPTY,
         ACTION_IS_INT,
         ACTION_IS_STR,
         ACTION_IS_SYM,
-        ACTION_IS_FUN,
+        ACTION_IS_LAMBDA,
         ACTION_IS_OBJ,
         ACTION_IS_LIST,
         ACTION_IS_BOOL,
-        ACTION_IS_EMPTY,
+        ACTION_IS_ERR,
         ACTION_REC,
         ACTION_FUNCTIOUS,
         ACTION_VERSION,
@@ -252,6 +259,8 @@ struct runtime_code_stack_t {
     };
 struct runtime_stack_t *make_runtime_stack(char *value,struct runtime_stack_t *next);
 struct runtime_code_stack_t *make_runtime_code_stack(const struct action_slice_t *action_slices,struct runtime_code_stack_t *next);
+struct runtime_stack_t *pop_runtime_stack(struct runtime_stack_t *stack);
+struct runtime_code_stack_t *pop_runtime_code_stack(struct runtime_code_stack_t *stack);
 void prettyprint_runtime_stack(struct runtime_stack_t *stack);
 void prettyprint_runtime_code_stack(struct runtime_code_stack_t *stack);
 typedef struct runtime_t runtime_t;
@@ -265,7 +274,7 @@ struct runtime_t {
 struct runtime_t *make_runtime(const struct nametable_t *nametable,const struct action_slice_t *action_slices);
 int runtime_step(struct runtime_t *runtime);
 enum value_e {
-        // First byte is: 000DTTTT
+        // First byte is: 00DDTTTT
         // T - type
         // D - data (bool value, whether int is big, etc)
         VALUE_TYPE_ERR,
@@ -279,13 +288,16 @@ enum value_e {
         VALUE_TYPES
     };
 typedef enum value_e value_e;
-#   define VALUE_TYPE_MASK   0x0f
-#   define GET_VALUE_TYPE(value) (*(value))
+#   define VALUE_HEADER_MASK_TYPE   0x0f
+#   define VALUE_HEADER_MASK_DATA1  0x10
+#   define VALUE_HEADER_MASK_DATA2  0x20
+#   define GET_VALUE_HEADER(value) (*(value))
+#   define GET_VALUE_TYPE(value) (*(value) & VALUE_HEADER_MASK_TYPE)
 extern const int VALUE_REFCOUNT_OFFSET;
 #   define GET_VALUE_REFCOUNT(value) (*(int *)((value) + VALUE_REFCOUNT_OFFSET))
 extern const int VALUE_PAYLOAD_OFFSET;
 #   define GET_VALUE_PAYLOAD(value, T) ((T *)((value) + VALUE_PAYLOAD_OFFSET))
-#   define GET_VALUE_BOOL(value)    (GET_VALUE_TYPE(value) & 0x10)
+#   define GET_VALUE_BOOL(value)    (GET_VALUE_HEADER(value) & VALUE_HEADER_MASK_DATA1)
 typedef union int_t int_t;
 typedef struct bigint_t bigint_t;
 union int_t {
@@ -321,8 +333,17 @@ struct str_t {
         char *s;
     };
 #   define GET_VALUE_STR(value)     GET_VALUE_PAYLOAD(value, struct str_t)
-#   define SET_VALUE_TRUE(value)    (GET_VALUE_TYPE(value) |= 0x10)
-#   define SET_VALUE_FALSE(value)   (GET_VALUE_TYPE(value) &= ~0x10)
+#   define SET_VALUE_TRUE(value)    (GET_VALUE_HEADER(value) |= VALUE_HEADER_MASK_DATA1)
+#   define SET_VALUE_FALSE(value)   (GET_VALUE_HEADER(value) &= ~VALUE_HEADER_MASK_DATA1)
+#   define VALUE_IS(value, type) ((value) != NULL && GET_VALUE_TYPE(value) == type)
+#   define VALUE_IS_ERR(value)     VALUE_IS(value, VALUE_TYPE_ERR)
+#   define VALUE_IS_BOOL(value)    VALUE_IS(value, VALUE_TYPE_BOOL)
+#   define VALUE_IS_INT(value)     VALUE_IS(value, VALUE_TYPE_INT)
+#   define VALUE_IS_SYM(value)     VALUE_IS(value, VALUE_TYPE_SYM)
+#   define VALUE_IS_LIST(value)    VALUE_IS(value, VALUE_TYPE_LIST)
+#   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
+#   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
+#   define VALUE_IS_STR(value)     VALUE_IS(value, VALUE_TYPE_STR)
 size_t get_value_type_size(int type);
 size_t get_value_size(char *value);
 void attach_value(char *value);
@@ -346,6 +367,8 @@ struct bigint_t {
         // Placeholder for now
         int i;
     };
+char *make_value_err();
+char *make_value_bool(int b);
 char *make_value_int(int i);
 char *make_value_sym(struct name_entry_t *name);
 char *make_value_list(struct list_t *list,char *val,char *next);

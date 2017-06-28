@@ -171,6 +171,24 @@ int runtime_step(struct runtime_t *runtime){
         case ACTION_SETPROPDEF: {
             break;
         } case ACTION_SETPROP: {
+            struct runtime_stack_t *stack0 = runtime->stack;
+            if(stack0 == NULL){err_msg = "NULL stack"; goto err;}
+            struct runtime_stack_t *stack1 = stack0->next;
+            if(stack1 == NULL){err_msg = "single-element stack"; goto err;}
+            char *value0 = stack0->value;
+            char *value1 = stack1->value;
+
+            char *new_value = make_value_obj();
+            if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
+
+            const struct sym_t *sym = GET_ACTION_DATA(action, const struct sym_t *);
+            printf("FROM NODES: %p\n", GET_VALUE_OBJ(value1)->nodes);
+            printf("TO NODES: %p\n", GET_VALUE_OBJ(new_value)->nodes);
+            //GET_VALUE_OBJ(new_value)->nodes = obj_node_set(GET_VALUE_OBJ(value1)->nodes, sym->name->sym_i, value0);
+
+            detach_value(value1);
+            stack1->value = new_value;
+            runtime->stack = pop_runtime_stack(stack0);
             break;
         } case ACTION_GETPROPDEF: {
             break;
@@ -228,6 +246,7 @@ int runtime_step(struct runtime_t *runtime){
             runtime->debug ^= 1;
             break;
         } case ACTION_ASSERT: {
+            // ???
             break;
         } case ACTION_MKOBJ: {
             char *value = make_value_obj();
@@ -254,7 +273,6 @@ int runtime_step(struct runtime_t *runtime){
             detach_value(value); \
             runtime->stack->value = new_value; \
         }
-
         case ACTION_IS_INT: {
             CASE_ACTION_IS(VALUE_TYPE_INT);
             break;

@@ -139,16 +139,58 @@ struct runtime_t *make_runtime(const struct functious_compiler_t *compiler){
     if(runtime == NULL)goto err;
     struct runtime_code_stack_t *code_stack = make_runtime_code_stack(compiler->code_stack->action_slices, NULL);
     if(code_stack == NULL)goto err;
+    struct runtime_env_stack_t *var_env = make_runtime_env_stack(env_len(compiler->var_env), NULL);
+    if(var_env == NULL)goto err;
+    struct runtime_env_stack_t *upval_env = make_runtime_env_stack(0, NULL);
+    if(upval_env == NULL)goto err;
+
     runtime->debug = 0;
     runtime->verbosity = 0;
     runtime->nametable = compiler->nametable;
     runtime->code_stack = code_stack;
-    runtime->var_env = make_runtime_env_stack(env_len(compiler->var_env), NULL);
-    runtime->upval_env = make_runtime_env_stack(0, NULL);
+    runtime->var_env = var_env;
+    runtime->upval_env = upval_env;
     runtime->stack = NULL;
     return runtime;
 err:
     return NULL;
+}
+
+int runtime_call(struct runtime_t *runtime, struct lambda_t *lambda, char *value){
+    const struct lambda_template_t *template = lambda->template;
+    int n_vars = template->n_vars;
+    int n_upvals = template->n_upvals;
+
+    struct runtime_stack_t *stack = make_runtime_stack(value, runtime->stack);
+    if(stack == NULL)goto err;
+    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(template->action_slices, runtime->code_stack);
+    if(code_stack == NULL)goto err;
+    struct runtime_env_stack_t *var_env = make_runtime_env_stack(n_vars, runtime->var_env);
+    if(var_env == NULL)goto err;
+    struct runtime_env_stack_t *upval_env = make_runtime_env_stack(n_upvals, runtime->upval_env);
+    if(upval_env == NULL)goto err;
+
+    int n_var_upvals = template->n_var_upvals;
+    int *upval_is = template->upval_is;
+
+    for(int i=0; i < n_upvals; i++){
+        int upval_i = upval_is[i];
+        char *upval = (upval_i < n_var_upvals)?
+            runtime->var_env->values[upval_i]
+        :
+            runtime->upval_env->values[upval_i - n_var_upvals]
+        ;
+        attach_value(upval);
+        upval_env->values[i] = upval;
+    }
+
+    runtime->stack = stack;
+    runtime->code_stack = code_stack;
+    runtime->var_env = var_env;
+    runtime->upval_env = upval_env;
+    return 0;
+err:
+    return -1;
 }
 
 int runtime_run(struct runtime_t *runtime){
@@ -179,7 +221,7 @@ int runtime_run(struct runtime_t *runtime){
         }
         int debug = runtime->debug;
 
-        if(runtime->verbosity >= 1){printf("RUNNING ACTION: "); print_action(runtime->code_stack->action_slices->actions); printf("\n");}
+        if(runtime->verbosity >= 1 || debug){printf("RUNNING ACTION: "); print_action(runtime->code_stack->action); printf("\n");}
 
         RET_IF_LTZ(runtime_step(runtime));
 
@@ -194,6 +236,29 @@ int runtime_run(struct runtime_t *runtime){
     return 0;
 }
 
+int runtime_inc_action(struct runtime_t *runtime){
+    struct runtime_code_stack_t *code_stack = runtime->code_stack;
+    const struct action_slice_t *action_slice = code_stack->action_slices;
+    const char *action = code_stack->action;
+    size_t action_size = get_action_size(*action);
+    action += action_size;
+    if(action >= action_slice->actions + action_slice->actions_len){
+        action_slice = action_slice->next;
+        if(action_slice != NULL){
+            code_stack->action_slices = action_slice;
+            code_stack->action = action_slice->actions;
+            return 0;
+        }else{
+            code_stack = code_stack->next;
+            runtime->code_stack = code_stack;
+        }
+        return 0;
+    }else{
+        code_stack->action = action;
+        return 0;
+    }
+}
+
 int runtime_step(struct runtime_t *runtime){
     const char *err_msg = "";
     struct runtime_code_stack_t *code_stack = runtime->code_stack;
@@ -202,15 +267,55 @@ int runtime_step(struct runtime_t *runtime){
     if(action_slice == NULL){err_msg = "NULL action_slice"; goto err;}
     const char *action = code_stack->action;
     if(action == NULL){err_msg = "NULL action"; goto err;}
-    size_t action_size = get_action_size(*action);
+    // size_t action_size = get_action_size(*action);
+
+    #define CASE_ACTION_MKVALUE(value) { \
+        if((value) == NULL){err_msg = "Could not allocate memory for value"; goto err;} \
+        struct runtime_stack_t *new_stack = make_runtime_stack((value), runtime->stack); \
+        if(new_stack == NULL){err_msg = "Could not grow stack"; goto err;} \
+        runtime->stack = new_stack; \
+    }
+    #define CASE_ACTION_PUSH(value) { \
+        struct runtime_stack_t *new_stack = make_runtime_stack((value), runtime->stack); \
+        if(new_stack == NULL){err_msg = "Could not grow stack"; goto err;} \
+        attach_value(value); \
+        runtime->stack = new_stack; \
+    }
+    #define CASE_ACTION_IS(type) { \
+        if(runtime->stack == NULL){err_msg = "NULL stack"; goto err;} \
+        char *value = runtime->stack->value; \
+        char *new_value = make_value_bool(VALUE_IS(value, type)); \
+        if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;} \
+        detach_value(value); \
+        runtime->stack->value = new_value; \
+    }
 
     switch(*action){
+
         case ACTION_NONE: {
             break;
         } case ACTION_APPLY: {
-            break;
+            runtime_inc_action(runtime);
+
+            struct runtime_stack_t *stack0 = runtime->stack;
+            if(stack0 == NULL){err_msg = "NULL stack"; goto err;}
+            struct runtime_stack_t *stack1 = stack0->next;
+            if(stack1 == NULL){err_msg = "single-element stack"; goto err;}
+            char *value0 = stack0->value;
+            char *value1 = stack1->value;
+
+            if(!(VALUE_IS_LAMBDA(value1))){err_msg = "Not a lambda"; goto err;}
+
+            runtime->stack = pop_runtime_stack(runtime->stack);
+            runtime->stack = pop_runtime_stack(runtime->stack);
+            RET_IF_LTZ(runtime_call(runtime, GET_VALUE_LAMBDA(value1), value0));
+
+            detach_value(value0);
+            goto dont_inc_action;
         } case ACTION_MKLAMBDA: {
             struct lambda_template_t *template = GET_ACTION_DATA(action, struct lambda_template_t *);
+            char *value = make_value_lambda(template);
+            CASE_ACTION_MKVALUE(value);
             break;
         } case ACTION_LITERAL: {
             char *value = GET_ACTION_DATA(action, char *);
@@ -223,12 +328,6 @@ int runtime_step(struct runtime_t *runtime){
             break;
         }
 
-        #define CASE_ACTION_MKVALUE(value) { \
-            if((value) == NULL){err_msg = "Could not allocate memory for value"; goto err;} \
-            struct runtime_stack_t *new_stack = make_runtime_stack((value), runtime->stack); \
-            if(new_stack == NULL){err_msg = "Could not grow stack"; goto err;} \
-            runtime->stack = new_stack; \
-        }
         case ACTION_ERR: {
             char *value = make_value_err();
             CASE_ACTION_MKVALUE(value);
@@ -243,12 +342,6 @@ int runtime_step(struct runtime_t *runtime){
             break;
         }
 
-        #define CASE_ACTION_PUSH(value) { \
-            struct runtime_stack_t *new_stack = make_runtime_stack((value), runtime->stack); \
-            if(new_stack == NULL){err_msg = "Could not grow stack"; goto err;} \
-            attach_value(value); \
-            runtime->stack = new_stack; \
-        }
         case ACTION_SETPROPDEF: {
             break;
         } case ACTION_SETPROP: {
@@ -347,12 +440,14 @@ int runtime_step(struct runtime_t *runtime){
             break;
         } case ACTION_PRINT: {
             if(runtime->stack == NULL){err_msg = "Tried to print a NULL stack"; goto err;}
+            printf("PRINT: ");
             print_value(runtime->stack->value);
             printf("\n");
             detach_value(runtime->stack->value);
             runtime->stack = pop_runtime_stack(runtime->stack);
             break;
         } case ACTION_PRINTSTACK: {
+            printf("PRINTSTACK:\n");
             prettyprint_runtime_stack(runtime->stack);
             break;
         } case ACTION_BREAKPOINT: {
@@ -379,14 +474,6 @@ int runtime_step(struct runtime_t *runtime){
             break;
         }
 
-        #define CASE_ACTION_IS(type) { \
-            if(runtime->stack == NULL){err_msg = "NULL stack"; goto err;} \
-            char *value = runtime->stack->value; \
-            char *new_value = make_value_bool(VALUE_IS(value, type)); \
-            if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;} \
-            detach_value(value); \
-            runtime->stack->value = new_value; \
-        }
         case ACTION_IS_INT: {
             CASE_ACTION_IS(VALUE_TYPE_INT);
             break;
@@ -438,22 +525,10 @@ int runtime_step(struct runtime_t *runtime){
         }
     }
 
-    action += action_size;
-    if(action >= action_slice->actions + action_slice->actions_len){
-        action_slice = action_slice->next;
-        if(action_slice != NULL){
-            code_stack->action_slices = action_slice;
-            code_stack->action = action_slice->actions;
-            return 0;
-        }else{
-            code_stack = code_stack->next;
-            runtime->code_stack = code_stack;
-        }
-        return 0;
-    }else{
-        code_stack->action = action;
-        return 0;
-    }
+    return runtime_inc_action(runtime);
+
+dont_inc_action:
+    return 0;
 err:
     printf("ERROR: At ");
     print_action(action);

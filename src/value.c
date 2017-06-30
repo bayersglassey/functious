@@ -115,7 +115,7 @@ int init_lambda(struct lambda_t *lambda, const struct lambda_template_t *templat
     int n_upvals = template->n_upvals;
     char **upvals = malloc(sizeof(*lambda->upvals) * n_upvals);
     for(int i=0; i<n_upvals; i++){
-        upvals[i] = NULL;
+        upvals[i] = make_value_err();
         if(upvals[i] == NULL){
             for(int j=0; j<i; j++){/* free upvals[j] */}
             return -1;
@@ -430,6 +430,8 @@ void print_obj(const struct obj_t *obj){
 void print_lambda(const struct lambda_t *lambda){
     printf("Lambda");
     if(lambda == NULL){printf(" NULL"); return;}
+    printf(" ");
+    print_lambda_template(lambda->template);
 }
 void print_str(const struct str_t *ss){
     printf("Str");

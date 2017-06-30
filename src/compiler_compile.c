@@ -206,16 +206,16 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
 
                 int n_parent_vars = env_len(parent_var_env);
                 struct env_frame_node_t *frame_node = compiler->upval_env->frame_nodes;
-                int upval_i = 0;
+                int i = 0;
                 while(frame_node != NULL){
                     const struct name_entry_t *name = frame_node->name;
                     int var_i;
                     if(var_i = env_find(parent_var_env, name), var_i >= 0){
                         //printf("FOUND PARENT VAR: #%i %s\n", var_i, name->name);
-                        template->upvals[upval_i] = var_i;
+                        template->upval_is[i] = var_i;
                     }else if(var_i = env_add(parent_upval_env, name), var_i >= 0){
                         //printf("FOUND PARENT UPVAL: #%i %s\n", var_i, name->name);
-                        template->upvals[upval_i] = n_parent_vars + var_i;
+                        template->upval_is[i] = n_parent_vars + var_i;
                     }else{
                         PRINT_COMPILER_ROW();
                         printf("ERROR: Could not find or add: ");
@@ -225,7 +225,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                     }
 
                     frame_node = frame_node->next;
-                    upval_i++;
+                    i++;
                 }
             }
 

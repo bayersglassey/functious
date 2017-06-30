@@ -13,12 +13,12 @@
     struct lambda_template_t {
         struct action_slice_t *action_slices;
 
-        // The upvals are indices into *either* the parent's var_env or upval_env.
-        // For a given upval, if upval < n_var_upvals then upval is an index into parent's vars.
-        // If upval >= n_var_upvals then (upval - n_var_upvals) is an index into parent's upvals.
+        // The upval_is are indices into *either* the parent's var_env or upval_env.
+        // For a given upval_i, if upval_i < n_var_upvals then upval_i is an index into parent's vars.
+        // If upval_i >= n_var_upvals then (upval_i - n_var_upvals) is an index into parent's upvals.
         int n_var_upvals;
         int n_upvals;
-        int *upvals;
+        int *upval_is;
 
         int n_vars;
         struct lambda_template_t *next;
@@ -33,16 +33,16 @@ struct lambda_template_t *make_lambda_template(struct action_slice_t *action_sli
     template->n_upvals = n_upvals;
     template->n_vars = n_vars;
     template->next = next;
-    int *upvals = template->upvals = malloc(sizeof(*upvals) * n_upvals);
-    if(n_upvals > 0 && upvals == NULL)goto err;
-    for(int i=0; i<n_upvals; i++)upvals[i] = -1;
+    int *upval_is = template->upval_is = malloc(sizeof(*upval_is) * n_upvals);
+    if(n_upvals > 0 && upval_is == NULL)goto err;
+    for(int i=0; i<n_upvals; i++)upval_is[i] = -1;
     return template;
 err:
     // free template
     return NULL;
 }
 
-void print_lambda_template(struct lambda_template_t *template){
+void print_lambda_template(const struct lambda_template_t *template){
     printf("LambdaTemplate");
     if(template == NULL){printf(" NULL"); return;}
 
@@ -55,13 +55,13 @@ void print_lambda_template(struct lambda_template_t *template){
     int n_var_upvals = template->n_var_upvals;
     int n_upvals = template->n_upvals;
     int n_vars = template->n_vars;
-    int *upvals = template->upvals;
+    int *upval_is = template->upval_is;
     printf(" n_vars=%i upvals=(", n_vars);
-    for(int upval_i = 0; upval_i < n_upvals; upval_i++){
-        int upval = upvals[upval_i];
-        if(upval_i > 0)printf(" ");
-        if(upval < n_var_upvals)printf("var #%i", upval);
-        else printf("upval #%i", upval - n_var_upvals);
+    for(int i = 0; i < n_upvals; i++){
+        int upval_i = upval_is[i];
+        if(i > 0)printf(" ");
+        if(upval_i < n_var_upvals)printf("var #%i", upval_i);
+        else printf("upval #%i", upval_i - n_var_upvals);
     }
     printf(")");
 }

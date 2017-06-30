@@ -107,18 +107,18 @@ typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {
         struct action_slice_t *action_slices;
 
-        // The upvals are indices into *either* the parent's var_env or upval_env.
-        // For a given upval, if upval < n_var_upvals then upval is an index into parent's vars.
-        // If upval >= n_var_upvals then (upval - n_var_upvals) is an index into parent's upvals.
+        // The upval_is are indices into *either* the parent's var_env or upval_env.
+        // For a given upval_i, if upval_i < n_var_upvals then upval_i is an index into parent's vars.
+        // If upval_i >= n_var_upvals then (upval_i - n_var_upvals) is an index into parent's upvals.
         int n_var_upvals;
         int n_upvals;
-        int *upvals;
+        int *upval_is;
 
         int n_vars;
         struct lambda_template_t *next;
     };
 struct lambda_template_t *make_lambda_template(struct action_slice_t *action_slices,int n_var_upvals,int n_upvals,int n_vars,struct lambda_template_t *next);
-void print_lambda_template(struct lambda_template_t *template);
+void print_lambda_template(const struct lambda_template_t *template);
 typedef struct env_frame_node_t env_frame_node_t;
 typedef struct name_entry_t name_entry_t;
 struct env_frame_node_t {
@@ -283,7 +283,10 @@ struct runtime_t {
         struct runtime_stack_t *stack;
     };
 struct runtime_t *make_runtime(const struct functious_compiler_t *compiler);
+typedef struct lambda_t lambda_t;
+int runtime_call(struct runtime_t *runtime,struct lambda_t *lambda,char *value);
 int runtime_run(struct runtime_t *runtime);
+int runtime_inc_action(struct runtime_t *runtime);
 int runtime_step(struct runtime_t *runtime);
 enum value_e {
         // First byte is: 00DDTTTT
@@ -334,7 +337,6 @@ struct obj_t {
         struct obj_node_t *nodes;
     };
 #   define GET_VALUE_OBJ(value)     GET_VALUE_PAYLOAD(value, struct obj_t)
-typedef struct lambda_t lambda_t;
 struct lambda_t {
         const struct lambda_template_t *template;
         char **upvals;

@@ -352,16 +352,16 @@ void init_lambda(struct lambda_t *lambda,const struct lambda_template_t *templat
 void init_list(struct list_t *list,char *value,char *next);
 struct obj_node_t {
         int refcount;
-        int sym_i;
+        const struct name_entry_t *name;
         char *value;
         struct obj_node_t *less;
         struct obj_node_t *more;
     };
 void print_name_entry(const struct name_entry_t *name);
 void init_obj(struct obj_t *obj);
-struct obj_node_t *make_obj_node(int sym_i,char *value);
-char *obj_node_get(struct obj_node_t *node,int sym_i);
-struct obj_node_t *obj_node_set(struct obj_node_t *node0,int sym_i,char *value);
+struct obj_node_t *make_obj_node(const struct name_entry_t *name,char *value);
+char *obj_node_get(struct obj_node_t *node,const struct name_entry_t *name);
+struct obj_node_t *obj_node_set(struct obj_node_t *node0,const struct name_entry_t *name,char *value);
 void prettyprint_obj_node(struct obj_node_t *node,int depth);
 struct bigint_t {
         // Placeholder for now

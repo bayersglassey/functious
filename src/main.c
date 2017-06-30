@@ -32,7 +32,6 @@ int nametable_test(){
             (s), \
             node->name.sym_i \
         ); \
-        printf("\n"); \
     }
     struct nametable_t *table = make_nametable();
 
@@ -90,26 +89,33 @@ int nametable_test(){
 }
 
 int object_test(){
-    #define NODE_SET(node, sym_i, value) { \
-        printf("NODE_SET(%s, %i, %s)\n", #node, (sym_i), #value); \
-        (node) = obj_node_set((node), (sym_i), (value)); \
+    #define NODE_SET(node, name_entry, value) { \
+        printf("NODE_SET(%s, %s, %i, %s)\n", #node, (name_entry)->name, (name_entry)->sym_i, #value); \
+        (node) = obj_node_set((node), (name_entry), (value)); \
         prettyprint_obj_node((node), 1); \
         printf("\n"); \
     }
+    struct nametable_t *table = make_nametable();
     struct obj_node_t *node1 = NULL;
     struct obj_node_t *node2 = NULL;
 
+    struct name_entry_t *A = &nametable_get(table, "A", 1)->name;
+    struct name_entry_t *B = &nametable_get(table, "B", 1)->name;
+    struct name_entry_t *C = &nametable_get(table, "C", 1)->name;
+    struct name_entry_t *D = &nametable_get(table, "D", 1)->name;
+    struct name_entry_t *E = &nametable_get(table, "E", 1)->name;
+
     printf("NODE TEST:\n\n");
 
-    NODE_SET(node1, 0, make_value_int(0));
-    NODE_SET(node1, 3, make_value_int(3));
-    NODE_SET(node1, 2, make_value_int(2));
-    NODE_SET(node1, 6, make_value_int(6));
-    NODE_SET(node1, 0, make_value_int(0));
+    NODE_SET(node1, A, make_value_int(0));
+    NODE_SET(node1, C, make_value_int(3));
+    NODE_SET(node1, B, make_value_int(2));
+    NODE_SET(node1, E, make_value_int(6));
+    NODE_SET(node1, A, make_value_int(0));
 
     node2 = node1;
-    NODE_SET(node2, 5, make_value_int(5));
-    NODE_SET(node2, 3, make_value_int(3));
+    NODE_SET(node2, D, make_value_int(5));
+    NODE_SET(node2, C, make_value_int(3));
 
     return 0;
     #undef NODE_SET

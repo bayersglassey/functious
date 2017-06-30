@@ -181,10 +181,13 @@ int runtime_step(struct runtime_t *runtime){
             char *new_value = make_value_obj();
             if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
 
-            const struct sym_t *sym = GET_ACTION_DATA(action, const struct sym_t *);
-            printf("FROM NODES: %p\n", GET_VALUE_OBJ(value1)->nodes);
-            printf("TO NODES: %p\n", GET_VALUE_OBJ(new_value)->nodes);
-            //GET_VALUE_OBJ(new_value)->nodes = obj_node_set(GET_VALUE_OBJ(value1)->nodes, sym->name->sym_i, value0);
+            struct name_entry_t *name = GET_ACTION_DATA(action, struct name_entry_t *);
+            struct obj_node_t *new_node = obj_node_set(
+                GET_VALUE_OBJ(value1)->nodes,
+                name,
+                value0
+            );
+            GET_VALUE_OBJ(new_value)->nodes = new_node;
 
             detach_value(value1);
             stack1->value = new_value;
@@ -193,6 +196,23 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_GETPROPDEF: {
             break;
         } case ACTION_GETPROP: {
+            struct runtime_stack_t *stack0 = runtime->stack;
+            if(stack0 == NULL){err_msg = "NULL stack"; goto err;}
+            char *value0 = stack0->value;
+
+            struct name_entry_t *name = GET_ACTION_DATA(action, struct name_entry_t *);
+            char *value = obj_node_get(
+                GET_VALUE_OBJ(value0)->nodes,
+                name
+            );
+
+            if(value == NULL){
+                value = make_value_err();
+                if(value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
+            }else attach_value(value);
+
+            detach_value(value0);
+            stack0->value = value;
             break;
         } case ACTION_SETVAR: {
             break;

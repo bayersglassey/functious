@@ -150,7 +150,7 @@ void init_list(struct list_t *list, char *value, char *next){
 
     struct obj_node_t {
         int refcount;
-        int sym_i;
+        const struct name_entry_t *name;
         char *value;
         struct obj_node_t *less;
         struct obj_node_t *more;
@@ -172,11 +172,11 @@ void init_obj(struct obj_t *obj){
     obj->nodes = NULL;
 }
 
-struct obj_node_t *make_obj_node(int sym_i, char *value){
+struct obj_node_t *make_obj_node(const struct name_entry_t *name, char *value){
     struct obj_node_t *node = malloc(sizeof(*node));
     if(node == NULL)return NULL;
     node->refcount = 1;
-    node->sym_i = sym_i;
+    node->name = name;
     node->value = value;
     if(value != NULL)attach_value(value);
     node->less = NULL;
@@ -184,11 +184,13 @@ struct obj_node_t *make_obj_node(int sym_i, char *value){
     return node;
 }
 
-char *obj_node_get(struct obj_node_t *node, int sym_i){
+char *obj_node_get(struct obj_node_t *node, const struct name_entry_t *name){
+    int sym_i = name->sym_i;
     while(node != NULL){
-        if(sym_i == node->sym_i){
+        int node_sym_i = node->name->sym_i;
+        if(sym_i == node_sym_i){
             return node->value;
-        }else if(sym_i < node->sym_i){
+        }else if(sym_i < node_sym_i){
             node = node->less;
         }else{
             node = node->more;
@@ -197,7 +199,7 @@ char *obj_node_get(struct obj_node_t *node, int sym_i){
     return NULL;
 }
 
-struct obj_node_t *obj_node_set(struct obj_node_t *node0, int sym_i, char *value){
+struct obj_node_t *obj_node_set(struct obj_node_t *node0, const struct name_entry_t *name, char *value){
     /*
         Right now our algorithm assumes it's setting a different value than was previously
         stored at the given key (that is, sym_i).
@@ -213,31 +215,33 @@ struct obj_node_t *obj_node_set(struct obj_node_t *node0, int sym_i, char *value
     struct obj_node_t *node = node0;
     struct obj_node_t *new_node0 = NULL;
     struct obj_node_t **new_node_ptr = &new_node0;
+    int sym_i = name->sym_i;
 
     while(node != NULL){
-        struct obj_node_t *new_node = make_obj_node(node->sym_i, NULL);
+        struct obj_node_t *new_node = make_obj_node(node->name, NULL);
         if(new_node == NULL)goto err;
 
         *new_node_ptr = new_node;
+        int node_sym_i = node->name->sym_i;
 
-        if(sym_i <= node->sym_i && node->more != NULL){
+        if(sym_i <= node_sym_i && node->more != NULL){
             new_node->more = node->more;
             node->more->refcount++;
         }
 
-        if(sym_i >= node->sym_i && node->less != NULL){
+        if(sym_i >= node_sym_i && node->less != NULL){
             new_node->less = node->less;
             node->less->refcount++;
         }
 
-        if(sym_i == node->sym_i){
+        if(sym_i == node_sym_i){
             new_node->value = value;
             attach_value(value);
             return new_node0;
         }else{
             new_node->value = node->value;
             attach_value(node->value);
-            if(sym_i < node->sym_i){
+            if(sym_i < node_sym_i){
                 node = node->less;
                 new_node_ptr = &new_node->less;
             }else{
@@ -247,7 +251,7 @@ struct obj_node_t *obj_node_set(struct obj_node_t *node0, int sym_i, char *value
         }
     }
     {
-        struct obj_node_t *new_node = make_obj_node(sym_i, value);
+        struct obj_node_t *new_node = make_obj_node(name, value);
         if(new_node == NULL)goto err;
 
         *new_node_ptr = new_node;
@@ -266,7 +270,9 @@ void prettyprint_obj_node(struct obj_node_t *node, int depth){
     if(node->less != NULL)prettyprint_obj_node(node->less, depth+1);
 
     for(int i=0; i<depth; i++)printf("  ");
-    printf("Node refcount=%i sym_i=%i ", node->refcount, node->sym_i);
+    printf("Node refcount=%i name=", node->refcount);
+    print_name_entry(node->name);
+    printf(" ");
     print_value(node->value);
     printf("\n");
 
@@ -408,6 +414,8 @@ void print_list(const struct list_t *list){
 void print_obj(const struct obj_t *obj){
     printf("Obj");
     if(obj == NULL){printf(" NULL"); return;}
+    if(obj->nodes == NULL)printf(" Empty");
+    else printf(" Non-empty");
 }
 void print_lambda(const struct lambda_t *lambda){
     printf("Lambda");

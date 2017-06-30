@@ -110,12 +110,19 @@ void detach_value(char *value){
     };
 #endif
 
-void init_lambda(struct lambda_t *lambda, const struct lambda_template_t *template){
+int init_lambda(struct lambda_t *lambda, const struct lambda_template_t *template){
     lambda->template = template;
     int n_upvals = template->n_upvals;
     char **upvals = malloc(sizeof(*lambda->upvals) * n_upvals);
-    for(int i=0; i<n_upvals; i++)upvals[i] = NULL;
+    for(int i=0; i<n_upvals; i++){
+        upvals[i] = NULL;
+        if(upvals[i] == NULL){
+            for(int j=0; j<i; j++){/* free upvals[j] */}
+            return -1;
+        }
+    }
     lambda->upvals = upvals;
+    return 0;
 }
 
 /********
@@ -373,8 +380,11 @@ char *make_value_lambda(const struct lambda_template_t *template){
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
     GET_VALUE_HEADER(value) = type;
-    init_lambda(GET_VALUE_LAMBDA(value), template);
+    int e = init_lambda(GET_VALUE_LAMBDA(value), template);
+    if(e<0)goto err;
     return value;
+err:
+    return NULL;
 }
 
 char *make_value_str(const char *s){

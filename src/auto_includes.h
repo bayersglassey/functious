@@ -251,6 +251,12 @@ struct runtime_stack_t {
         char *value;
         struct runtime_stack_t *next;
     };
+typedef struct runtime_env_stack_t runtime_env_stack_t;
+struct runtime_env_stack_t {
+        int n_values;
+        char **values;
+        struct runtime_env_stack_t *next;
+    };
 typedef struct runtime_code_stack_t runtime_code_stack_t;
 struct runtime_code_stack_t {
         const struct action_slice_t *action_slices;
@@ -258,10 +264,13 @@ struct runtime_code_stack_t {
         struct runtime_code_stack_t *next;
     };
 struct runtime_stack_t *make_runtime_stack(char *value,struct runtime_stack_t *next);
+struct runtime_env_stack_t *make_runtime_env_stack(int n_values,struct runtime_env_stack_t *next);
 struct runtime_code_stack_t *make_runtime_code_stack(const struct action_slice_t *action_slices,struct runtime_code_stack_t *next);
 struct runtime_stack_t *pop_runtime_stack(struct runtime_stack_t *stack);
+struct runtime_env_stack_t *pop_runtime_env_stack(struct runtime_env_stack_t *stack);
 struct runtime_code_stack_t *pop_runtime_code_stack(struct runtime_code_stack_t *stack);
 void prettyprint_runtime_stack(struct runtime_stack_t *stack);
+void prettyprint_runtime_env_stack(struct runtime_env_stack_t *stack);
 void prettyprint_runtime_code_stack(struct runtime_code_stack_t *stack);
 typedef struct runtime_t runtime_t;
 struct runtime_t {
@@ -269,9 +278,12 @@ struct runtime_t {
         int verbosity;
         const struct nametable_t *nametable;
         struct runtime_code_stack_t *code_stack;
+        struct runtime_env_stack_t *var_env;
+        struct runtime_env_stack_t *upval_env;
         struct runtime_stack_t *stack;
     };
-struct runtime_t *make_runtime(const struct nametable_t *nametable,const struct action_slice_t *action_slices);
+struct runtime_t *make_runtime(const struct functious_compiler_t *compiler);
+int runtime_run(struct runtime_t *runtime);
 int runtime_step(struct runtime_t *runtime);
 enum value_e {
         // First byte is: 00DDTTTT
@@ -348,7 +360,7 @@ size_t get_value_type_size(int type);
 size_t get_value_size(char *value);
 void attach_value(char *value);
 void detach_value(char *value);
-void init_lambda(struct lambda_t *lambda,const struct lambda_template_t *template);
+int init_lambda(struct lambda_t *lambda,const struct lambda_template_t *template);
 void init_list(struct list_t *list,char *value,char *next);
 struct obj_node_t {
         int refcount;

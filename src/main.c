@@ -2,6 +2,7 @@
 #include "includes.h"
 #include "version.h"
 #include "util/string_utils.h"
+#include "util/util.h"
 
 
 
@@ -268,12 +269,8 @@ int main(int argc, char *argv[]){
     printf("Compiled successfully! (%i files, %i strings)\n", n_source_files, n_source_strings);
 
     if(run){
-        int e;
-        struct runtime_t *runtime = make_runtime(compiler->nametable, compiler->code_stack->action_slices);
-        while(runtime->code_stack != NULL){
-            e = runtime_step(runtime);
-            if(e < 0)return e;
-        }
+        struct runtime_t *runtime = make_runtime(compiler);
+        RET_IF_LTZ(runtime_run(runtime));
         printf("Successfully ran compiled code!\n");
         prettyprint_runtime_stack(runtime->stack);
     }

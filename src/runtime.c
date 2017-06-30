@@ -1,6 +1,7 @@
 
 #include <stdbool.h>
 #include "includes.h"
+#include "util/util.h"
 
 
 
@@ -12,6 +13,12 @@
     struct runtime_stack_t {
         char *value;
         struct runtime_stack_t *next;
+    };
+
+    struct runtime_env_stack_t {
+        int n_values;
+        char **values;
+        struct runtime_env_stack_t *next;
     };
 
     struct runtime_code_stack_t {
@@ -29,6 +36,23 @@ struct runtime_stack_t *make_runtime_stack(char *value, struct runtime_stack_t *
     stack->next = next;
     return stack;
 }
+struct runtime_env_stack_t *make_runtime_env_stack(int n_values, struct runtime_env_stack_t *next){
+    struct runtime_env_stack_t *stack = malloc(sizeof(*stack));
+    if(stack == NULL)return NULL;
+    char **values = malloc(sizeof(*values));
+    if(values == NULL)return NULL;
+    for(int i=0; i<n_values; i++){
+        values[i] = make_value_err();
+        if(values[i] == NULL)goto err;
+    }
+    stack->values = values;
+    stack->n_values = n_values;
+    stack->next = next;
+    return stack;
+err:
+    // free values, stack
+    return NULL;
+}
 struct runtime_code_stack_t *make_runtime_code_stack(const struct action_slice_t *action_slices, struct runtime_code_stack_t *next){
     struct runtime_code_stack_t *stack = malloc(sizeof(*stack));
     if(stack == NULL)return NULL;
@@ -41,6 +65,12 @@ struct runtime_code_stack_t *make_runtime_code_stack(const struct action_slice_t
 struct runtime_stack_t *pop_runtime_stack(struct runtime_stack_t *stack){
     if(stack == NULL)return NULL;
     struct runtime_stack_t *next = stack->next;
+    // free stack
+    return next;
+}
+struct runtime_env_stack_t *pop_runtime_env_stack(struct runtime_env_stack_t *stack){
+    if(stack == NULL)return NULL;
+    struct runtime_env_stack_t *next = stack->next;
     // free stack
     return next;
 }
@@ -57,6 +87,20 @@ void prettyprint_runtime_stack(struct runtime_stack_t *stack){
         printf("  ");
         print_value(stack->value);
         printf("\n");
+        stack = stack->next;
+    }
+}
+void prettyprint_runtime_env_stack(struct runtime_env_stack_t *stack){
+    printf("EnvStack:\n");
+    while(stack != NULL){
+        printf("  Node:\n");
+        char **values = stack->values;
+        int n_values = stack->n_values;
+        for(int i=0; i < n_values; i++){
+            printf("    ");
+            print_value(values[i]);
+            printf("\n");
+        }
         stack = stack->next;
     }
 }
@@ -82,24 +126,72 @@ void prettyprint_runtime_code_stack(struct runtime_code_stack_t *stack){
         int verbosity;
         const struct nametable_t *nametable;
         struct runtime_code_stack_t *code_stack;
+        struct runtime_env_stack_t *var_env;
+        struct runtime_env_stack_t *upval_env;
         struct runtime_stack_t *stack;
     };
 #endif
 
 
-struct runtime_t *make_runtime(const struct nametable_t *nametable, const struct action_slice_t *action_slices){
+//struct runtime_t *make_runtime(const struct nametable_t *nametable, const struct action_slice_t *action_slices){
+struct runtime_t *make_runtime(const struct functious_compiler_t *compiler){
     struct runtime_t *runtime = malloc(sizeof(*runtime));
     if(runtime == NULL)goto err;
-    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(action_slices, NULL);
+    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(compiler->code_stack->action_slices, NULL);
     if(code_stack == NULL)goto err;
     runtime->debug = 0;
     runtime->verbosity = 0;
-    runtime->nametable = nametable;
+    runtime->nametable = compiler->nametable;
     runtime->code_stack = code_stack;
+    runtime->var_env = make_runtime_env_stack(env_len(compiler->var_env), NULL);
+    runtime->upval_env = make_runtime_env_stack(0, NULL);
     runtime->stack = NULL;
     return runtime;
 err:
     return NULL;
+}
+
+int runtime_run(struct runtime_t *runtime){
+
+    int show_nametable = 0;
+    int show_stack = 1;
+    int show_code_stack = 0;
+    int show_var_env = 1;
+    int show_upval_env = 1;
+
+    while(runtime->code_stack != NULL){
+        if(runtime->debug){
+            char c;
+            printf(
+                "'q'uit, 'n'ametable(%i), 's'tack(%i), 'c'ode stack(%i), 'v'ar stack(%i), 'u'pval stack(%i), 'd'ebug(%i): ",
+                show_nametable, show_stack, show_code_stack, show_var_env, show_upval_env, runtime->debug
+            );
+            while(c = getchar(), c != '\n'){
+                if(c == 'q')return -1;
+                else if(c == 'n')show_nametable ^= 1;
+                else if(c == 's')show_stack ^= 1;
+                else if(c == 'c')show_code_stack ^= 1;
+                else if(c == 'v')show_var_env ^= 1;
+                else if(c == 'u')show_upval_env ^= 1;
+                else if(c == 'd')runtime->debug ^= 1;
+                else if(c == 'V')runtime->verbosity = (runtime->verbosity + 1) % 2;
+            }
+        }
+        int debug = runtime->debug;
+
+        if(runtime->verbosity >= 1){printf("RUNNING ACTION: "); print_action(runtime->code_stack->action_slices->actions); printf("\n");}
+
+        RET_IF_LTZ(runtime_step(runtime));
+
+        if(debug){
+            if(show_nametable)prettyprint_nametable(runtime->nametable);
+            if(show_stack)prettyprint_runtime_stack(runtime->stack);
+            if(show_code_stack)prettyprint_runtime_code_stack(runtime->code_stack);
+            if(show_var_env){printf("Vars "); prettyprint_runtime_env_stack(runtime->var_env);}
+            if(show_upval_env){printf("Upvals "); prettyprint_runtime_env_stack(runtime->upval_env);}
+        }
+    }
+    return 0;
 }
 
 int runtime_step(struct runtime_t *runtime){
@@ -112,30 +204,13 @@ int runtime_step(struct runtime_t *runtime){
     if(action == NULL){err_msg = "NULL action"; goto err;}
     size_t action_size = get_action_size(*action);
 
-    if(runtime->debug){
-        char c;
-        printf(
-            "'q'uit, 'n'ametable, 's'tack, 'c'ode stack, 'd'ebug(%i): ",
-            runtime->debug
-        );
-        while(c = getchar(), c != '\n'){
-            if(c == 'q')return -1;
-            else if(c == 'n')prettyprint_nametable(runtime->nametable);
-            else if(c == 's')prettyprint_runtime_stack(runtime->stack);
-            else if(c == 'c')prettyprint_runtime_code_stack(runtime->code_stack);
-            else if(c == 'd')runtime->debug ^= 1;
-            else if(c == 'V')runtime->verbosity = (runtime->verbosity + 1) % 2;
-        }
-    }
-
-    printf("RUNNING ACTION: "); print_action(action); printf("\n");
-
     switch(*action){
         case ACTION_NONE: {
             break;
         } case ACTION_APPLY: {
             break;
         } case ACTION_MKLAMBDA: {
+            struct lambda_template_t *template = GET_ACTION_DATA(action, struct lambda_template_t *);
             break;
         } case ACTION_LITERAL: {
             char *value = GET_ACTION_DATA(action, char *);
@@ -168,6 +243,12 @@ int runtime_step(struct runtime_t *runtime){
             break;
         }
 
+        #define CASE_ACTION_PUSH(value) { \
+            struct runtime_stack_t *new_stack = make_runtime_stack((value), runtime->stack); \
+            if(new_stack == NULL){err_msg = "Could not grow stack"; goto err;} \
+            attach_value(value); \
+            runtime->stack = new_stack; \
+        }
         case ACTION_SETPROPDEF: {
             break;
         } case ACTION_SETPROP: {
@@ -215,10 +296,22 @@ int runtime_step(struct runtime_t *runtime){
             stack0->value = value;
             break;
         } case ACTION_SETVAR: {
+            if(runtime->stack == NULL){err_msg = "NULL stack"; goto err;}
+            int offset = GET_ACTION_DATA(action, int);
+            char **value_ptr = runtime->var_env->values + offset;
+            detach_value(*value_ptr);
+            *value_ptr = runtime->stack->value;
+            runtime->stack = pop_runtime_stack(runtime->stack);
             break;
         } case ACTION_GETVAR: {
+            int offset = GET_ACTION_DATA(action, int);
+            char *value = runtime->var_env->values[offset];
+            CASE_ACTION_PUSH(value);
             break;
         } case ACTION_GETUPVAL: {
+            int offset = GET_ACTION_DATA(action, int);
+            char *value = runtime->upval_env->values[offset];
+            CASE_ACTION_PUSH(value);
             break;
         } case ACTION_PROP: {
             break;
@@ -290,6 +383,7 @@ int runtime_step(struct runtime_t *runtime){
             if(runtime->stack == NULL){err_msg = "NULL stack"; goto err;} \
             char *value = runtime->stack->value; \
             char *new_value = make_value_bool(VALUE_IS(value, type)); \
+            if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;} \
             detach_value(value); \
             runtime->stack->value = new_value; \
         }
@@ -327,6 +421,7 @@ int runtime_step(struct runtime_t *runtime){
             :
                 make_value_bool(!(GET_VALUE_HEADER(value) & VALUE_HEADER_MASK_DATA1))
             ;
+            if(value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
             detach_value(value);
             // attach_value(new_value);
             runtime->stack->value = new_value;

@@ -1,0 +1,97 @@
+
+# an interface for rational numbers of the form (num den '):
+
+[{,rec =gcd} =a [=b
+    b 0 == ? a :
+        gcd b @ (a %% b) @
+    ;
+]] =gcd
+
+[=num [=den
+    z = gcd num @ den @
+    (num z // den z // ')
+]] =make_rational
+
+[=x [=y
+    {x ,pop =x_num ,pop =x_den ,drop}
+    {y ,pop =y_num ,pop =y_den ,drop}
+
+    make_rational
+    ((x_num y_den **) (y_num x_den **) ++) @
+    (x_den y_den **) @
+]] =radd
+
+# etc...
+# We can turn that into a "class" like so:
+
+($
+    (make_rational 0 @ 1 @) =.r
+
+    [=m
+        [((,dup .r) m .) =.r]
+    ] =make_unary_method
+
+    [=m
+        [=x [=y
+            (m (x .r) @ (y .r) @)
+            x ,swap =.r
+        ]]
+    ] =make_binary_method
+
+    (make_unary_method rneg @) =.neg
+    (make_binary_method radd @) =.add
+    (make_binary_method rsub @) =.sub
+    # etc...
+) = Rational
+
+
+
+(1 R .)
+.add (2 R .) @
+.mul (3 R .) @
+,print
+
+PI
+.div (3 R .) @
+=angle
+
+sin angle @ =r
+r ,print
+r .mul (2 R .) @ ,print
+
+
+
+(1 R .)
+(2 R .) ..add
+(3 R .) ..mul
+,print
+
+PI
+(3 R .) ..div
+=angle
+
+sin angle @ =r
+r ,print
+r (2 R .) ..mul ,print
+
+
+[
+    ,pop =v1
+    ,pop =v2
+    ,drop
+
+    v1 0 > ?
+        atan (v2 v1 //) @
+    : v1 0 < ?
+        atan (v2 v1 //) @ PI ++
+    : v2 0 > ?
+        PI 2 //
+    : v2 0 < ?
+        PI - 2 //
+    :
+        "atan2 domain error"
+    ; ; ; ;
+] =atan2
+
+atan2 (2 3 ') @ # 0.982794
+atan2 (0 0 ') @ # "atan2 domain error"

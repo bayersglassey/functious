@@ -272,6 +272,7 @@ struct runtime_code_stack_t *pop_runtime_code_stack(struct runtime_code_stack_t 
 void prettyprint_runtime_stack(struct runtime_stack_t *stack);
 void prettyprint_runtime_env_stack(struct runtime_env_stack_t *stack);
 void prettyprint_runtime_code_stack(struct runtime_code_stack_t *stack);
+void repr_runtime_stack(struct runtime_stack_t *stack);
 typedef struct runtime_t runtime_t;
 struct runtime_t {
         int debug;
@@ -312,7 +313,9 @@ extern const int VALUE_REFCOUNT_OFFSET;
 #   define GET_VALUE_REFCOUNT(value) (*(int *)((value) + VALUE_REFCOUNT_OFFSET))
 extern const int VALUE_PAYLOAD_OFFSET;
 #   define GET_VALUE_PAYLOAD(value, T) ((T *)((value) + VALUE_PAYLOAD_OFFSET))
-#   define GET_VALUE_BOOL(value)    (GET_VALUE_HEADER(value) & VALUE_HEADER_MASK_DATA1)
+#   define GET_VALUE_DATA1(value)   (GET_VALUE_HEADER(value) & VALUE_HEADER_MASK_DATA1)
+#   define GET_VALUE_DATA2(value)   (GET_VALUE_HEADER(value) & VALUE_HEADER_MASK_DATA2)
+#   define GET_VALUE_BOOL(value)    GET_VALUE_DATA1(value)
 typedef union int_t int_t;
 typedef struct bigint_t bigint_t;
 union int_t {
@@ -358,6 +361,7 @@ struct str_t {
 #   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
 #   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
 #   define VALUE_IS_STR(value)     VALUE_IS(value, VALUE_TYPE_STR)
+#   define VALUE_IS_NONEMPTY(value) GET_VALUE_DATA1(value)
 size_t get_value_type_size(int type);
 size_t get_value_size(char *value);
 void attach_value(char *value);
@@ -390,12 +394,22 @@ char *make_value_obj();
 char *make_value_lambda(const struct lambda_template_t *template);
 char *make_value_str(const char *s);
 void print_int(const union int_t *ii);
+void repr_int(const union int_t *ii);
 void print_sym(const struct sym_t *sym);
+void repr_sym(const struct sym_t *sym);
+void print_empty_list();
+void repr_empty_list();
 void print_list(const struct list_t *list);
+void repr_list(const struct list_t *list);
 void print_obj(const struct obj_t *obj);
+void repr_obj_node(const struct obj_node_t *node);
+void repr_obj(const struct obj_t *obj);
 void print_lambda(const struct lambda_t *lambda);
+void repr_lambda(const struct lambda_t *lambda);
 void print_str(const struct str_t *ss);
+void repr_str(const struct str_t *ss);
 void print_value(const char *value);
+void repr_value(const char *value);
 #define FUNCTIOUS_VERSION_MAJOR 0
 #define FUNCTIOUS_VERSION_MINOR 0
 #define FUNCTIOUS_VERSION_PATCH 0

@@ -272,7 +272,8 @@ int main(int argc, char *argv[]){
         struct runtime_t *runtime = make_runtime(compiler);
         RET_IF_LTZ(runtime_run(runtime));
         printf("Successfully ran compiled code!\n");
-        prettyprint_runtime_stack(runtime->stack);
+        repr_runtime_stack(runtime->stack);
+        printf("\n");
     }
 
     return 0;

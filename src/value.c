@@ -27,11 +27,16 @@
 #   define GET_VALUE_TYPE(value) (*(value) & VALUE_HEADER_MASK_TYPE)
 #   define GET_VALUE_REFCOUNT(value) (*(int *)((value) + VALUE_REFCOUNT_OFFSET))
 #   define GET_VALUE_PAYLOAD(value, T) ((T *)((value) + VALUE_PAYLOAD_OFFSET))
+#   define GET_VALUE_DATA1(value)   (GET_VALUE_HEADER(value) & VALUE_HEADER_MASK_DATA1)
+#   define GET_VALUE_DATA2(value)   (GET_VALUE_HEADER(value) & VALUE_HEADER_MASK_DATA2)
 
-#   define GET_VALUE_BOOL(value)    (GET_VALUE_HEADER(value) & VALUE_HEADER_MASK_DATA1)
+#   define GET_VALUE_BOOL(value)    GET_VALUE_DATA1(value)
 #   define GET_VALUE_INT(value)     GET_VALUE_PAYLOAD(value, union int_t)
 #   define GET_VALUE_SYM(value)     GET_VALUE_PAYLOAD(value, struct sym_t)
+
+// CAREFUL WITH LISTS! If list is empty, the space for GET_VALUE_LIST isn't even allocated.
 #   define GET_VALUE_LIST(value)    GET_VALUE_PAYLOAD(value, struct list_t)
+
 #   define GET_VALUE_OBJ(value)     GET_VALUE_PAYLOAD(value, struct obj_t)
 #   define GET_VALUE_LAMBDA(value)  GET_VALUE_PAYLOAD(value, struct lambda_t)
 #   define GET_VALUE_STR(value)     GET_VALUE_PAYLOAD(value, struct str_t)
@@ -49,6 +54,8 @@
 #   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
 #   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
 #   define VALUE_IS_STR(value)     VALUE_IS(value, VALUE_TYPE_STR)
+
+#   define VALUE_IS_NONEMPTY(value) GET_VALUE_DATA1(value)
 #endif
 
 const int VALUE_REFCOUNT_OFFSET   = 1;
@@ -412,14 +419,37 @@ void print_int(const union int_t *ii){
     if(ii == NULL){printf(" NULL"); return;}
     printf(" i=%i", ii->i);
 }
+void repr_int(const union int_t *ii){
+    printf("%i", ii->i);
+}
 void print_sym(const struct sym_t *sym){
     printf("Sym");
     if(sym == NULL){printf(" NULL"); return;}
     print_name_entry(sym->name);
 }
+void repr_sym(const struct sym_t *sym){
+    printf("`%s", sym->name->name);
+}
+void print_empty_list(){
+    printf("EmptyList");
+}
+void repr_empty_list(){
+    printf("(')");
+}
 void print_list(const struct list_t *list){
     printf("List");
     if(list == NULL){printf(" NULL"); return;}
+}
+void repr_list(const struct list_t *list){
+    printf("(");
+    while(1){
+        repr_value(list->value);
+        printf(" ");
+        char *next = list->next;
+        if(!VALUE_IS_NONEMPTY(next))break;
+        list = GET_VALUE_LIST(next);
+    }
+    printf("')");
 }
 void print_obj(const struct obj_t *obj){
     printf("Obj");
@@ -427,16 +457,49 @@ void print_obj(const struct obj_t *obj){
     if(obj->nodes == NULL)printf(" Empty");
     else printf(" Non-empty");
 }
+void repr_obj_node(const struct obj_node_t *node){
+    if(node->less != NULL)repr_obj_node(node->less);
+    printf(" ");
+    repr_value(node->value);
+    printf(" =.%s", node->name->name);
+    if(node->more != NULL)repr_obj_node(node->more);
+}
+void repr_obj(const struct obj_t *obj){
+    printf("($");
+    repr_obj_node(obj->nodes);
+    printf(")");
+}
 void print_lambda(const struct lambda_t *lambda){
     printf("Lambda");
     if(lambda == NULL){printf(" NULL"); return;}
+
+    const struct lambda_template_t *template = lambda->template;
     printf(" ");
-    print_lambda_template(lambda->template);
+    print_lambda_template(template);
+}
+void repr_lambda(const struct lambda_t *lambda){
+    const struct lambda_template_t *template = lambda->template;
+    int n_upvals = template->n_upvals;
+    if(n_upvals>0){
+        char **upvals = lambda->upvals;
+        printf("(");
+        for(int i=0; i<n_upvals; i++){
+            repr_value(upvals[i]);
+            printf(" =var ");
+        }
+    }
+    printf("[");
+    printf("...");
+    printf("]");
+    if(n_upvals>0)printf(")");
 }
 void print_str(const struct str_t *ss){
     printf("Str");
     if(ss == NULL){printf(" NULL"); return;}
     printf(" s=\"%s\"", string_or_NULL(ss->s));
+}
+void repr_str(const struct str_t *ss){
+    printf("\"%s\"", ss->s);
 }
 
 void print_value(const char *value){
@@ -448,7 +511,7 @@ void print_value(const char *value){
         case VALUE_TYPE_BOOL:   printf(GET_VALUE_BOOL(value)? "True": "False"); break;
         case VALUE_TYPE_INT:    print_int(GET_VALUE_INT(value)); break;
         case VALUE_TYPE_SYM:    print_sym(GET_VALUE_SYM(value)); break;
-        case VALUE_TYPE_LIST:   print_list(GET_VALUE_LIST(value)); break;
+        case VALUE_TYPE_LIST:   print_list(VALUE_IS_NONEMPTY(value)? GET_VALUE_LIST(value): NULL); break;
         case VALUE_TYPE_OBJ:    print_obj(GET_VALUE_OBJ(value)); break;
         case VALUE_TYPE_LAMBDA: print_lambda(GET_VALUE_LAMBDA(value)); break;
         case VALUE_TYPE_STR:    print_str(GET_VALUE_STR(value)); break;
@@ -456,3 +519,16 @@ void print_value(const char *value){
     }
 }
 
+void repr_value(const char *value){
+    switch(GET_VALUE_TYPE(value)){
+        case VALUE_TYPE_ERR:    printf(",err"); break;
+        case VALUE_TYPE_BOOL:   printf(GET_VALUE_BOOL(value)? ",true": ",false"); break;
+        case VALUE_TYPE_INT:    repr_int(GET_VALUE_INT(value)); break;
+        case VALUE_TYPE_SYM:    repr_sym(GET_VALUE_SYM(value)); break;
+        case VALUE_TYPE_LIST:   if(VALUE_IS_NONEMPTY(value)){repr_list(GET_VALUE_LIST(value));}else{printf("(')");} break;
+        case VALUE_TYPE_OBJ:    repr_obj(GET_VALUE_OBJ(value)); break;
+        case VALUE_TYPE_LAMBDA: repr_lambda(GET_VALUE_LAMBDA(value)); break;
+        case VALUE_TYPE_STR:    repr_str(GET_VALUE_STR(value)); break;
+        default: printf("Unknown(type=%i header=%i)", GET_VALUE_TYPE(value), GET_VALUE_HEADER(value)); break;
+    }
+}

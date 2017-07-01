@@ -114,6 +114,16 @@ void prettyprint_runtime_code_stack(struct runtime_code_stack_t *stack){
     }
 }
 
+void repr_runtime_stack(struct runtime_stack_t *stack){
+    if(stack == NULL)return;
+    struct runtime_stack_t *next = stack->next;
+    if(next != NULL){
+        repr_runtime_stack(next);
+        printf(" ");
+    }
+    repr_value(stack->value);
+}
+
 
 
 /***********
@@ -289,6 +299,13 @@ int runtime_step(struct runtime_t *runtime){
         detach_value(value); \
         runtime->stack->value = new_value; \
     }
+    #define CASE_ACTION_POP2() \
+        struct runtime_stack_t *stack0 = runtime->stack; \
+        if(stack0 == NULL){err_msg = "NULL stack"; goto err;} \
+        struct runtime_stack_t *stack1 = stack0->next; \
+        if(stack1 == NULL){err_msg = "single-element stack"; goto err;} \
+        char *value0 = stack0->value; \
+        char *value1 = stack1->value;
 
     switch(*action){
 
@@ -297,13 +314,7 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_APPLY: {
             runtime_inc_action(runtime);
 
-            struct runtime_stack_t *stack0 = runtime->stack;
-            if(stack0 == NULL){err_msg = "NULL stack"; goto err;}
-            struct runtime_stack_t *stack1 = stack0->next;
-            if(stack1 == NULL){err_msg = "single-element stack"; goto err;}
-            char *value0 = stack0->value;
-            char *value1 = stack1->value;
-
+            CASE_ACTION_POP2();
             if(!(VALUE_IS_LAMBDA(value1))){err_msg = "Not a lambda"; goto err;}
 
             runtime->stack = pop_runtime_stack(runtime->stack);
@@ -345,12 +356,8 @@ int runtime_step(struct runtime_t *runtime){
         case ACTION_SETPROPDEF: {
             break;
         } case ACTION_SETPROP: {
-            struct runtime_stack_t *stack0 = runtime->stack;
-            if(stack0 == NULL){err_msg = "NULL stack"; goto err;}
-            struct runtime_stack_t *stack1 = stack0->next;
-            if(stack1 == NULL){err_msg = "single-element stack"; goto err;}
-            char *value0 = stack0->value;
-            char *value1 = stack1->value;
+            CASE_ACTION_POP2();
+            if(!(VALUE_IS_OBJ(value1))){err_msg = "Not an obj"; goto err;}
 
             char *new_value = make_value_obj();
             if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
@@ -407,7 +414,17 @@ int runtime_step(struct runtime_t *runtime){
             CASE_ACTION_PUSH(value);
             break;
         } case ACTION_PROP: {
-            break;
+            runtime_inc_action(runtime);
+
+            CASE_ACTION_POP2();
+            if(!(VALUE_IS_LAMBDA(value0))){err_msg = "Not a lambda"; goto err;}
+
+            runtime->stack = pop_runtime_stack(runtime->stack);
+            runtime->stack = pop_runtime_stack(runtime->stack);
+            RET_IF_LTZ(runtime_call(runtime, GET_VALUE_LAMBDA(value0), value1));
+
+            detach_value(value1);
+            goto dont_inc_action;
         } case ACTION_DUP: {
             if(runtime->stack == NULL){err_msg = "Tried to dup a NULL stack"; goto err;}
             char *value = runtime->stack->value;
@@ -506,7 +523,7 @@ int runtime_step(struct runtime_t *runtime){
             char *new_value = !VALUE_IS_LIST(value)?
                 make_value_err()
             :
-                make_value_bool(!(GET_VALUE_HEADER(value) & VALUE_HEADER_MASK_DATA1))
+                make_value_bool(!VALUE_IS_NONEMPTY(value))
             ;
             if(value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
             detach_value(value);

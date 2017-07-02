@@ -15,7 +15,7 @@
     # Start of get defn:
     [=self [=name
         [=entries
-            (entries ,is_empty) ?
+            (entries ,is_nil) ?
                 ,err
             :
                 (entries ,head)
@@ -32,7 +32,7 @@
     [=self [=name [=value
         (name value ') =new_entry
         [=entries
-            (entries ,is_empty) ?
+            (entries ,is_nil) ?
                 (new_entry ')
             :
                 entries ,head

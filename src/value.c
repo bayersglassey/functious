@@ -12,6 +12,7 @@
         VALUE_TYPE_BOOL,
         VALUE_TYPE_INT,
         VALUE_TYPE_SYM,
+        VALUE_TYPE_NIL,
         VALUE_TYPE_LIST,
         VALUE_TYPE_OBJ,
         VALUE_TYPE_LAMBDA,
@@ -33,10 +34,7 @@
 #   define GET_VALUE_BOOL(value)    GET_VALUE_DATA1(value)
 #   define GET_VALUE_INT(value)     GET_VALUE_PAYLOAD(value, union int_t)
 #   define GET_VALUE_SYM(value)     GET_VALUE_PAYLOAD(value, struct sym_t)
-
-// CAREFUL WITH LISTS! If list is empty, the space for GET_VALUE_LIST isn't even allocated.
 #   define GET_VALUE_LIST(value)    GET_VALUE_PAYLOAD(value, struct list_t)
-
 #   define GET_VALUE_OBJ(value)     GET_VALUE_PAYLOAD(value, struct obj_t)
 #   define GET_VALUE_LAMBDA(value)  GET_VALUE_PAYLOAD(value, struct lambda_t)
 #   define GET_VALUE_STR(value)     GET_VALUE_PAYLOAD(value, struct str_t)
@@ -50,12 +48,11 @@
 #   define VALUE_IS_BOOL(value)    VALUE_IS(value, VALUE_TYPE_BOOL)
 #   define VALUE_IS_INT(value)     VALUE_IS(value, VALUE_TYPE_INT)
 #   define VALUE_IS_SYM(value)     VALUE_IS(value, VALUE_TYPE_SYM)
+#   define VALUE_IS_NIL(value)     VALUE_IS(value, VALUE_TYPE_NIL)
 #   define VALUE_IS_LIST(value)    VALUE_IS(value, VALUE_TYPE_LIST)
 #   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
 #   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
 #   define VALUE_IS_STR(value)     VALUE_IS(value, VALUE_TYPE_STR)
-
-#   define VALUE_IS_NONEMPTY(value) GET_VALUE_DATA1(value)
 #endif
 
 const int VALUE_REFCOUNT_OFFSET   = 1;
@@ -67,6 +64,7 @@ size_t get_value_type_size(int type){
         0,                                   // BOOL
         sizeof(union int_t),                 // INT
         sizeof(const struct name_entry_t *), // SYM
+        0,                                   // NIL
         sizeof(struct list_t),               // LIST
         sizeof(struct obj_t),                // OBJ
         sizeof(struct lambda_t),             // LAMBDA
@@ -364,6 +362,14 @@ char *make_value_sym(struct name_entry_t *name){
     return value;
 }
 
+char *make_value_nil(){
+    const int type = VALUE_TYPE_NIL;
+    char *value = malloc(get_value_type_size(type));
+    if(value == NULL)return NULL;
+    GET_VALUE_HEADER(value) = type;
+    return value;
+}
+
 char *make_value_list(struct list_t *list, char *val, char *next){
     const int type = VALUE_TYPE_LIST;
     char *value = malloc(get_value_type_size(type));
@@ -430,12 +436,6 @@ void print_sym(const struct sym_t *sym){
 void repr_sym(const struct sym_t *sym){
     printf("`%s", sym->name->name);
 }
-void print_empty_list(){
-    printf("EmptyList");
-}
-void repr_empty_list(){
-    printf("(')");
-}
 void print_list(const struct list_t *list){
     printf("List");
     if(list == NULL){printf(" NULL"); return;}
@@ -446,7 +446,7 @@ void repr_list(const struct list_t *list){
         repr_value(list->value);
         printf(" ");
         char *next = list->next;
-        if(!VALUE_IS_NONEMPTY(next))break;
+        if(!VALUE_IS_LIST(next))break;
         list = GET_VALUE_LIST(next);
     }
     printf("')");
@@ -513,7 +513,8 @@ void print_value(const char *value){
         case VALUE_TYPE_BOOL:   printf(GET_VALUE_BOOL(value)? "True": "False"); break;
         case VALUE_TYPE_INT:    print_int(GET_VALUE_INT(value)); break;
         case VALUE_TYPE_SYM:    print_sym(GET_VALUE_SYM(value)); break;
-        case VALUE_TYPE_LIST:   print_list(VALUE_IS_NONEMPTY(value)? GET_VALUE_LIST(value): NULL); break;
+        case VALUE_TYPE_NIL:    printf("Nil"); break;
+        case VALUE_TYPE_LIST:   print_list(GET_VALUE_LIST(value)); break;
         case VALUE_TYPE_OBJ:    print_obj(GET_VALUE_OBJ(value)); break;
         case VALUE_TYPE_LAMBDA: print_lambda(GET_VALUE_LAMBDA(value)); break;
         case VALUE_TYPE_STR:    print_str(GET_VALUE_STR(value)); break;
@@ -527,7 +528,8 @@ void repr_value(const char *value){
         case VALUE_TYPE_BOOL:   printf(GET_VALUE_BOOL(value)? ",true": ",false"); break;
         case VALUE_TYPE_INT:    repr_int(GET_VALUE_INT(value)); break;
         case VALUE_TYPE_SYM:    repr_sym(GET_VALUE_SYM(value)); break;
-        case VALUE_TYPE_LIST:   if(VALUE_IS_NONEMPTY(value)){repr_list(GET_VALUE_LIST(value));}else{printf("(')");} break;
+        case VALUE_TYPE_NIL:    printf("(')"); break;
+        case VALUE_TYPE_LIST:   repr_list(GET_VALUE_LIST(value)); break;
         case VALUE_TYPE_OBJ:    repr_obj(GET_VALUE_OBJ(value)); break;
         case VALUE_TYPE_LAMBDA: repr_lambda(GET_VALUE_LAMBDA(value)); break;
         case VALUE_TYPE_STR:    repr_str(GET_VALUE_STR(value)); break;

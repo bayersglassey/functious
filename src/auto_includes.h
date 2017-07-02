@@ -33,21 +33,21 @@ void prettyprint_action_slices_core(const struct action_slice_t *action_slice,in
 void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
-    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
+    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", "Nil", \
     "SetPropDef", "SetProp", "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Prop", \
     "Dup", "Drop", "Swap", "ThenElse", \
     "Print", "PrintStack", "Breakpoint", "Assert", "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", "Eq", \
-    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
+    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsNil", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
-    "", "@", "", "", "", "err", "true", "false", \
+    "", "@", "", "", "", "err", "true", "false", "nil", \
     "=..", "=.", "..", ".", "=", "", "", ".", \
     "dup", "drop", "swap", "", \
     "print", "printstack", "breakpoint", "assert", "$", "", "head", "tail", "push", "pop", "==", \
-    "is_empty", "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
+    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_nil", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
 };
 #define ACTION_STACK_EFFECTS { \
-    0, -1, 1, 1, 0, 1, 1, 1, \
+    0, -1, 1, 1, 0, 1, 1, 1, 1, \
     -1, -1, 0, 0, -1, 1, 1, -1, \
     1, -1, 0, 0, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, -1, \
@@ -62,6 +62,7 @@ enum action_e {
         ACTION_ERR,
         ACTION_TRUE,
         ACTION_FALSE,
+        ACTION_NIL,
 
         ACTION_SETPROPDEF,  // =..x
         ACTION_SETPROP,     // =.x
@@ -89,12 +90,12 @@ enum action_e {
         ACTION_POP,
         ACTION_EQ,          // ==
 
-        ACTION_IS_EMPTY,
         ACTION_IS_INT,
         ACTION_IS_STR,
         ACTION_IS_SYM,
         ACTION_IS_LAMBDA,
         ACTION_IS_OBJ,
+        ACTION_IS_NIL,
         ACTION_IS_LIST,
         ACTION_IS_BOOL,
         ACTION_IS_ERR,
@@ -301,6 +302,7 @@ enum value_e {
         VALUE_TYPE_BOOL,
         VALUE_TYPE_INT,
         VALUE_TYPE_SYM,
+        VALUE_TYPE_NIL,
         VALUE_TYPE_LIST,
         VALUE_TYPE_OBJ,
         VALUE_TYPE_LAMBDA,
@@ -361,11 +363,11 @@ struct str_t {
 #   define VALUE_IS_BOOL(value)    VALUE_IS(value, VALUE_TYPE_BOOL)
 #   define VALUE_IS_INT(value)     VALUE_IS(value, VALUE_TYPE_INT)
 #   define VALUE_IS_SYM(value)     VALUE_IS(value, VALUE_TYPE_SYM)
+#   define VALUE_IS_NIL(value)     VALUE_IS(value, VALUE_TYPE_NIL)
 #   define VALUE_IS_LIST(value)    VALUE_IS(value, VALUE_TYPE_LIST)
 #   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
 #   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
 #   define VALUE_IS_STR(value)     VALUE_IS(value, VALUE_TYPE_STR)
-#   define VALUE_IS_NONEMPTY(value) GET_VALUE_DATA1(value)
 size_t get_value_type_size(int type);
 size_t get_value_size(char *value);
 void attach_value(char *value);
@@ -393,6 +395,7 @@ char *make_value_err();
 char *make_value_bool(int b);
 char *make_value_int(int i);
 char *make_value_sym(struct name_entry_t *name);
+char *make_value_nil();
 char *make_value_list(struct list_t *list,char *val,char *next);
 char *make_value_obj();
 char *make_value_lambda(const struct lambda_template_t *template);
@@ -401,8 +404,6 @@ void print_int(const union int_t *ii);
 void repr_int(const union int_t *ii);
 void print_sym(const struct sym_t *sym);
 void repr_sym(const struct sym_t *sym);
-void print_empty_list();
-void repr_empty_list();
 void print_list(const struct list_t *list);
 void repr_list(const struct list_t *list);
 void print_obj(const struct obj_t *obj);

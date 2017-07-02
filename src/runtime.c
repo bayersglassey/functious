@@ -366,6 +366,10 @@ int runtime_step(struct runtime_t *runtime){
             char *value = make_value_bool(0);
             CASE_ACTION_MKVALUE(value);
             break;
+        } case ACTION_NIL: {
+            char *value = make_value_nil();
+            CASE_ACTION_MKVALUE(value);
+            break;
         }
 
         case ACTION_SETPROPDEF: {
@@ -493,6 +497,14 @@ int runtime_step(struct runtime_t *runtime){
             CASE_ACTION_MKVALUE(value);
             break;
         } case ACTION_MKLIST: {
+            /*
+            char *value = make_value_list();
+            if(value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
+
+            int size = GET_ACTION_DATA(action, int);
+            for(int i = 0; i < size; i++){
+            }
+            */
             break;
         } case ACTION_HEAD: {
             break;
@@ -521,6 +533,9 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_IS_OBJ: {
             CASE_ACTION_IS(VALUE_TYPE_OBJ);
             break;
+        } case ACTION_IS_NIL: {
+            CASE_ACTION_IS(VALUE_TYPE_NIL);
+            break;
         } case ACTION_IS_LIST: {
             CASE_ACTION_IS(VALUE_TYPE_LIST);
             break;
@@ -532,20 +547,7 @@ int runtime_step(struct runtime_t *runtime){
             break;
         }
 
-        case ACTION_IS_EMPTY: {
-            if(runtime->stack == NULL){err_msg = "NULL stack"; goto err;}
-            char *value = runtime->stack->value;
-            char *new_value = !VALUE_IS_LIST(value)?
-                make_value_err()
-            :
-                make_value_bool(!VALUE_IS_NONEMPTY(value))
-            ;
-            if(value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
-            detach_value(value);
-            // attach_value(new_value);
-            runtime->stack->value = new_value;
-            break;
-        } case ACTION_REC: {
+        case ACTION_REC: {
             break;
         } case ACTION_FUNCTIOUS: {
             break;

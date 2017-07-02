@@ -1,22 +1,22 @@
 
 #define ACTION_TITLES { \
-    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
+    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", "Nil", \
     "SetPropDef", "SetProp", "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Prop", \
     "Dup", "Drop", "Swap", "ThenElse", \
     "Print", "PrintStack", "Breakpoint", "Assert", "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", "Eq", \
-    "IsEmpty", "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
+    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsNil", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 
 #define ACTION_KEYWORDS { \
-    "", "@", "", "", "", "err", "true", "false", \
+    "", "@", "", "", "", "err", "true", "false", "nil", \
     "=..", "=.", "..", ".", "=", "", "", ".", \
     "dup", "drop", "swap", "", \
     "print", "printstack", "breakpoint", "assert", "$", "", "head", "tail", "push", "pop", "==", \
-    "is_empty", "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
+    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_nil", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
 };
 
 #define ACTION_STACK_EFFECTS { \
-    0, -1, 1, 1, 0, 1, 1, 1, \
+    0, -1, 1, 1, 0, 1, 1, 1, 1, \
     -1, -1, 0, 0, -1, 1, 1, -1, \
     1, -1, 0, 0, \
     -1, 0, 0, -1, 1, 1, 0, 0, -1, 1, -1, \
@@ -33,6 +33,7 @@
         ACTION_ERR,
         ACTION_TRUE,
         ACTION_FALSE,
+        ACTION_NIL,
 
         ACTION_SETPROPDEF,  // =..x
         ACTION_SETPROP,     // =.x
@@ -60,12 +61,12 @@
         ACTION_POP,
         ACTION_EQ,          // ==
 
-        ACTION_IS_EMPTY,
         ACTION_IS_INT,
         ACTION_IS_STR,
         ACTION_IS_SYM,
         ACTION_IS_LAMBDA,
         ACTION_IS_OBJ,
+        ACTION_IS_NIL,
         ACTION_IS_LIST,
         ACTION_IS_BOOL,
         ACTION_IS_ERR,

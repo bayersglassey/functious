@@ -23,6 +23,7 @@ void print_help(){
         " -v                       Increase verbosity by 1\n"
         " -d                       Turn on debugging\n"
         " -r                       Run compiled code\n"
+        " -p                       Toggle prettyprint output\n"
     );
 }
 
@@ -175,6 +176,7 @@ int main(int argc, char *argv[]){
     int n_source_files = 0;
     int arg_i = 1;
     int run = 0;
+    int prettyprint = 0;
     struct functious_compiler_t *compiler = make_functious_compiler();
     if(argc == 1){
         print_help();
@@ -244,6 +246,9 @@ int main(int argc, char *argv[]){
                             case 'd':
                                 compiler->debug = 1;
                                 break;
+                            case 'p':
+                                prettyprint ^= 1;
+                                break;
                             case 'r':
                                 run = 1;
                                 break;
@@ -269,10 +274,11 @@ int main(int argc, char *argv[]){
     printf("Compiled successfully! (%i files, %i strings)\n", n_source_files, n_source_strings);
 
     if(run){
+        int depth = prettyprint? 0: -1;
         struct runtime_t *runtime = make_runtime(compiler);
         RET_IF_LTZ(runtime_run(runtime));
         printf("Successfully ran compiled code!\n");
-        repr_runtime_stack(runtime->stack);
+        repr_runtime_stack(depth, runtime->stack);
         printf("\n");
     }
 

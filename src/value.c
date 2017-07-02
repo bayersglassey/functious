@@ -155,11 +155,6 @@ void init_list(struct list_t *list, char *value, char *next){
 
 
 #if INTERFACE
-    struct name_entry_t {
-        int sym_i;
-        const char *name;
-    };
-
     struct obj_node_t {
         int refcount;
         const struct name_entry_t *name;
@@ -370,7 +365,7 @@ char *make_value_nil(){
     return value;
 }
 
-char *make_value_list(struct list_t *list, char *val, char *next){
+char *make_value_list(char *val, char *next){
     const int type = VALUE_TYPE_LIST;
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
@@ -420,6 +415,20 @@ char *make_value_str(const char *s){
  * VALUE PRINTERS *
  ******************/
 
+int get_new_depth(int depth){
+    return depth<0? depth: depth+1;
+}
+void print_tabs(int depth){
+    for(int i=0; i<depth; i++)printf("  ");
+}
+void print_break(int depth){
+    if(depth >= 0)printf("\n");
+}
+void print_separator(int depth){
+    if(depth < 0)printf(" ");
+    else print_break(depth);
+}
+
 void print_int(const union int_t *ii){
     printf("Int");
     if(ii == NULL){printf(" NULL"); return;}
@@ -440,16 +449,17 @@ void print_list(const struct list_t *list){
     printf("List");
     if(list == NULL){printf(" NULL"); return;}
 }
-void repr_list(const struct list_t *list){
-    printf("(");
-    while(1){
-        repr_value(list->value);
-        printf(" ");
+void repr_list(int depth, const struct list_t *list){
+    int new_depth = get_new_depth(depth);
+    print_tabs(depth); printf("(");
+    print_break(depth);
+    while(list != NULL){
+        repr_value(new_depth, list->value);
         char *next = list->next;
-        if(!VALUE_IS_LIST(next))break;
-        list = GET_VALUE_LIST(next);
+        list = VALUE_IS_LIST(next)? GET_VALUE_LIST(next): NULL;
+        print_separator(depth);
     }
-    printf("')");
+    print_tabs(depth); printf("')");
 }
 void print_obj(const struct obj_t *obj){
     printf("Obj");
@@ -457,18 +467,22 @@ void print_obj(const struct obj_t *obj){
     if(obj->nodes == NULL)printf(" Empty");
     else printf(" Non-empty");
 }
-void repr_obj_node(const struct obj_node_t *node){
+void repr_obj_node(int depth, const struct obj_node_t *node){
     if(node == NULL)return;
-    if(node->less != NULL)repr_obj_node(node->less);
-    printf(" ");
-    repr_value(node->value);
+    repr_obj_node(depth, node->less);
+
+    print_separator(depth);
+    repr_value(depth, node->value);
     printf(" =.%s", node->name->name);
-    if(node->more != NULL)repr_obj_node(node->more);
+
+    repr_obj_node(depth, node->more);
 }
-void repr_obj(const struct obj_t *obj){
-    printf("($");
-    repr_obj_node(obj->nodes);
-    printf(")");
+void repr_obj(int depth, const struct obj_t *obj){
+    int new_depth = get_new_depth(depth);
+    print_tabs(depth); printf("($");
+    repr_obj_node(new_depth, obj->nodes);
+    print_separator(depth);
+    print_tabs(depth); printf(")");
 }
 void print_lambda(const struct lambda_t *lambda){
     printf("Lambda");
@@ -478,22 +492,40 @@ void print_lambda(const struct lambda_t *lambda){
     printf(" ");
     print_lambda_template(template);
 }
-void repr_lambda(const struct lambda_t *lambda){
+void repr_lambda(int depth, const struct lambda_t *lambda){
+    int original_depth = depth;
+    int new_depth = get_new_depth(depth);
     const struct lambda_template_t *template = lambda->template;
     const struct name_entry_t **upval_names = template->upval_names;
     int n_upvals = template->n_upvals;
     if(n_upvals>0){
         char **upvals = lambda->upvals;
-        printf("(");
+        print_tabs(depth); printf("(");
+        print_break(depth);
         for(int i=0; i<n_upvals; i++){
-            repr_value(upvals[i]);
-            printf(" =%s ", upval_names[i]->name);
+            repr_value(new_depth, upvals[i]);
+            printf(" =%s", upval_names[i]->name);
+            print_separator(new_depth);
         }
+
+        depth = new_depth;
     }
-    printf("[");
-    repr_action_slice(template->var_names, template->upval_names, template->action_slices);
-    printf("]");
-    if(n_upvals>0)printf(")");
+    if(0){
+        print_tabs(depth); printf("[");
+        print_break(depth);
+        repr_action_slice(new_depth, template->var_names, template->upval_names, template->action_slices);
+        print_break(depth);
+        print_tabs(depth); printf("]");
+    }else{
+        print_tabs(depth);
+        printf("[");
+        repr_action_slice(-1, template->var_names, template->upval_names, template->action_slices);
+        printf("]");
+    }
+    if(n_upvals>0){
+        print_break(original_depth);
+        print_tabs(original_depth); printf(")");
+    }
 }
 void print_str(const struct str_t *ss){
     printf("Str");
@@ -522,17 +554,18 @@ void print_value(const char *value){
     }
 }
 
-void repr_value(const char *value){
-    switch(GET_VALUE_TYPE(value)){
-        case VALUE_TYPE_ERR:    printf(",err"); break;
-        case VALUE_TYPE_BOOL:   printf(GET_VALUE_BOOL(value)? ",true": ",false"); break;
-        case VALUE_TYPE_INT:    repr_int(GET_VALUE_INT(value)); break;
-        case VALUE_TYPE_SYM:    repr_sym(GET_VALUE_SYM(value)); break;
-        case VALUE_TYPE_NIL:    printf("(')"); break;
-        case VALUE_TYPE_LIST:   repr_list(GET_VALUE_LIST(value)); break;
-        case VALUE_TYPE_OBJ:    repr_obj(GET_VALUE_OBJ(value)); break;
-        case VALUE_TYPE_LAMBDA: repr_lambda(GET_VALUE_LAMBDA(value)); break;
-        case VALUE_TYPE_STR:    repr_str(GET_VALUE_STR(value)); break;
-        default: printf("Unknown(type=%i header=%i)", GET_VALUE_TYPE(value), GET_VALUE_HEADER(value)); break;
+void repr_value(int depth, const char *value){
+    int type = GET_VALUE_TYPE(value);
+    switch(type){
+        case VALUE_TYPE_ERR:    print_tabs(depth); printf(",err"); break;
+        case VALUE_TYPE_BOOL:   print_tabs(depth); printf(GET_VALUE_BOOL(value)? ",true": ",false"); break;
+        case VALUE_TYPE_INT:    print_tabs(depth); repr_int(GET_VALUE_INT(value)); break;
+        case VALUE_TYPE_SYM:    print_tabs(depth); repr_sym(GET_VALUE_SYM(value)); break;
+        case VALUE_TYPE_NIL:    print_tabs(depth); printf("(')"); break;
+        case VALUE_TYPE_LIST:   repr_list(depth, GET_VALUE_LIST(value)); break;
+        case VALUE_TYPE_OBJ:    repr_obj(depth, GET_VALUE_OBJ(value)); break;
+        case VALUE_TYPE_LAMBDA: repr_lambda(depth, GET_VALUE_LAMBDA(value)); break;
+        case VALUE_TYPE_STR:    print_tabs(depth); repr_str(GET_VALUE_STR(value)); break;
+        default: abort();
     }
 }

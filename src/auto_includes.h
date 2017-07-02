@@ -26,9 +26,9 @@ bool is_varaction(char action);
 size_t get_action_size(char action);
 void print_action(const char *action);
 typedef struct name_entry_t name_entry_t;
-void repr_action(const struct name_entry_t **var_names,const struct name_entry_t **upval_names,const char *action);
+void repr_action(int depth,const struct name_entry_t **var_names,const struct name_entry_t **upval_names,const char *action);
 void print_action_slice(const struct action_slice_t *action_slice);
-void repr_action_slice(const struct name_entry_t **var_names,const struct name_entry_t **upval_names,const struct action_slice_t *action_slice);
+void repr_action_slice(int depth,const struct name_entry_t **var_names,const struct name_entry_t **upval_names,const struct action_slice_t *action_slice);
 void prettyprint_action_slices_core(const struct action_slice_t *action_slice,int depth,int *n_actions,int *actions_size);
 void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
@@ -189,11 +189,11 @@ int env_frame_find(struct env_frame_node_t *node,const struct name_entry_t *name
 int env_find(struct env_node_t *node,const struct name_entry_t *name);
 int env_frame_add(struct env_frame_node_t **node_ptr,const struct name_entry_t *name);
 int env_add(struct env_node_t *node,const struct name_entry_t *name);
-typedef struct nametable_node_t nametable_node_t;
 struct name_entry_t {
         int sym_i;
         const char *name;
     };
+typedef struct nametable_node_t nametable_node_t;
 struct nametable_node_t {
         char c;
         struct name_entry_t name;
@@ -277,7 +277,7 @@ struct runtime_code_stack_t *pop_runtime_code_stack(struct runtime_code_stack_t 
 void prettyprint_runtime_stack(struct runtime_stack_t *stack);
 void prettyprint_runtime_env_stack(struct runtime_env_stack_t *stack);
 void prettyprint_runtime_code_stack(struct runtime_code_stack_t *stack);
-void repr_runtime_stack(struct runtime_stack_t *stack);
+void repr_runtime_stack(int depth,struct runtime_stack_t *stack);
 typedef struct runtime_t runtime_t;
 struct runtime_t {
         int debug;
@@ -396,25 +396,29 @@ char *make_value_bool(int b);
 char *make_value_int(int i);
 char *make_value_sym(struct name_entry_t *name);
 char *make_value_nil();
-char *make_value_list(struct list_t *list,char *val,char *next);
+char *make_value_list(char *val,char *next);
 char *make_value_obj();
 char *make_value_lambda(const struct lambda_template_t *template);
 char *make_value_str(const char *s);
+int get_new_depth(int depth);
+void print_tabs(int depth);
+void print_break(int depth);
+void print_separator(int depth);
 void print_int(const union int_t *ii);
 void repr_int(const union int_t *ii);
 void print_sym(const struct sym_t *sym);
 void repr_sym(const struct sym_t *sym);
 void print_list(const struct list_t *list);
-void repr_list(const struct list_t *list);
+void repr_list(int depth,const struct list_t *list);
 void print_obj(const struct obj_t *obj);
-void repr_obj_node(const struct obj_node_t *node);
-void repr_obj(const struct obj_t *obj);
+void repr_obj_node(int depth,const struct obj_node_t *node);
+void repr_obj(int depth,const struct obj_t *obj);
 void print_lambda(const struct lambda_t *lambda);
-void repr_lambda(const struct lambda_t *lambda);
+void repr_lambda(int depth,const struct lambda_t *lambda);
 void print_str(const struct str_t *ss);
 void repr_str(const struct str_t *ss);
 void print_value(const char *value);
-void repr_value(const char *value);
+void repr_value(int depth,const char *value);
 #define FUNCTIOUS_VERSION_MAJOR 0
 #define FUNCTIOUS_VERSION_MINOR 0
 #define FUNCTIOUS_VERSION_PATCH 0

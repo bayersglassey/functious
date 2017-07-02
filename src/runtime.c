@@ -114,14 +114,14 @@ void prettyprint_runtime_code_stack(struct runtime_code_stack_t *stack){
     }
 }
 
-void repr_runtime_stack(struct runtime_stack_t *stack){
+void repr_runtime_stack(int depth, struct runtime_stack_t *stack){
     if(stack == NULL)return;
     struct runtime_stack_t *next = stack->next;
     if(next != NULL){
-        repr_runtime_stack(next);
-        printf(" ");
+        repr_runtime_stack(depth, next);
+        print_separator(depth);
     }
-    repr_value(stack->value);
+    repr_value(depth, stack->value);
 }
 
 
@@ -497,14 +497,20 @@ int runtime_step(struct runtime_t *runtime){
             CASE_ACTION_MKVALUE(value);
             break;
         } case ACTION_MKLIST: {
-            /*
-            char *value = make_value_list();
-            if(value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
+            char *new_value = make_value_nil();
+            if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
 
             int size = GET_ACTION_DATA(action, int);
             for(int i = 0; i < size; i++){
+                struct runtime_stack_t *stack = runtime->stack;
+                if(stack == NULL){err_msg = "Not enough values on stack"; goto err;}
+                char *value = stack->value;
+                new_value = make_value_list(value, new_value);
+                if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
+                runtime->stack = pop_runtime_stack(stack);
             }
-            */
+
+            CASE_ACTION_PUSH(new_value);
             break;
         } case ACTION_HEAD: {
             break;

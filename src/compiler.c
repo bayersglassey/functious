@@ -327,6 +327,11 @@ int env_add(struct env_node_t *node, const struct name_entry_t *name){
  *************/
 
 #if INTERFACE
+    struct name_entry_t {
+        int sym_i;
+        const char *name;
+    };
+
     struct nametable_node_t {
         char c;
         struct name_entry_t name;

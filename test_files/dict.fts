@@ -33,10 +33,17 @@
     # Start of set defn:
     [=self [=name [=value
         (name value ') =new_entry
+        new_entry ,print
         [=entries
+            ,breakpoint
+            new_entry ,print
             (entries ,is_nil) ?
+                "NIL YO" ,print
+                new_entry ,print
                 (new_entry ')
+                ^ ,print
             :
+                "AINT NIL" ,print
                 {
                     entries ,head
                     ^ =entry
@@ -51,10 +58,8 @@
                 ;
             ;
         ]
-        self ,print
         (self .entries) @
-        self ,print
-        self / ,printstack =.entries
+        self / =.entries
     ]]] =.set
 
 ) =Dict

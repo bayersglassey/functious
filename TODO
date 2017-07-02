@@ -1,3 +1,12 @@
+
+July 1
+------
+
+Right now the actions which "call" make use of runtime_inc_action(),
+then goto dont_inc_action. This is ugly, and also seems to be causing
+a bug in THENELSE (at least for dict.fts).
+
+
 June 25
 -------
 

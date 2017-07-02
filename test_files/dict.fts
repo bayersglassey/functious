@@ -18,15 +18,17 @@
             (entries ,is_nil) ?
                 ,err
             :
-                (entries ,head)
-                ,pop =entry_name
-                ,pop =entry_value
-                ,drop
+                {
+                    (entries ,head)
+                    >> =entry_name
+                    >> =entry_value
+                    .
+                }
                 (entry_name name ==) ? entry_value
                 : ,rec (entries ,tail) @ ;
             ;
         ] (self .entries) @
-    ]] =..get
+    ]] =.get
 
     # Start of set defn:
     [=self [=name [=value
@@ -35,20 +37,22 @@
             (entries ,is_nil) ?
                 (new_entry ')
             :
-                entries ,head
-                ,dup =entry
-                ,pop =entry_name
-                ,pop =entry_value
-                ,drop
+                {
+                    entries ,head
+                    ^ =entry
+                    >> =entry_name
+                    >> =entry_value
+                    .
+                }
                 (entry_name name ==) ?
-                    (entries ,tail) new_entry ,push
+                    (entries ,tail) new_entry <<
                 :
-                    (,rec (entries ,tail) @) entry ,push
+                    (,rec (entries ,tail) @) entry <<
                 ;
             ;
         ] (self .entries) @
-        self ,swap =.entries
-    ]]] =..set
+        self / =.entries
+    ]]] =.set
 
 ) =Dict
 
@@ -61,37 +65,37 @@
 
 
 (Dict
-    .set `x 10 @ @
-    .set `y 20 @ @
-    .set `z 30 @ @
+    .@set `x @ 10 @
+    .@set `y @ 20 @
+    .@set `z @ 30 @
 ) =d
 
-(d .get `y @) 20 == ,assert
-(d .get `x @) 10 == ,assert
-(d .get `z @) 30 == ,assert
-(d .get `a @) ,is_err ,assert
+(d .@get `y @) 20 == ,assert
+(d .@get `x @) 10 == ,assert
+(d .@get `z @) 30 == ,assert
+(d .@get `a @) ,is_err ,assert
 
 
 ##########
 # RANDOM #
 ##########
 
-# [=f [=x [=z (f (x ,dup @) @) z @]] ,dup @] =Y
+# [=f [=x [=z (f (x ^ @) @) z @]] ^ @] =Y
 # [=f [=z (f ,rec @) z @]] =Y
 
-# [=cond [cond ? {,pop =x ,pop =y ,drop} (y x ') : ;]] =swapif
-# [=cond [cond ? ,pop ,swap ,pop ,swap ,drop ' : ;]] =swapif
+# [=cond [cond ? {>> =x >> =y .} (y x ') : ;]] =swapif
+# [=cond [cond ? >> / >> / . ' : ;]] =swapif
 
-# (swapif cond @ (x y ') @) {,pop =x ,pop =y ,drop}
-# x y {cond ? ,swap : ;} =y =x
+# (swapif cond @ (x y ') @) {>> =x >> =y .}
+# x y {cond ? / : ;} =y =x
 
-# &swapif{cond ? ,swap : ;}
+# &swapif{cond ? / : ;}
 # x y cond &swapif =y =x
 
 # &add{++}
 # 1 2 &add
 
 # &pair{(,reach ,reach ')}  # &pair{=x =y (x y ')}
-# &unpair{,pop ,swap ,pop ,swap ,drop ,swap}
+# &unpair{>> / >> / . /}
 # x y &pair =p
 # p &unpair =x =y

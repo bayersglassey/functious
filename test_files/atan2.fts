@@ -13,8 +13,8 @@
 ]] =make_rational
 
 [=x [=y
-    {x ,pop =x_num ,pop =x_den ,drop}
-    {y ,pop =y_num ,pop =y_den ,drop}
+    {x >> =x_num >> =x_den .}
+    {y >> =y_num >> =y_den .}
 
     make_rational
     ((x_num y_den **) (y_num x_den **) ++) @
@@ -28,7 +28,10 @@
     (make_rational 0 @ 1 @) =.r
 
     [=m
-        [((,dup .r) m .) =.r]
+        [=x
+            (m (x .r) @)
+            x ,swap =.r
+        ]
     ] =make_unary_method
 
     [=m
@@ -46,39 +49,28 @@
 
 
 
-(1 R .)
-.add (2 R .) @
-.mul (3 R .) @
+(1 R .@)
+.@add (2 R .@) @
+.@mul (3 R .@) @
 ,print
 
 PI
-.div (3 R .) @
+.@div (3 R .@) @
 =angle
 
 sin angle @ =r
 r ,print
-r .mul (2 R .) @ ,print
+r .@mul (2 R .@) @ ,print
 
 
 
-(1 R .)
-(2 R .) ..add
-(3 R .) ..mul
-,print
 
-PI
-(3 R .) ..div
-=angle
-
-sin angle @ =r
-r ,print
-r (2 R .) ..mul ,print
-
+# transliteration of a bc program:
 
 [
-    ,pop =v1
-    ,pop =v2
-    ,drop
+    >> =v1
+    >> =v2
+    .
 
     v1 0 > ?
         atan (v2 v1 //) @

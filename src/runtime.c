@@ -372,7 +372,7 @@ int runtime_step(struct runtime_t *runtime){
             break;
         }
 
-        case ACTION_SETPROPDEF: {
+        case ACTION_SETMETH: {
             break;
         } case ACTION_SETPROP: {
             CASE_ACTION_POP2();
@@ -393,7 +393,7 @@ int runtime_step(struct runtime_t *runtime){
             stack1->value = new_value;
             runtime->stack = pop_runtime_stack(stack0);
             break;
-        } case ACTION_GETPROPDEF: {
+        } case ACTION_GETMETH: {
             break;
         } case ACTION_GETPROP: {
             struct runtime_stack_t *stack0 = runtime->stack;
@@ -432,7 +432,7 @@ int runtime_step(struct runtime_t *runtime){
             char *value = runtime->upval_env->values[offset];
             CASE_ACTION_PUSH(value);
             break;
-        } case ACTION_PROP: {
+        } case ACTION_METH: {
             runtime_inc_action(runtime);
 
             CASE_ACTION_POP2();

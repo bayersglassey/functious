@@ -9,13 +9,13 @@
 
 # Can we make infinite lists with it?
 
-[=f [=x [=z f (x x @) @ z @]] ,dup @] =Y # old style, assumes we're defining a function
+[=f [=x [=z f (x x @) @ z @]] ^ @] =Y # old style, assumes we're defining a function
 
-[=f [,dup @ =F ~(f F @)] ,dup @] =Y # new style, we can define any type of value we want
+[=f [^ @ =F ~(f F @)] ^ @] =Y # new style, we can define any type of value we want
 
 Y [=fac ....] @ =fac
 
-~(f (x ,dup @) @) =fac
+~(f (x ^ @) @) =fac
 
 
 
@@ -23,13 +23,13 @@ Y [=fac ....] @ =fac
 
 Y [=ones 1 ones ''] @ =ones
 
-~([=ones 1 ones ''] (x ,dup @) @) =ones
+~([=ones 1 ones ''] (x ^ @) @) =ones
 
 
 ones ,head
 
-~([=ones 1 ones ''] (x ,dup @) @) ,head
-(1 ~([=ones 1 ones ''] (x ,dup @) @) '') ,head
+~([=ones 1 ones ''] (x ^ @) @) ,head
+(1 ~([=ones 1 ones ''] (x ^ @) @) '') ,head
 1
 
 
@@ -38,10 +38,10 @@ ones ,head
 
 # Can we define ones by hand in a way that's more "efficient" than using Y?..
 
-~([=x 1 ~(x ,dup @) ''] ,dup @) =ones
+~([=x 1 ~(x ^ @) ''] ^ @) =ones
 
 # ...So, yup! Because we got rid of the f used by Y.
 # The purpose of that f is just so you can ask Y to recursify your thing.
 
-# NOTE: Is this possible: ~(,dup)  .......????? The answer has to be no
+# NOTE: Is this possible: ~(^)  .......????? The answer has to be no
 

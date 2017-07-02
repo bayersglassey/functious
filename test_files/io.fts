@@ -5,8 +5,8 @@ getline
 "Enter some text: " @
 [=text
     putline
-    ("The text was: " text ..append) @
-    [,drop
+    ("The text was: " .@append text @) @
+    [.
         exit 0 @
     ] @
 ] @
@@ -37,8 +37,8 @@ line_io_syscall `putline @ =putline
     "Enter some text: " =.line
     [=text $
         `putline =.type
-        "The text was: " =.line
-        [,drop $
+        ("The text was: " .@append text @) =.line
+        [. $
             `exit =.type
             0 =.return_value
         ] =.continuation
@@ -71,8 +71,8 @@ line_io_syscall `putline @ =putline
     "Enter some text: "
     [=text
         `putline
-        ("The text was: " text ..append)
-        [,drop
+        ("The text was: " .@append text @)
+        [.
             `exit 0
         ']
     ']

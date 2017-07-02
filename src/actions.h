@@ -10,8 +10,8 @@
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", "err", "true", "false", "nil", \
     "=..", "=.", "..", ".", "=", "", "", ".", \
-    "dup", "drop", "swap", "", \
-    "print", "printstack", "breakpoint", "assert", "$", "", "head", "tail", "push", "pop", "==", \
+    "^", ".", "/", "", \
+    "print", "printstack", "breakpoint", "assert", "$", "", "head", "tail", "<<", ">>", "==", \
     "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_nil", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
 };
 
@@ -35,18 +35,19 @@
         ACTION_FALSE,
         ACTION_NIL,
 
-        ACTION_SETPROPDEF,  // =..x
+        ACTION_SETMETH,     // =.@x
         ACTION_SETPROP,     // =.x
-        ACTION_GETPROPDEF,  // ..x
+        ACTION_GETMETH,     // .@x
         ACTION_GETPROP,     // .x
+
         ACTION_SETVAR,      // =x
         ACTION_GETVAR,      // x
         ACTION_GETUPVAL,    // x
-        ACTION_PROP,        // .
 
-        ACTION_DUP,
-        ACTION_DROP,
-        ACTION_SWAP,
+        ACTION_METH,        // .@
+        ACTION_DUP,         // ^
+        ACTION_DROP,        // .
+        ACTION_SWAP,        // /
         ACTION_THENELSE,    // ? : ;
 
         ACTION_PRINT,
@@ -57,8 +58,8 @@
         ACTION_MKLIST,      // '
         ACTION_HEAD,
         ACTION_TAIL,
-        ACTION_PUSH,
-        ACTION_POP,
+        ACTION_PUSH,        // <<
+        ACTION_POP,         // >>
         ACTION_EQ,          // ==
 
         ACTION_IS_INT,
@@ -77,5 +78,5 @@
     };
 #endif
 
-#define SYMACTION_RANGE_START (ACTION_SETPROPDEF)
+#define SYMACTION_RANGE_START (ACTION_SETMETH)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)

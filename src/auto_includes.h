@@ -25,7 +25,10 @@ bool is_nameaction(char action);
 bool is_varaction(char action);
 size_t get_action_size(char action);
 void print_action(const char *action);
+typedef struct name_entry_t name_entry_t;
+void repr_action(const struct name_entry_t **var_names,const struct name_entry_t **upval_names,const char *action);
 void print_action_slice(const struct action_slice_t *action_slice);
+void repr_action_slice(const struct name_entry_t **var_names,const struct name_entry_t **upval_names,const struct action_slice_t *action_slice);
 void prettyprint_action_slices_core(const struct action_slice_t *action_slice,int depth,int *n_actions,int *actions_size);
 void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
@@ -104,7 +107,6 @@ typedef enum action_e action_e;
 #define SYMACTION_RANGE_START (ACTION_SETPROPDEF)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
 typedef struct lambda_template_t lambda_template_t;
-typedef struct name_entry_t name_entry_t;
 struct lambda_template_t {
         struct action_slice_t *action_slices;
 
@@ -117,6 +119,7 @@ struct lambda_template_t {
         const struct name_entry_t **upval_names;
 
         int n_vars;
+        const struct name_entry_t **var_names;
         struct lambda_template_t *next;
     };
 struct lambda_template_t *make_lambda_template(struct action_slice_t *action_slices,int n_var_upvals,int n_upvals,int n_vars,struct lambda_template_t *next);

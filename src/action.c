@@ -152,6 +152,43 @@ void print_action(const char *action){
         print_name_entry(GET_ACTION_DATA(action, struct name_entry_t *));
     }
 }
+void repr_action(const struct name_entry_t **var_names, const struct name_entry_t **upval_names, const char *action){
+    const char *keyword = get_action_keyword(*action);
+    if(*action == ACTION_LITERAL){
+        repr_value(GET_ACTION_DATA(action, char *));
+    }else if(*action == ACTION_COMMENT){
+        // printf("#%s\n", GET_ACTION_DATA(action, char *));
+    }else if(*action == ACTION_MKLAMBDA){
+        printf("[");
+        struct lambda_template_t *template = GET_ACTION_DATA(action, struct lambda_template_t *);
+        repr_action_slice(template->var_names, template->upval_names, template->action_slices);
+        printf("]");
+    }else if(*action == ACTION_MKLIST){
+        // int size = GET_ACTION_DATA(action, int);
+        printf("'");
+    }else if(*action == ACTION_THENELSE){
+        struct action_slice_t **thenelse_action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);
+        printf("?");
+        repr_action_slice(var_names, upval_names, thenelse_action_slices[0]);
+        printf(":");
+        repr_action_slice(var_names, upval_names, thenelse_action_slices[1]);
+        printf(";");
+    }else if(*action == ACTION_GETVAR){
+        int offset = GET_ACTION_DATA(action, int);
+        printf("%s", var_names[offset]->name);
+    }else if(*action == ACTION_GETUPVAL){
+        int offset = GET_ACTION_DATA(action, int);
+        printf("%s", upval_names[offset]->name);
+    }else if(*action == ACTION_SETVAR){
+        int offset = GET_ACTION_DATA(action, int);
+        printf("=%s", var_names[offset]->name);
+    }else if(is_nameaction(*action)){
+        struct name_entry_t *name = GET_ACTION_DATA(action, struct name_entry_t *);
+        printf("%s%s", keyword, name->name);
+    }else{
+        printf("%s", keyword);
+    }
+}
 
 void print_action_slice(const struct action_slice_t *action_slice){
     printf("Action Slice");
@@ -159,6 +196,21 @@ void print_action_slice(const struct action_slice_t *action_slice){
     printf(" <");
     print_action(action_slice->actions);
     printf("> (%i)", action_slice->actions_len);
+}
+void repr_action_slice(const struct name_entry_t **var_names, const struct name_entry_t **upval_names, const struct action_slice_t *action_slice){
+    bool first = true;
+    while(action_slice != NULL){
+        const char *actions = action_slice->actions;
+        for(int i=0; i < action_slice->actions_len;){
+            const char *action = actions + i;
+            size_t action_size = get_action_size(*action);
+            if(first)first=false;
+            else printf(" ");
+            repr_action(var_names, upval_names, action);
+            i += action_size;
+        }
+        action_slice = action_slice->next;
+    }
 }
 
 void prettyprint_action_slices_core(const struct action_slice_t *action_slice, int depth, int *n_actions, int *actions_size){

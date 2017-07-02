@@ -198,6 +198,17 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(template == NULL)return -1;
             compiler->lambda_templates = template;
 
+            if(n_vars > 0){
+                struct env_frame_node_t *frame_node = compiler->var_env->frame_nodes;
+                int i = 0;
+                while(frame_node != NULL){
+                    const struct name_entry_t *name = frame_node->name;
+                    template->var_names[i] = name;
+                    frame_node = frame_node->next;
+                    i++;
+                }
+            }
+
             if(n_upvals > 0){
 
                 // TODO: These checks and their error messages need to be improved. A lot.

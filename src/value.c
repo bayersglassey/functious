@@ -490,7 +490,7 @@ void repr_lambda(const struct lambda_t *lambda){
         }
     }
     printf("[");
-    printf("...");
+    repr_action_slice(template->var_names, template->upval_names, template->action_slices);
     printf("]");
     if(n_upvals>0)printf(")");
 }

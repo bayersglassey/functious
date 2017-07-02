@@ -168,36 +168,34 @@ err:
 
 int runtime_call(struct runtime_t *runtime, struct lambda_t *lambda, char *value){
     const struct lambda_template_t *template = lambda->template;
+
     int n_vars = template->n_vars;
     int n_upvals = template->n_upvals;
 
     struct runtime_stack_t *stack = make_runtime_stack(value, runtime->stack);
     if(stack == NULL)goto err;
-    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(template->action_slices, runtime->code_stack);
-    if(code_stack == NULL)goto err;
-    struct runtime_env_stack_t *var_env = make_runtime_env_stack(n_vars, runtime->var_env);
-    if(var_env == NULL)goto err;
-    struct runtime_env_stack_t *upval_env = make_runtime_env_stack(n_upvals, runtime->upval_env);
-    if(upval_env == NULL)goto err;
 
-    int n_var_upvals = template->n_var_upvals;
-    int *upval_is = template->upval_is;
+    // Check for the identity function, [], since that thing doesn't actually have any code to run
+    if(template->action_slices != NULL){
+        struct runtime_code_stack_t *code_stack = make_runtime_code_stack(template->action_slices, runtime->code_stack);
+        if(code_stack == NULL)goto err;
+        struct runtime_env_stack_t *var_env = make_runtime_env_stack(n_vars, runtime->var_env);
+        if(var_env == NULL)goto err;
+        struct runtime_env_stack_t *upval_env = make_runtime_env_stack(n_upvals, runtime->upval_env);
+        if(upval_env == NULL)goto err;
 
-    for(int i=0; i < n_upvals; i++){
-        int upval_i = upval_is[i];
-        char *upval = (upval_i < n_var_upvals)?
-            runtime->var_env->values[upval_i]
-        :
-            runtime->upval_env->values[upval_i - n_var_upvals]
-        ;
-        attach_value(upval);
-        upval_env->values[i] = upval;
+        for(int i=0; i < n_upvals; i++){
+            char *upval = lambda->upvals[i];
+            attach_value(upval);
+            upval_env->values[i] = upval;
+        }
+
+        runtime->code_stack = code_stack;
+        runtime->var_env = var_env;
+        runtime->upval_env = upval_env;
     }
 
     runtime->stack = stack;
-    runtime->code_stack = code_stack;
-    runtime->var_env = var_env;
-    runtime->upval_env = upval_env;
     return 0;
 err:
     return -1;
@@ -326,7 +324,24 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_MKLAMBDA: {
             struct lambda_template_t *template = GET_ACTION_DATA(action, struct lambda_template_t *);
             char *value = make_value_lambda(template);
-            CASE_ACTION_MKVALUE(value);
+            CASE_ACTION_MKVALUE(value); // careful: modifies runtime->stack
+
+            struct lambda_t *lambda = GET_VALUE_LAMBDA(value);
+
+            int n_upvals = template->n_upvals;
+            int n_var_upvals = template->n_var_upvals;
+            int *upval_is = template->upval_is;
+
+            for(int i=0; i < n_upvals; i++){
+                int upval_i = upval_is[i];
+                char *upval = (upval_i < n_var_upvals)?
+                    runtime->var_env->values[upval_i]
+                :
+                    runtime->upval_env->values[upval_i - n_var_upvals]
+                ;
+                attach_value(upval);
+                lambda->upvals[i] = upval;
+            }
             break;
         } case ACTION_LITERAL: {
             char *value = GET_ACTION_DATA(action, char *);

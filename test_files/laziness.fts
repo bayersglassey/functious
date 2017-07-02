@@ -1,0 +1,47 @@
+
+# First of all, let's introduce an op which combines MKLIST and "append":
+
+(4 5 6 ') =xs
+(1 2 3 xs '') =xs2
+
+
+~(...) # lazy value?
+
+# Can we make infinite lists with it?
+
+[=f [=x [=z f (x x @) @ z @]] ,dup @] =Y # old style, assumes we're defining a function
+
+[=f [,dup @ =F ~(f F @)] ,dup @] =Y # new style, we can define any type of value we want
+
+Y [=fac ....] @ =fac
+
+~(f (x ,dup @) @) =fac
+
+
+
+# ...Now instead of fac, let's define ones:
+
+Y [=ones 1 ones ''] @ =ones
+
+~([=ones 1 ones ''] (x ,dup @) @) =ones
+
+
+ones ,head
+
+~([=ones 1 ones ''] (x ,dup @) @) ,head
+(1 ~([=ones 1 ones ''] (x ,dup @) @) '') ,head
+1
+
+
+
+# omfg it works yo
+
+# Can we define ones by hand in a way that's more "efficient" than using Y?..
+
+~([=x 1 ~(x ,dup @) ''] ,dup @) =ones
+
+# ...So, yup! Because we got rid of the f used by Y.
+# The purpose of that f is just so you can ask Y to recursify your thing.
+
+# NOTE: Is this possible: ~(,dup)  .......????? The answer has to be no
+

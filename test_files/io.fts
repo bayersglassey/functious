@@ -1,0 +1,80 @@
+
+# USING THE INTERFACE:
+
+getline
+"Enter some text: " @
+[=text
+    putline
+    ("The text was: " text ..append) @
+    [,drop
+        exit 0 @
+    ] @
+] @
+
+
+
+# IMPLEMENTED WITH OBJECTS:
+
+[=type [=line [=continuation $
+    type =.type
+    line =.line
+    continuation =.continuation
+]]] =line_io_syscall
+
+[=return_value $
+    `exit =.type
+    return_value =.return_value
+] =exit
+
+line_io_syscall `getline @ =getline
+line_io_syscall `putline @ =putline
+
+
+# RESULT:
+
+($
+    `getline =.type
+    "Enter some text: " =.line
+    [=text $
+        `putline =.type
+        "The text was: " =.line
+        [,drop $
+            `exit =.type
+            0 =.return_value
+        ] =.continuation
+    ] =.continuation
+)
+
+
+# IMPLEMENTED WITH LISTS:
+
+[=type [=line [=continuation
+    type
+    line
+    continuation
+']]] =line_io_syscall
+
+[=return_value
+    `exit
+    return_value
+'] =exit
+
+line_io_syscall `getline @ =getline
+line_io_syscall `putline @ =putline
+
+
+
+# RESULT:
+
+(
+    `getline
+    "Enter some text: "
+    [=text
+        `putline
+        ("The text was: " text ..append)
+        [,drop
+            `exit 0
+        ']
+    ']
+')
+

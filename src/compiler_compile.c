@@ -213,9 +213,11 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                     if(var_i = env_find(parent_var_env, name), var_i >= 0){
                         //printf("FOUND PARENT VAR: #%i %s\n", var_i, name->name);
                         template->upval_is[i] = var_i;
+                        template->upval_names[i] = name;
                     }else if(var_i = env_add(parent_upval_env, name), var_i >= 0){
                         //printf("FOUND PARENT UPVAL: #%i %s\n", var_i, name->name);
                         template->upval_is[i] = n_parent_vars + var_i;
+                        template->upval_names[i] = name;
                     }else{
                         PRINT_COMPILER_ROW();
                         printf("ERROR: Could not find or add: ");

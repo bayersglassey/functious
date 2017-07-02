@@ -479,13 +479,14 @@ void print_lambda(const struct lambda_t *lambda){
 }
 void repr_lambda(const struct lambda_t *lambda){
     const struct lambda_template_t *template = lambda->template;
+    const struct name_entry_t **upval_names = template->upval_names;
     int n_upvals = template->n_upvals;
     if(n_upvals>0){
         char **upvals = lambda->upvals;
         printf("(");
         for(int i=0; i<n_upvals; i++){
             repr_value(upvals[i]);
-            printf(" =var ");
+            printf(" =%s ", upval_names[i]->name);
         }
     }
     printf("[");

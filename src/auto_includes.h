@@ -104,6 +104,7 @@ typedef enum action_e action_e;
 #define SYMACTION_RANGE_START (ACTION_SETPROPDEF)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
 typedef struct lambda_template_t lambda_template_t;
+typedef struct name_entry_t name_entry_t;
 struct lambda_template_t {
         struct action_slice_t *action_slices;
 
@@ -113,6 +114,7 @@ struct lambda_template_t {
         int n_var_upvals;
         int n_upvals;
         int *upval_is;
+        const struct name_entry_t **upval_names;
 
         int n_vars;
         struct lambda_template_t *next;
@@ -120,7 +122,6 @@ struct lambda_template_t {
 struct lambda_template_t *make_lambda_template(struct action_slice_t *action_slices,int n_var_upvals,int n_upvals,int n_vars,struct lambda_template_t *next);
 void print_lambda_template(const struct lambda_template_t *template);
 typedef struct env_frame_node_t env_frame_node_t;
-typedef struct name_entry_t name_entry_t;
 struct env_frame_node_t {
         const struct name_entry_t *name;
         struct env_frame_node_t *next;

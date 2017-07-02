@@ -19,6 +19,7 @@
         int n_var_upvals;
         int n_upvals;
         int *upval_is;
+        const struct name_entry_t **upval_names;
 
         int n_vars;
         struct lambda_template_t *next;
@@ -33,9 +34,19 @@ struct lambda_template_t *make_lambda_template(struct action_slice_t *action_sli
     template->n_upvals = n_upvals;
     template->n_vars = n_vars;
     template->next = next;
-    int *upval_is = template->upval_is = malloc(sizeof(*upval_is) * n_upvals);
-    if(n_upvals > 0 && upval_is == NULL)goto err;
-    for(int i=0; i<n_upvals; i++)upval_is[i] = -1;
+    if(n_upvals == 0){
+        template->upval_is = NULL;
+        template->upval_names = NULL;
+    }else{
+        int *upval_is = template->upval_is = malloc(sizeof(*upval_is) * n_upvals);
+        if(upval_is == NULL)goto err;
+        const struct name_entry_t **upval_names = template->upval_names = malloc(sizeof(*upval_names) * n_upvals);
+        if(upval_names == NULL)goto err;
+        for(int i=0; i<n_upvals; i++){
+            upval_is[i] = -1;
+            upval_names[i] = NULL;
+        }
+    }
     return template;
 err:
     // free template

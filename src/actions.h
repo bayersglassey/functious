@@ -1,7 +1,7 @@
 
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", "Nil", \
-    "SetPropDef", "SetProp", "GetPropDef", "GetProp", "SetVar", "GetVar", "GetUpval", "Prop", \
+    "SetMeth", "SetProp", "GetMeth", "GetProp", "SetVar", "GetVar", "GetUpval", "Meth", \
     "Dup", "Drop", "Swap", "ThenElse", \
     "Print", "PrintStack", "Breakpoint", "Assert", "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", "Eq", \
     "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsNil", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
@@ -9,7 +9,7 @@
 
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", "err", "true", "false", "nil", \
-    "=..", "=.", "..", ".", "=", "", "", ".", \
+    "=.@", "=.", ".@", ".", "=", "", "", ".@", \
     "^", ".", "/", "", \
     "print", "printstack", "breakpoint", "assert", "$", "", "head", "tail", "<<", ">>", "==", \
     "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_nil", "is_list", "is_bool", "is_err", "rec", "functious", "version" \

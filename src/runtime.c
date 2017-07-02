@@ -373,6 +373,9 @@ int runtime_step(struct runtime_t *runtime){
         }
 
         case ACTION_SETMETH: {
+            // The syntax looks like a sort of dual of GETMETH, but I
+            // don't think it's actually a meaningful action
+            abort();
             break;
         } case ACTION_SETPROP: {
             CASE_ACTION_POP2();
@@ -394,6 +397,29 @@ int runtime_step(struct runtime_t *runtime){
             runtime->stack = pop_runtime_stack(stack0);
             break;
         } case ACTION_GETMETH: {
+
+            struct runtime_stack_t *stack0 = runtime->stack;
+            if(stack0 == NULL){err_msg = "NULL stack"; goto err;}
+            char *value0 = stack0->value;
+
+            struct name_entry_t *name = GET_ACTION_DATA(action, struct name_entry_t *);
+            char *value = obj_node_get(
+                GET_VALUE_OBJ(value0)->nodes,
+                name
+            );
+
+            if(value == NULL){
+                value = make_value_err();
+                if(value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
+            }else{
+                runtime_inc_action(runtime);
+
+                if(!(VALUE_IS_LAMBDA(value))){err_msg = "Not a lambda"; goto err;}
+                runtime->stack = pop_runtime_stack(runtime->stack);
+                RET_IF_LTZ(runtime_call(runtime, GET_VALUE_LAMBDA(value), value0));
+
+                goto dont_inc_action;
+            }
             break;
         } case ACTION_GETPROP: {
             struct runtime_stack_t *stack0 = runtime->stack;

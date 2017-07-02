@@ -481,7 +481,7 @@ void repr_obj(int depth, const struct obj_t *obj){
     int new_depth = get_new_depth(depth);
     print_tabs(depth); printf("($");
     repr_obj_node(new_depth, obj->nodes);
-    print_separator(depth);
+    print_break(depth);
     print_tabs(depth); printf(")");
 }
 void print_lambda(const struct lambda_t *lambda){

@@ -290,8 +290,9 @@ struct runtime_t {
         struct runtime_stack_t *stack;
     };
 struct runtime_t *make_runtime(const struct functious_compiler_t *compiler);
+int runtime_call_action_slice(struct runtime_t *runtime,struct action_slice_t *action_slice);
 typedef struct lambda_t lambda_t;
-int runtime_call(struct runtime_t *runtime,struct lambda_t *lambda,char *value);
+int runtime_call(struct runtime_t *runtime,struct lambda_t *lambda);
 int runtime_run(struct runtime_t *runtime);
 int runtime_inc_action(struct runtime_t *runtime);
 int runtime_step(struct runtime_t *runtime);

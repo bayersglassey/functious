@@ -50,8 +50,11 @@
                     (,rec (entries ,tail) @) entry <<
                 ;
             ;
-        ] (self .entries) @
-        self / =.entries
+        ]
+        self ,print
+        (self .entries) @
+        self ,print
+        self / ,printstack =.entries
     ]]] =.set
 
 ) =Dict
@@ -64,16 +67,18 @@
 
 
 
-(Dict
-    .@set `x @ 10 @
-    .@set `y @ 20 @
-    .@set `z @ 30 @
-) =d
+[
+    (Dict
+        .@set `x @ 10 @
+        .@set `y @ 20 @
+        .@set `z @ 30 @
+    ) =d
 
-(d .@get `y @) 20 == ,assert
-(d .@get `x @) 10 == ,assert
-(d .@get `z @) 30 == ,assert
-(d .@get `a @) ,is_err ,assert
+    (d .@get `y @) 20 == ,assert
+    (d .@get `x @) 10 == ,assert
+    (d .@get `z @) 30 == ,assert
+    (d .@get `a @) ,is_err ,assert
+] =test
 
 
 ##########

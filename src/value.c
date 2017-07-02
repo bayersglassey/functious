@@ -458,6 +458,7 @@ void print_obj(const struct obj_t *obj){
     else printf(" Non-empty");
 }
 void repr_obj_node(const struct obj_node_t *node){
+    if(node == NULL)return;
     if(node->less != NULL)repr_obj_node(node->less);
     printf(" ");
     repr_value(node->value);

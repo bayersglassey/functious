@@ -21,7 +21,11 @@
         struct runtime_env_stack_t *next;
     };
 
+#   define RUNTIME_STACK_TYPE_GLOBAL    0
+#   define RUNTIME_STACK_TYPE_LAMBDA    1
+#   define RUNTIME_STACK_TYPE_THENELSE  2
     struct runtime_code_stack_t {
+        int type;
         const struct action_slice_t *action_slices;
         const char *action;
         struct runtime_code_stack_t *next;
@@ -53,9 +57,10 @@ err:
     // free values, stack
     return NULL;
 }
-struct runtime_code_stack_t *make_runtime_code_stack(const struct action_slice_t *action_slices, struct runtime_code_stack_t *next){
+struct runtime_code_stack_t *make_runtime_code_stack(int type, const struct action_slice_t *action_slices, struct runtime_code_stack_t *next){
     struct runtime_code_stack_t *stack = malloc(sizeof(*stack));
     if(stack == NULL)return NULL;
+    stack->type = type;
     stack->action_slices = action_slices;
     stack->action = (action_slices == NULL)? NULL: action_slices->actions;
     stack->next = next;
@@ -147,7 +152,7 @@ void repr_runtime_stack(int depth, struct runtime_stack_t *stack){
 struct runtime_t *make_runtime(const struct functious_compiler_t *compiler){
     struct runtime_t *runtime = malloc(sizeof(*runtime));
     if(runtime == NULL)goto err;
-    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(compiler->code_stack->action_slices, NULL);
+    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(RUNTIME_STACK_TYPE_GLOBAL, compiler->code_stack->action_slices, NULL);
     if(code_stack == NULL)goto err;
     struct runtime_env_stack_t *var_env = make_runtime_env_stack(env_len(compiler->var_env), NULL);
     if(var_env == NULL)goto err;
@@ -166,15 +171,15 @@ err:
     return NULL;
 }
 
-int runtime_call_action_slice(struct runtime_t *runtime, struct action_slice_t *action_slice){
-    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(action_slice, runtime->code_stack);
+int runtime_call_action_slice(struct runtime_t *runtime, int stack_type, struct action_slice_t *action_slice){
+    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(stack_type, action_slice, runtime->code_stack);
     if(code_stack == NULL)goto err;
     runtime->code_stack = code_stack;
     return 0;
 err:
     return -1;
 }
-int runtime_call(struct runtime_t *runtime, struct lambda_t *lambda){
+int runtime_call(struct runtime_t *runtime, int stack_type, struct lambda_t *lambda){
     const struct lambda_template_t *template = lambda->template;
 
     // Check for the identity function, [], since that thing doesn't actually have any code to run
@@ -193,7 +198,7 @@ int runtime_call(struct runtime_t *runtime, struct lambda_t *lambda){
             upval_env->values[i] = upval;
         }
 
-        RET_IF_LTZ(runtime_call_action_slice(runtime, template->action_slices));
+        RET_IF_LTZ(runtime_call_action_slice(runtime, stack_type, template->action_slices));
 
         runtime->var_env = var_env;
         runtime->upval_env = upval_env;
@@ -260,6 +265,11 @@ int runtime_inc_action(struct runtime_t *runtime){
             code_stack->action = action_slice->actions;
             return 0;
         }else{
+            if(code_stack->type == RUNTIME_STACK_TYPE_LAMBDA){
+                runtime->var_env = pop_runtime_env_stack(runtime->var_env);
+                runtime->upval_env = pop_runtime_env_stack(runtime->upval_env);
+            }
+
             code_stack = code_stack->next;
             runtime->code_stack = code_stack;
         }
@@ -322,7 +332,7 @@ int runtime_step(struct runtime_t *runtime){
             runtime->stack = pop_runtime_stack(runtime->stack);
             runtime->stack = make_runtime_stack(value0, runtime->stack);
             if(runtime->stack == NULL){err_msg = "Could not grow stack"; goto err;}
-            RET_IF_LTZ(runtime_call(runtime, GET_VALUE_LAMBDA(value1)));
+            RET_IF_LTZ(runtime_call(runtime, RUNTIME_STACK_TYPE_LAMBDA, GET_VALUE_LAMBDA(value1)));
 
             detach_value(value0);
             goto dont_inc_action;
@@ -421,7 +431,7 @@ int runtime_step(struct runtime_t *runtime){
 
                 if(!(VALUE_IS_LAMBDA(value))){err_msg = "Not a lambda"; goto err;}
                 runtime->stack->value = value0;
-                RET_IF_LTZ(runtime_call(runtime, GET_VALUE_LAMBDA(value)));
+                RET_IF_LTZ(runtime_call(runtime, RUNTIME_STACK_TYPE_LAMBDA, GET_VALUE_LAMBDA(value)));
 
                 goto dont_inc_action;
             }
@@ -471,7 +481,7 @@ int runtime_step(struct runtime_t *runtime){
 
             runtime->stack = pop_runtime_stack(runtime->stack);
             runtime->stack->value = value1;
-            RET_IF_LTZ(runtime_call(runtime, GET_VALUE_LAMBDA(value0)));
+            RET_IF_LTZ(runtime_call(runtime, RUNTIME_STACK_TYPE_LAMBDA, GET_VALUE_LAMBDA(value0)));
 
             detach_value(value1);
             goto dont_inc_action;
@@ -513,7 +523,7 @@ int runtime_step(struct runtime_t *runtime){
                 struct action_slice_t *action_slice = thenelse_action_slices[GET_VALUE_BOOL(value)? 0: 1];
 
                 runtime_inc_action(runtime);
-                RET_IF_LTZ(runtime_call_action_slice(runtime, action_slice));
+                RET_IF_LTZ(runtime_call_action_slice(runtime, RUNTIME_STACK_TYPE_THENELSE, action_slice));
                 goto dont_inc_action;
             }
             break;

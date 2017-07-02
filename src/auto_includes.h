@@ -263,15 +263,19 @@ struct runtime_env_stack_t {
         char **values;
         struct runtime_env_stack_t *next;
     };
+#   define RUNTIME_STACK_TYPE_GLOBAL    0
+#   define RUNTIME_STACK_TYPE_LAMBDA    1
+#   define RUNTIME_STACK_TYPE_THENELSE  2
 typedef struct runtime_code_stack_t runtime_code_stack_t;
 struct runtime_code_stack_t {
+        int type;
         const struct action_slice_t *action_slices;
         const char *action;
         struct runtime_code_stack_t *next;
     };
 struct runtime_stack_t *make_runtime_stack(char *value,struct runtime_stack_t *next);
 struct runtime_env_stack_t *make_runtime_env_stack(int n_values,struct runtime_env_stack_t *next);
-struct runtime_code_stack_t *make_runtime_code_stack(const struct action_slice_t *action_slices,struct runtime_code_stack_t *next);
+struct runtime_code_stack_t *make_runtime_code_stack(int type,const struct action_slice_t *action_slices,struct runtime_code_stack_t *next);
 struct runtime_stack_t *pop_runtime_stack(struct runtime_stack_t *stack);
 struct runtime_env_stack_t *pop_runtime_env_stack(struct runtime_env_stack_t *stack);
 struct runtime_code_stack_t *pop_runtime_code_stack(struct runtime_code_stack_t *stack);
@@ -290,9 +294,9 @@ struct runtime_t {
         struct runtime_stack_t *stack;
     };
 struct runtime_t *make_runtime(const struct functious_compiler_t *compiler);
-int runtime_call_action_slice(struct runtime_t *runtime,struct action_slice_t *action_slice);
+int runtime_call_action_slice(struct runtime_t *runtime,int stack_type,struct action_slice_t *action_slice);
 typedef struct lambda_t lambda_t;
-int runtime_call(struct runtime_t *runtime,struct lambda_t *lambda);
+int runtime_call(struct runtime_t *runtime,int stack_type,struct lambda_t *lambda);
 int runtime_run(struct runtime_t *runtime);
 int runtime_inc_action(struct runtime_t *runtime);
 int runtime_step(struct runtime_t *runtime);

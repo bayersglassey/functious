@@ -23,7 +23,10 @@ void print_help(){
         " -v                       Increase verbosity by 1\n"
         " -d                       Turn on debugging\n"
         " -r                       Run compiled code\n"
-        " -p                       Toggle prettyprint output\n"
+        " -p                       Cycle prettyprint output:\n"
+        "                            0: not pretty\n"
+        "                            1: pretty\n"
+        "                            2: even lambdas are pretty\n"
     );
 }
 
@@ -247,7 +250,7 @@ int main(int argc, char *argv[]){
                                 compiler->debug = 1;
                                 break;
                             case 'p':
-                                prettyprint ^= 1;
+                                prettyprint = (prettyprint + 1) % 3;
                                 break;
                             case 'r':
                                 run = 1;
@@ -274,7 +277,7 @@ int main(int argc, char *argv[]){
     printf("Compiled successfully! (%i files, %i strings)\n", n_source_files, n_source_strings);
 
     if(run){
-        int depth = prettyprint? 0: -1;
+        int depth = prettyprint==2? 1: prettyprint==1? 0: -1;
         struct runtime_t *runtime = make_runtime(compiler);
         RET_IF_LTZ(runtime_run(runtime));
         printf("Successfully ran compiled code!\n");

@@ -416,10 +416,11 @@ char *make_value_str(const char *s){
  ******************/
 
 int get_new_depth(int depth){
-    return depth<0? depth: depth+1;
+    return depth<0? depth: depth+2;
 }
 void print_tabs(int depth){
-    for(int i=0; i<depth; i++)printf("  ");
+    int tabs = depth / 2;
+    for(int i=0; i<tabs; i++)printf("  ");
 }
 void print_break(int depth){
     if(depth >= 0)printf("\n");
@@ -510,7 +511,7 @@ void repr_lambda(int depth, const struct lambda_t *lambda){
 
         depth = new_depth;
     }
-    if(0){
+    if(depth & 1){
         print_tabs(depth); printf("[");
         print_break(depth);
         repr_action_slice(new_depth, template->var_names, template->upval_names, template->action_slices);

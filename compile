@@ -20,4 +20,4 @@ rm src/auto_includes.h
 makeheaders -h src/*.[ch] > src/auto_includes.h
 sed -i '1i/* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */' src/auto_includes.h
 
-"$GCC" -o main $CFLAGS $SRC_FNAMES
+"$GCC" -o fusi $CFLAGS $SRC_FNAMES

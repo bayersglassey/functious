@@ -1,0 +1,8 @@
+"Hello World"    # string
+($ 1 =.x 2 =.y)  # object
+(1 2 3 ')        # list
+
+# function for reversing a pair:
+[>> =x >> =y . (y x ')] =REVERSE
+
+REVERSE ("A" "B" ') @  # result: ("B" "A" ')

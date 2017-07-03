@@ -16,7 +16,19 @@ For now, the following should get you a working executable:
 
 The interpreter is called `fusi` and a compiler would be called `fusc`.  
 Source files have the `.fus` extension.  
-See `fusi --help` for command-line arguments. For example:  
+See `fusi --help` for command-line arguments.  
+To compile and run code from stdin, use `fusi -`.  
+It stops reading from stdin once it encounters 2 consecutive blank lines.  
+You can copy-paste the following (followed by 2 blank lines) as a test:  
 
-```fusi -r -c test_files/hello.fus```
+```
+# Basic types:
 
+"Hello World"    # string
+(1 2 3 ')        # list
+($ 1 =.x 2 =.y)  # object
+
+[=x [=y (x y ')]] =pair  # function
+pair "A" @ "B" @
+# result should be: ("A" "B" ')
+```

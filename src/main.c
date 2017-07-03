@@ -180,6 +180,7 @@ void compile_stream(struct functious_compiler_t *compiler, FILE *stream){
     char *f_buffer = NULL;
     char *f_bufptr;
     int newlines;
+    const int MAX_NEWLINES = 3;
 
     do{
         // quick and dirty way to slurp stdin until we get a proper REPL
@@ -200,8 +201,8 @@ void compile_stream(struct functious_compiler_t *compiler, FILE *stream){
             f_bufptr++;
             if(c == '\n')newlines++;
             else newlines = 0;
-        }while(newlines < 2 && f_bufptr < f_buffer + f_size);
-    }while(newlines < 2);
+        }while(newlines < MAX_NEWLINES && f_bufptr < f_buffer + f_size);
+    }while(newlines < MAX_NEWLINES);
     if(compiler->verbosity > 0)printf("Got stream contents:\n%s\n", f_buffer);
 
     e = functious_compiler_compile(compiler, f_buffer);

@@ -251,6 +251,7 @@ int nametable_test();
 int object_test();
 int test_picker();
 void compile_file(struct functious_compiler_t *compiler,const char *fname);
+void compile_stream(struct functious_compiler_t *compiler,FILE *stream);
 int main(int argc,char *argv[]);
 typedef struct runtime_stack_t runtime_stack_t;
 struct runtime_stack_t {

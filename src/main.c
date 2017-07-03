@@ -22,7 +22,7 @@ void print_help(){
         " -t                       Runs various tests\n"
         " -v                       Increase verbosity by 1\n"
         " -d                       Turn on debugging\n"
-        " -r                       Run compiled code\n"
+        " -r                       Toggle whether to run compiled code\n"
         " -p                       Cycle prettyprint output:\n"
         "                            0: not pretty\n"
         "                            1: pretty\n"
@@ -163,22 +163,62 @@ void compile_file(struct functious_compiler_t *compiler, const char *fname){
     fclose(f);
 
     f_buffer[n_read_bytes] = '\0';
-    printf("Got file contents:\n%s\n", f_buffer);
+    if(compiler->verbosity > 0)printf("Got file contents:\n%s\n", f_buffer);
 
     e = functious_compiler_compile(compiler, f_buffer);
     if(e){
         printf("Could not compile file: %s\n", fname);
         exit(e);
     }
-    printf("Compiled file: %s\n", fname);
+    if(compiler->verbosity > 0)printf("Compiled file: %s\n", fname);
+}
+
+void compile_stream(struct functious_compiler_t *compiler, FILE *stream){
+    int e;
+    const long F_CHUNK_SIZE = 16;
+    long f_size = 0;
+    char *f_buffer = NULL;
+    char *f_bufptr;
+    int newlines;
+
+    do{
+        // quick and dirty way to slurp stdin until we get a proper REPL
+
+        f_size += F_CHUNK_SIZE;
+        f_buffer = realloc(f_buffer, f_size);
+        if(f_buffer == NULL){
+            printf("Could not reallocate stream buffer (%li bytes)\n", f_size);
+            exit(1);
+        }
+
+        f_bufptr = f_buffer + f_size - F_CHUNK_SIZE;
+
+        newlines = 0;
+        do{
+            char c = fgetc(stream);
+            *f_bufptr = c;
+            f_bufptr++;
+            if(c == '\n')newlines++;
+            else newlines = 0;
+        }while(newlines < 2 && f_bufptr < f_buffer + f_size);
+    }while(newlines < 2);
+    if(compiler->verbosity > 0)printf("Got stream contents:\n%s\n", f_buffer);
+
+    e = functious_compiler_compile(compiler, f_buffer);
+    if(e){
+        printf("Could not compile from stream\n");
+        exit(e);
+    }
+    if(compiler->verbosity > 0)printf("Compiled from stream\n");
 }
 
 int main(int argc, char *argv[]){
     int e;
     int n_source_strings = 0;
+    int n_source_streams = 0;
     int n_source_files = 0;
     int arg_i = 1;
-    int run = 0;
+    int run = 1;
     int prettyprint = 0;
     struct functious_compiler_t *compiler = make_functious_compiler();
     if(argc == 1){
@@ -189,7 +229,10 @@ int main(int argc, char *argv[]){
         const char *arg = argv[arg_i];
         int arg_len = strlen(arg);
         if(arg_len >= 1 && arg[0] == '-'){
-            if(arg_len >= 2){
+            if(arg_len == 1){
+                n_source_streams++;
+                compile_stream(compiler, stdin);
+            }else{
                 if(arg[1] == '-'){
                     const char *arg_name = arg+2;
                     if(*arg_name == '\0'){
@@ -226,7 +269,7 @@ int main(int argc, char *argv[]){
                                     printf("Could not compile source string #%i\n", n_source_strings);
                                     exit(e);
                                 }
-                                printf("Compiled source string #%i\n", n_source_strings);
+                                if(compiler->verbosity > 0)printf("Compiled source string #%i\n", n_source_strings);
                                 break;
                             case 'f':
                                 arg_i++;
@@ -247,13 +290,13 @@ int main(int argc, char *argv[]){
                                 compiler->verbosity++;
                                 break;
                             case 'd':
-                                compiler->debug = 1;
+                                compiler->debug ^= 1;
                                 break;
                             case 'p':
                                 prettyprint = (prettyprint + 1) % 3;
                                 break;
                             case 'r':
-                                run = 1;
+                                run ^= 1;
                                 break;
                             default:
                                 printf("Unrecognized option '%c' in \"%s\"\n", c, arg);
@@ -274,13 +317,12 @@ int main(int argc, char *argv[]){
         compile_file(compiler, arg);
         arg_i++;
     }
-    printf("Compiled successfully! (%i files, %i strings)\n", n_source_files, n_source_strings);
+    if(compiler->verbosity > 0)printf("Compiled successfully! (%i files, %i strings, %i streams)\n", n_source_files, n_source_strings, n_source_streams);
 
     if(run){
         int depth = prettyprint==2? 1: prettyprint==1? 0: -1;
         struct runtime_t *runtime = make_runtime(compiler);
         RET_IF_LTZ(runtime_run(runtime));
-        printf("Successfully ran compiled code!\n");
         repr_runtime_stack(depth, runtime->stack);
         printf("\n");
     }

@@ -1,0 +1,32 @@
+syntax "Functious" "\.fus$"
+
+# Errors.
+color red "[[:alpha:]_][[:alnum:]_]*"
+
+# Integers.
+color yellow "(^|\(|\[|\{|[[:space:]])\-?[0-9]+"
+
+# Builtins.
+color brightwhite "(^|\(|\[|\{|[[:space:]]+)([$'?:;/@+\-\.\^]|==|''|\+\+|<<|>>|--|//|\*\*|%%|\.@)"
+
+# Names.
+color white "(^|\(|\[|\{|[[:space:]])(=?)[[:alpha:]_][[:alnum:]_]*"
+color brightblack "(^|\(|\[|\{|[[:space:]])(=?\.(|@|\.))[[:alpha:]_][[:alnum:]_]*"
+color brightwhite "(^|\(|\[|\{|[[:space:]])(,)[[:alpha:]_][[:alnum:]_]*"
+
+# Symbols.
+color magenta "(^|\(|\[|\{|[[:space:]])(`)[[:alpha:]_][[:alnum:]_]*"
+
+# Strings.
+color green "(^|\(|\[|\{|[[:space:]])\".+\""
+
+# Parens, brackets, braces.
+color brightblack   "\[|\]"
+color brightblack   "\(|\)"
+color brightblack   "\{|\}"
+
+# Comments.
+color cyan "(^|[[:space:]]+)#.*$"
+
+# Trailing whitespace.
+color ,red "[[:space:]]+$"

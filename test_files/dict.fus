@@ -35,7 +35,6 @@
         (name value ') =new_entry
         new_entry ,print
         [=entries
-            ,breakpoint
             new_entry ,print
             (entries ,is_nil) ?
                 "NIL YO" ,print

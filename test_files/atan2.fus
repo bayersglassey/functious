@@ -49,18 +49,18 @@
 
 
 
-(1 R .@)
-.@add (2 R .@) @
-.@mul (3 R .@) @
+(R 1 @)
+.@add (R 2 @) @
+.@mul (R 3 @) @
 ,print
 
 PI
-.@div (3 R .@) @
+.@div (R 3 @) @
 =angle
 
 sin angle @ =r
 r ,print
-r .@mul (2 R .@) @ ,print
+r .@mul (R 2 @) @ ,print
 
 
 

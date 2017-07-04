@@ -322,39 +322,38 @@ int runtime_step(struct runtime_t *runtime){
         attach_value(value); \
         runtime->stack = new_stack; \
     }
-    #define CASE_ACTION_IS(type) { \
-        if(runtime->stack == NULL){err_msg = "NULL stack"; goto err;} \
-        char *value = runtime->stack->value; \
-        char *new_value = make_value_bool(VALUE_IS(value, type)); \
-        if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;} \
-        detach_value(value); \
-        runtime->stack->value = new_value; \
+    #define CASE_ACTION_DROP() \
+        runtime->stack = pop_runtime_stack(runtime->stack);
+    #define CASE_ACTION_PUSH_ERR() { \
+        char *value = make_value_err(); \
+        CASE_ACTION_MKVALUE(value); \
     }
-    #define CASE_ACTION_POP2() \
-        struct runtime_stack_t *stack0 = runtime->stack; \
-        if(stack0 == NULL){err_msg = "NULL stack"; goto err;} \
-        struct runtime_stack_t *stack1 = stack0->next; \
-        if(stack1 == NULL){err_msg = "single-element stack"; goto err;} \
-        char *value0 = stack0->value; \
-        char *value1 = stack1->value;
+    #define CASE_ACTION_IS(type) { \
+        CASE_ACTION_POP(value); \
+        char *new_value = make_value_bool(VALUE_IS(value, type)); \
+        CASE_ACTION_MKVALUE(new_value); \
+        detach_value(value); \
+    }
+    #define CASE_ACTION_GET(value_var) \
+        if(runtime->stack == NULL){err_msg = "NULL stack"; goto err;} \
+        char *value_var = runtime->stack->value;
+    #define CASE_ACTION_POP(value_var) \
+        CASE_ACTION_GET(value_var); \
+        runtime->stack = pop_runtime_stack(runtime->stack);
 
     switch(*action){
 
         case ACTION_NONE: {
             break;
         } case ACTION_APPLY: {
+            CASE_ACTION_POP(value0);
+            CASE_ACTION_POP(value1);
+
+            if(!(VALUE_IS_LAMBDA(value1))){CASE_ACTION_PUSH_ERR(); break;}
+
             runtime_inc_action(runtime);
-
-            CASE_ACTION_POP2();
-            if(!(VALUE_IS_LAMBDA(value1))){err_msg = "Not a lambda"; goto err;}
-
-            runtime->stack = pop_runtime_stack(runtime->stack);
-            runtime->stack = pop_runtime_stack(runtime->stack);
-            runtime->stack = make_runtime_stack(value0, runtime->stack);
-            if(runtime->stack == NULL){err_msg = "Could not grow stack"; goto err;}
+            CASE_ACTION_PUSH(value0);
             RET_IF_LTZ(runtime_call(runtime, RUNTIME_STACK_TYPE_LAMBDA, GET_VALUE_LAMBDA(value1)));
-
-            detach_value(value0);
             goto dont_inc_action;
         } case ACTION_MKLAMBDA: {
             struct lambda_template_t *template = GET_ACTION_DATA(action, struct lambda_template_t *);
@@ -413,8 +412,10 @@ int runtime_step(struct runtime_t *runtime){
             abort();
             break;
         } case ACTION_SETPROP: {
-            CASE_ACTION_POP2();
-            if(!(VALUE_IS_OBJ(value1))){err_msg = "Not an obj"; goto err;}
+            CASE_ACTION_POP(value0);
+            CASE_ACTION_GET(value1);
+
+            if(!(VALUE_IS_OBJ(value1))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
 
             char *new_value = make_value_obj();
             if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
@@ -428,60 +429,43 @@ int runtime_step(struct runtime_t *runtime){
             GET_VALUE_OBJ(new_value)->nodes = new_node;
 
             detach_value(value1);
-            stack1->value = new_value;
-            runtime->stack = pop_runtime_stack(stack0);
+            runtime->stack->value = new_value;
             break;
         } case ACTION_GETMETH: {
-
-            struct runtime_stack_t *stack0 = runtime->stack;
-            if(stack0 == NULL){err_msg = "NULL stack"; goto err;}
-            char *value0 = stack0->value;
+            CASE_ACTION_GET(value0);
 
             struct name_entry_t *name = GET_ACTION_DATA(action, struct name_entry_t *);
-            char *value = obj_node_get(
+            char *meth_value = obj_node_get(
                 GET_VALUE_OBJ(value0)->nodes,
                 name
             );
 
-            if(value == NULL){
-                value = make_value_err();
-                CASE_ACTION_MKVALUE(value);
-            }else{
-                runtime_inc_action(runtime);
+            if(meth_value == NULL || !(VALUE_IS_LAMBDA(meth_value))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
 
-                if(!(VALUE_IS_LAMBDA(value))){err_msg = "Not a lambda"; goto err;}
-                runtime->stack->value = value0;
-                RET_IF_LTZ(runtime_call(runtime, RUNTIME_STACK_TYPE_LAMBDA, GET_VALUE_LAMBDA(value)));
-
-                goto dont_inc_action;
-            }
-            break;
+            runtime_inc_action(runtime);
+            RET_IF_LTZ(runtime_call(runtime, RUNTIME_STACK_TYPE_LAMBDA, GET_VALUE_LAMBDA(meth_value)));
+            goto dont_inc_action;
         } case ACTION_GETPROP: {
-            struct runtime_stack_t *stack0 = runtime->stack;
-            if(stack0 == NULL){err_msg = "NULL stack"; goto err;}
-            char *value0 = stack0->value;
+            CASE_ACTION_GET(value0)
 
             struct name_entry_t *name = GET_ACTION_DATA(action, struct name_entry_t *);
-            char *value = obj_node_get(
+            char *prop_value = obj_node_get(
                 GET_VALUE_OBJ(value0)->nodes,
                 name
             );
 
-            if(value == NULL){
-                value = make_value_err();
-                if(value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
-            }else attach_value(value);
+            if(prop_value == NULL){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
 
             detach_value(value0);
-            stack0->value = value;
+            attach_value(prop_value);
+            runtime->stack->value = prop_value;
             break;
         } case ACTION_SETVAR: {
-            if(runtime->stack == NULL){err_msg = "NULL stack"; goto err;}
+            CASE_ACTION_POP(value0);
             int offset = GET_ACTION_DATA(action, int);
             char **value_ptr = runtime->var_env->values + offset;
             detach_value(*value_ptr);
-            *value_ptr = runtime->stack->value;
-            runtime->stack = pop_runtime_stack(runtime->stack);
+            *value_ptr = value0;
             break;
         } case ACTION_GETVAR: {
             int offset = GET_ACTION_DATA(action, int);
@@ -493,30 +477,12 @@ int runtime_step(struct runtime_t *runtime){
             char *value = runtime->upval_env->values[offset];
             CASE_ACTION_PUSH(value);
             break;
-        } case ACTION_METH: {
-            runtime_inc_action(runtime);
-
-            CASE_ACTION_POP2();
-            if(!(VALUE_IS_LAMBDA(value0))){err_msg = "Not a lambda"; goto err;}
-
-            runtime->stack = pop_runtime_stack(runtime->stack);
-            runtime->stack->value = value1;
-            RET_IF_LTZ(runtime_call(runtime, RUNTIME_STACK_TYPE_LAMBDA, GET_VALUE_LAMBDA(value0)));
-
-            detach_value(value1);
-            goto dont_inc_action;
         } case ACTION_DUP: {
-            if(runtime->stack == NULL){err_msg = "Tried to dup a NULL stack"; goto err;}
-            char *value = runtime->stack->value;
-            struct runtime_stack_t *new_stack = make_runtime_stack(value, runtime->stack);
-            if(new_stack == NULL){err_msg = "Could not grow stack"; goto err;}
-            attach_value(value);
-            runtime->stack = new_stack;
+            CASE_ACTION_GET(value0);
+            CASE_ACTION_PUSH(value0);
             break;
         } case ACTION_DROP: {
-            if(runtime->stack == NULL){err_msg = "Tried to drop a NULL stack"; goto err;}
-            detach_value(runtime->stack->value);
-            runtime->stack = pop_runtime_stack(runtime->stack);
+            CASE_ACTION_DROP();
             break;
         } case ACTION_SWAP: {
             struct runtime_stack_t *stack0 = runtime->stack;
@@ -528,33 +494,23 @@ int runtime_step(struct runtime_t *runtime){
             runtime->stack = stack1;
             break;
         } case ACTION_THENELSE: {
-            if(runtime->stack == NULL){err_msg = "NULL stack"; goto err;}
-            char *value = runtime->stack->value;
-            if(!(VALUE_IS_BOOL(value))){
-                char *new_value = make_value_err();
-                if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
-                detach_value(value);
-                runtime->stack->value = new_value;
-            }else{
-                detach_value(value);
-                runtime->stack = pop_runtime_stack(runtime->stack);
+            CASE_ACTION_POP(value0);
+            if(!(VALUE_IS_BOOL(value0))){CASE_ACTION_PUSH_ERR(); break;}
 
-                struct action_slice_t **thenelse_action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);
-                struct action_slice_t *action_slice = thenelse_action_slices[GET_VALUE_BOOL(value)? 0: 1];
+            struct action_slice_t **thenelse_action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);
+            struct action_slice_t *action_slice = thenelse_action_slices[GET_VALUE_BOOL(value0)? 0: 1];
+            detach_value(value0);
 
-                runtime_inc_action(runtime);
-                RET_IF_LTZ(runtime_call_action_slice(runtime, RUNTIME_STACK_TYPE_THENELSE, action_slice));
-                goto dont_inc_action;
-            }
-            break;
+            runtime_inc_action(runtime);
+            RET_IF_LTZ(runtime_call_action_slice(runtime, RUNTIME_STACK_TYPE_THENELSE, action_slice));
+            goto dont_inc_action;
         } case ACTION_PRINT: {
-            if(runtime->stack == NULL){err_msg = "Tried to print a NULL stack"; goto err;}
+            CASE_ACTION_POP(value0);
             printf("PRINT:\n");
             int depth = get_new_depth(0);
-            repr_value(depth, runtime->stack->value);
+            repr_value(depth, value0);
             printf("\n");
-            detach_value(runtime->stack->value);
-            runtime->stack = pop_runtime_stack(runtime->stack);
+            detach_value(value0);
             break;
         } case ACTION_PRINTSTACK: {
             printf("PRINTSTACK:\n");
@@ -600,12 +556,9 @@ int runtime_step(struct runtime_t *runtime){
 
             int size = GET_ACTION_DATA(action, int);
             for(int i = 0; i < size; i++){
-                struct runtime_stack_t *stack = runtime->stack;
-                if(stack == NULL){err_msg = "Not enough values on stack"; goto err;}
-                char *value = stack->value;
-                new_value = make_value_list(value, new_value);
+                CASE_ACTION_POP(value0);
+                new_value = make_value_list(value0, new_value);
                 if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
-                runtime->stack = pop_runtime_stack(stack);
             }
 
             CASE_ACTION_PUSH(new_value);
@@ -615,8 +568,22 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_TAIL: {
             break;
         } case ACTION_PUSH: {
+            CASE_ACTION_POP(value0);
+            CASE_ACTION_POP(value1);
+
+            if(!(VALUE_IS_LIST(value1))){CASE_ACTION_PUSH_ERR(); break;}
+
+            char *new_value = make_value_list(value0, value1);
+            CASE_ACTION_MKVALUE(new_value);
             break;
         } case ACTION_POP: {
+            CASE_ACTION_POP(value0);
+
+            if(!(VALUE_IS_LIST(value0))){CASE_ACTION_PUSH_ERR(); CASE_ACTION_PUSH_ERR(); break;}
+
+            struct list_t *list = GET_VALUE_LIST(value0);
+            CASE_ACTION_PUSH(list->tail);
+            CASE_ACTION_PUSH(list->head);
             break;
         } case ACTION_EQ: {
             break;

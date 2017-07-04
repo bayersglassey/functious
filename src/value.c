@@ -2,6 +2,24 @@
 #include "util/string_utils.h"
 #include "includes.h"
 
+/*
+    A NOTE ON "TERNBOOLS":
+
+    Internally, the code often uses a ternary logic for booleans, using ints.
+    These are referred to in the code as "ternbools", and have these values:
+     -1: err     (or any negative number)
+      0: false
+      1: true    (or any positive number)
+    If any arguments to an operator of this logic are err, the result is err.
+    This matches the behaviour of functious: ",err ,err ==" is ",err"
+    That is, TERNBOOL_EQ(-1, -1) is -1.
+*/
+
+int ternbool_eq(int x, int y){return x<0? x: y<0? y: x==y;}
+int ternbool_ne(int x, int y){return x<0? x: y<0? y: x!=y;}
+int ternbool_not(int x){return x<0? x: !x;}
+int ternbool_and(int x, int y){return x<0? x: y<0? y: x&&y;}
+int ternbool_or(int x, int y){return x<0? x: y<0? y: x||y;}
 
 #if INTERFACE
     enum value_e {
@@ -43,7 +61,6 @@
 #   define SET_VALUE_FALSE(value)   (GET_VALUE_HEADER(value) &= ~VALUE_HEADER_MASK_DATA1)
 
 #   define VALUE_IS(value, type) ((value) != NULL && GET_VALUE_TYPE(value) == type)
-
 #   define VALUE_IS_ERR(value)     VALUE_IS(value, VALUE_TYPE_ERR)
 #   define VALUE_IS_BOOL(value)    VALUE_IS(value, VALUE_TYPE_BOOL)
 #   define VALUE_IS_INT(value)     VALUE_IS(value, VALUE_TYPE_INT)
@@ -145,6 +162,15 @@ int init_lambda(struct lambda_t *lambda, const struct lambda_template_t *templat
 void init_list(struct list_t *list, char *head, char *tail){
     list->head = head;
     list->tail = tail;
+}
+
+struct list_t *get_list_tail(struct list_t *list){
+    char *tail = list->tail;
+    return VALUE_IS_LIST(tail)? GET_VALUE_LIST(tail): NULL;
+}
+struct list_t *get_const_list_tail(const struct list_t *list){
+    char *tail = list->tail;
+    return VALUE_IS_LIST(tail)? GET_VALUE_LIST(tail): NULL;
 }
 
 
@@ -331,11 +357,15 @@ char *make_value_err(){
 }
 
 char *make_value_bool(int b){
+    // -1: err
+    //  0: false
+    //  1: true
+    if(b < 0)return make_value_err();
     const int type = VALUE_TYPE_BOOL;
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
     GET_VALUE_HEADER(value) = type;
-    if(b)SET_VALUE_TRUE(value);
+    if(b > 0)SET_VALUE_TRUE(value);
     return value;
 }
 
@@ -568,5 +598,80 @@ void repr_value(int depth, const char *value){
         case VALUE_TYPE_LAMBDA: repr_lambda(depth, GET_VALUE_LAMBDA(value)); break;
         case VALUE_TYPE_STR:    print_tabs(depth); repr_str(GET_VALUE_STR(value)); break;
         default: abort();
+    }
+}
+
+
+/******************
+ * VALUE EQUALITY *
+ ******************/
+
+int int_eq(const int_t *ii0, const int_t *ii1){
+    return ii0->i == ii1->i;
+}
+int int_lt(const int_t *ii0, const int_t *ii1){
+    return ii0->i < ii1->i;
+}
+int int_gt(const int_t *ii0, const int_t *ii1){
+    return ii0->i > ii1->i;
+}
+int int_le(const int_t *ii0, const int_t *ii1){
+    return !int_gt(ii0, ii1);
+}
+int int_ge(const int_t *ii0, const int_t *ii1){
+    return !int_lt(ii0, ii1);
+}
+
+int sym_eq(const sym_t *sym0, const sym_t *sym1){
+    return sym0->name->sym_i == sym1->name->sym_i;
+}
+
+int list_eq(const list_t *list0, const list_t *list1){
+    while(list0 != NULL && list1 != NULL){
+        int b = value_eq(list0->head, list1->head);
+        if(b <= 0)return b;
+        list0 = get_const_list_tail(list0);
+        list1 = get_const_list_tail(list1);
+    }
+    return list0 == NULL && list1 == NULL;
+}
+
+int obj_eq(const obj_t *obj0, const obj_t *obj1){
+    return -1;
+}
+
+int lambda_eq(const lambda_t *lambda0, const lambda_t *lambda1){
+    const struct lambda_template_t *template0 = lambda0->template;
+    const struct lambda_template_t *template1 = lambda1->template;
+    if(template0 != template1)return 0;
+    char **upvals0 = lambda0->upvals;
+    char **upvals1 = lambda1->upvals;
+    for(int i = 0; i < template0->n_upvals; i++){
+        int b = value_eq(upvals0[i], upvals1[i]);
+        if(b <= 0)return b;
+    }
+    return 1;
+}
+
+int str_eq(const str_t *ss0, const str_t *ss1){
+    return strcmp(ss0->s, ss1->s) == 0;
+}
+
+int value_eq(const char *v0, const char *v1){
+    int type0 = GET_VALUE_TYPE(v0);
+    int type1 = GET_VALUE_TYPE(v1);
+    if(type0 != type1)return 0;
+    switch(type0){
+        case VALUE_TYPE_ERR: return -1;
+        case VALUE_TYPE_BOOL: return GET_VALUE_BOOL(v0) == GET_VALUE_BOOL(v1);
+        case VALUE_TYPE_INT: return int_eq(GET_VALUE_INT(v0), GET_VALUE_INT(v1));
+        case VALUE_TYPE_SYM: return sym_eq(GET_VALUE_SYM(v0), GET_VALUE_SYM(v1));
+        case VALUE_TYPE_NIL: return 1;
+        case VALUE_TYPE_LIST: return list_eq(GET_VALUE_LIST(v0), GET_VALUE_LIST(v1));
+        case VALUE_TYPE_OBJ: return obj_eq(GET_VALUE_OBJ(v0), GET_VALUE_OBJ(v1));
+        case VALUE_TYPE_LAMBDA: return lambda_eq(GET_VALUE_LAMBDA(v0), GET_VALUE_LAMBDA(v1));
+        case VALUE_TYPE_STR: return str_eq(GET_VALUE_STR(v0), GET_VALUE_STR(v1));
+        default:
+            abort();
     }
 }

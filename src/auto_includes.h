@@ -329,6 +329,11 @@ int runtime_call(struct runtime_t *runtime,int stack_type,struct lambda_t *lambd
 int runtime_run(struct runtime_t *runtime);
 int runtime_inc_action(struct runtime_t *runtime);
 int runtime_step(struct runtime_t *runtime);
+int ternbool_eq(int x,int y);
+int ternbool_ne(int x,int y);
+int ternbool_not(int x);
+int ternbool_and(int x,int y);
+int ternbool_or(int x,int y);
 enum value_e {
         // First byte is: 00DDTTTT
         // T - type
@@ -409,6 +414,8 @@ void attach_value(char *value);
 void detach_value(char *value);
 int init_lambda(struct lambda_t *lambda,const struct lambda_template_t *template);
 void init_list(struct list_t *list,char *head,char *tail);
+struct list_t *get_list_tail(struct list_t *list);
+struct list_t *get_const_list_tail(const struct list_t *list);
 struct obj_node_t {
         int refcount;
         const struct name_entry_t *name;
@@ -454,6 +461,17 @@ void print_str(const struct str_t *ss);
 void repr_str(const struct str_t *ss);
 void print_value(const char *value);
 void repr_value(int depth,const char *value);
+int int_eq(const int_t *ii0,const int_t *ii1);
+int int_lt(const int_t *ii0,const int_t *ii1);
+int int_gt(const int_t *ii0,const int_t *ii1);
+int int_le(const int_t *ii0,const int_t *ii1);
+int int_ge(const int_t *ii0,const int_t *ii1);
+int sym_eq(const sym_t *sym0,const sym_t *sym1);
+int list_eq(const list_t *list0,const list_t *list1);
+int obj_eq(const obj_t *obj0,const obj_t *obj1);
+int lambda_eq(const lambda_t *lambda0,const lambda_t *lambda1);
+int str_eq(const str_t *ss0,const str_t *ss1);
+int value_eq(const char *v0,const char *v1);
 #define FUNCTIOUS_VERSION_MAJOR 0
 #define FUNCTIOUS_VERSION_MINOR 0
 #define FUNCTIOUS_VERSION_PATCH 0

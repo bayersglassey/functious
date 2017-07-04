@@ -585,8 +585,31 @@ int runtime_step(struct runtime_t *runtime){
             CASE_ACTION_PUSH(list->tail);
             CASE_ACTION_PUSH(list->head);
             break;
-        } case ACTION_EQ: {
-            break;
+        }
+
+        #define CASE_ACTION_CMP2INT(cmp) { \
+            CASE_ACTION_POP(value0); CASE_ACTION_POP(value1); \
+            if(GET_VALUE_TYPE(value0) != VALUE_TYPE_INT || GET_VALUE_TYPE(value1) != VALUE_TYPE_INT) \
+            {CASE_ACTION_PUSH_ERR(); break;} \
+            char *new_value = make_value_bool(cmp(GET_VALUE_INT(value1), GET_VALUE_INT(value0))); \
+            CASE_ACTION_MKVALUE(new_value); \
+        }
+        case ACTION_EQ: {
+            CASE_ACTION_POP(value0); CASE_ACTION_POP(value1);
+            char *new_value = make_value_bool(value_eq(value1, value0));
+            CASE_ACTION_MKVALUE(new_value); break;
+        } case ACTION_NE: {
+            CASE_ACTION_POP(value0); CASE_ACTION_POP(value1);
+            char *new_value = make_value_bool(ternbool_not(value_eq(value1, value0)));
+            CASE_ACTION_MKVALUE(new_value); break;
+        } case ACTION_LT: {
+            CASE_ACTION_CMP2INT(int_lt); break;
+        } case ACTION_LE: {
+            CASE_ACTION_CMP2INT(int_le); break;
+        } case ACTION_GE: {
+            CASE_ACTION_CMP2INT(int_ge); break;
+        } case ACTION_GT: {
+            CASE_ACTION_CMP2INT(int_gt); break;
         }
 
         case ACTION_IS_INT: {
@@ -625,7 +648,7 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_VERSION: {
             break;
         } default: {
-            err_msg = "Unrecognized action";
+            err_msg = "Action not implemented";
             goto err;
         }
     }

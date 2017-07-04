@@ -180,7 +180,7 @@ void compile_stream(struct functious_compiler_t *compiler, FILE *stream){
     char *f_buffer = NULL;
     char *f_bufptr;
     int newlines;
-    const int MAX_NEWLINES = 3;
+    const int MAX_NEWLINES = 2;
 
     do{
         // quick and dirty way to slurp stdin until we get a proper REPL

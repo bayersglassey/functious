@@ -18,6 +18,7 @@
     struct runtime_env_stack_t {
         int n_values;
         char **values;
+        const struct name_entry_t **value_names;
         struct runtime_env_stack_t *next;
     };
 
@@ -43,13 +44,17 @@ struct runtime_stack_t *make_runtime_stack(char *value, struct runtime_stack_t *
 struct runtime_env_stack_t *make_runtime_env_stack(int n_values, struct runtime_env_stack_t *next){
     struct runtime_env_stack_t *stack = malloc(sizeof(*stack));
     if(stack == NULL)return NULL;
-    char **values = malloc(sizeof(*values));
+    char **values = malloc(sizeof(*values) * n_values);
     if(values == NULL)return NULL;
+    const struct name_entry_t **value_names = malloc(sizeof(*value_names) * n_values);
+    if(value_names == NULL)return NULL;
     for(int i=0; i<n_values; i++){
         values[i] = make_value_err();
+        value_names[i] = NULL;
         if(values[i] == NULL)goto err;
     }
     stack->values = values;
+    stack->value_names = value_names;
     stack->n_values = n_values;
     stack->next = next;
     return stack;
@@ -159,6 +164,16 @@ struct runtime_t *make_runtime(const struct functious_compiler_t *compiler){
     struct runtime_env_stack_t *upval_env = make_runtime_env_stack(0, NULL);
     if(upval_env == NULL)goto err;
 
+    {
+        int i = 0;
+        struct env_frame_node_t *frame_node = compiler->var_env->frame_nodes;
+        while(frame_node != NULL){
+            var_env->value_names[i] = frame_node->name;
+            frame_node = frame_node->next;
+            i++;
+        }
+    }
+
     runtime->debug = 0;
     runtime->verbosity = 0;
     runtime->nametable = compiler->nametable;
@@ -192,10 +207,15 @@ int runtime_call(struct runtime_t *runtime, int stack_type, struct lambda_t *lam
         struct runtime_env_stack_t *upval_env = make_runtime_env_stack(n_upvals, runtime->upval_env);
         if(upval_env == NULL)goto err;
 
+        for(int i=0; i < n_vars; i++){
+            var_env->value_names[i] = template->var_names[i];
+        }
+
         for(int i=0; i < n_upvals; i++){
             char *upval = lambda->upvals[i];
             attach_value(upval);
             upval_env->values[i] = upval;
+            upval_env->value_names[i] = template->upval_names[i];
         }
 
         RET_IF_LTZ(runtime_call_action_slice(runtime, stack_type, template->action_slices));
@@ -541,6 +561,28 @@ int runtime_step(struct runtime_t *runtime){
             int depth = get_new_depth(0);
             repr_runtime_stack(depth, runtime->stack);
             printf("\n");
+            break;
+        } case ACTION_PRINTVARS: {
+            printf("PRINTVARS:\n");
+            int depth = get_new_depth(0);
+            int depth2 = get_new_depth(depth);
+            for(int i = 0; i < runtime->var_env->n_values; i++){
+                print_tabs(depth);
+                printf("%s:\n", runtime->var_env->value_names[i]->name);
+                repr_value(depth2, runtime->var_env->values[i]);
+                printf("\n");
+            }
+            break;
+        } case ACTION_PRINTUPVALS: {
+            printf("PRINTUPVALS:\n");
+            int depth = get_new_depth(0);
+            int depth2 = get_new_depth(depth);
+            for(int i = 0; i < runtime->upval_env->n_values; i++){
+                print_tabs(depth);
+                printf("%s:\n", runtime->upval_env->value_names[i]->name);
+                repr_value(depth2, runtime->upval_env->values[i]);
+                printf("\n");
+            }
             break;
         } case ACTION_BREAKPOINT: {
             runtime->debug ^= 1;

@@ -1,6 +1,8 @@
 
-
-[=p (p (p >> / >> - << / <<) (p >> - <<) (p >> - / >> - << / <<) ')] =negs
+[+] =pos
+[-] =neg
+[>> / >> / * //] =div
+[>> / >> / * %%] =mod
 
 [=f [
     >> f / @ /
@@ -8,16 +10,16 @@
     >> f / @ /
     >> f / @
     << / << / << / <<
-]] =apply
+]] =apply4
 
-[>> / >> / * //] =div
-[>> / >> / * %%] =mod
-[(% mod / @) (/ div / @) '] =divmod
+[=p (p (p >> / >> - << / <<) (p >> - <<) (p >> - / >> - << / <<) ')] =negs
+
+[=p (div p @) (mod p @) '] =divmod
 
 negs (7 3 ') @ =pp
 
 pp
-apply divmod @ pp @
+apply4 divmod @ pp @
 
 #(1 2 ++) 3 == ,assert
 

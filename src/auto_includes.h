@@ -352,8 +352,8 @@ struct sym_t {
 #   define GET_VALUE_SYM(value)     GET_VALUE_PAYLOAD(value, struct sym_t)
 typedef struct list_t list_t;
 struct list_t {
-        char *value;
-        char *next;
+        char *head;
+        char *tail;
     };
 #   define GET_VALUE_LIST(value)    GET_VALUE_PAYLOAD(value, struct list_t)
 typedef struct obj_t obj_t;
@@ -389,7 +389,7 @@ size_t get_value_size(char *value);
 void attach_value(char *value);
 void detach_value(char *value);
 int init_lambda(struct lambda_t *lambda,const struct lambda_template_t *template);
-void init_list(struct list_t *list,char *value,char *next);
+void init_list(struct list_t *list,char *head,char *tail);
 struct obj_node_t {
         int refcount;
         const struct name_entry_t *name;

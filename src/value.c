@@ -136,15 +136,15 @@ int init_lambda(struct lambda_t *lambda, const struct lambda_template_t *templat
 
 #if INTERFACE
     struct list_t {
-        char *value;
-        char *next;
+        char *head;
+        char *tail;
     };
 #endif
 
 
-void init_list(struct list_t *list, char *value, char *next){
-    list->value = value;
-    list->next = next;
+void init_list(struct list_t *list, char *head, char *tail){
+    list->head = head;
+    list->tail = tail;
 }
 
 
@@ -455,9 +455,9 @@ void repr_list(int depth, const struct list_t *list){
     print_tabs(depth); printf("(");
     print_break(depth);
     while(list != NULL){
-        repr_value(new_depth, list->value);
-        char *next = list->next;
-        list = VALUE_IS_LIST(next)? GET_VALUE_LIST(next): NULL;
+        repr_value(new_depth, list->head);
+        char *tail = list->tail;
+        list = VALUE_IS_LIST(tail)? GET_VALUE_LIST(tail): NULL;
         print_separator(depth);
     }
     print_tabs(depth); printf("')");

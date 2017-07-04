@@ -58,7 +58,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     1, -1, 0, 0, \
     \
     -1, 0, 0, 0, 0, -1, \
-    1, 1, 0, 0, -1, 1, -1, -1, -1, -1, -1, -1, \
+    1, 0, 0, 0, -1, 1, -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
     0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
 };
@@ -201,6 +201,7 @@ struct env_frame_node_t *make_env_frame_node(const struct name_entry_t *name,str
 struct env_node_t *make_env_node(struct env_node_t *next);
 struct local_stack_node_t *make_local_stack_node(int type,struct local_stack_node_t *next);
 struct code_stack_node_t *make_code_stack_node(struct code_stack_node_t *next);
+void local_stack_set_size(struct local_stack_node_t *node,size_t new_size);
 void local_stack_add_size(struct local_stack_node_t *node,size_t size);
 int code_stack_push_action_slice(struct code_stack_node_t *code_stack,char *action,size_t action_size);
 int env_len(struct env_node_t *node);

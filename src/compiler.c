@@ -176,10 +176,14 @@ struct code_stack_node_t *make_code_stack_node(struct code_stack_node_t *next){
     return node;
 }
 
-void local_stack_add_size(struct local_stack_node_t *node, size_t size){
-    size_t new_size = node->size += size;
+void local_stack_set_size(struct local_stack_node_t *node, size_t new_size){
+    node->size = new_size;
     if(new_size < node->min_size)node->min_size = new_size;
     if(new_size > node->max_size)node->max_size = new_size;
+}
+void local_stack_add_size(struct local_stack_node_t *node, size_t size){
+    size_t new_size = node->size += size;
+    local_stack_set_size(node, new_size);
 }
 
 int code_stack_push_action_slice(struct code_stack_node_t *code_stack, char *action, size_t action_size){

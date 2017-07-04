@@ -9,7 +9,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     #define CMP_TOKEN_PREFIX(token, len, s) ((token).code_len > (len) && strncmp((token).code, (s), (len)) == 0)
     #define ADD_ACTION_CORE(action, force_push_action_slice) { \
         RET_IF_LTZ(functious_compiler_push_action(compiler, (action), (force_push_action_slice))); \
-        compiler->local_stack->size += get_action_stack_effect((action)); \
+        local_stack_add_size(compiler->local_stack, get_action_stack_effect((action))); \
     }
     #define ADD_ACTION(action) ADD_ACTION_CORE(action, false)
     #define ADD_ACTION_FORCE_PUSH_ACTION_SLICE(action) ADD_ACTION_CORE(action, true)
@@ -75,7 +75,9 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             int list_size = compiler->local_stack->size;
             ADD_ACTION(ACTION_MKLIST);
             GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_MKLIST), int) = list_size;
-            compiler->local_stack->size = 1;
+
+            local_stack_set_size(compiler->local_stack, 1);
+
             goto show_debug;
         }
 
@@ -86,7 +88,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             struct code_stack_node_t *new_code_stack = make_code_stack_node(compiler->code_stack);
             if(new_code_stack == NULL)return -1;
 
-            compiler->local_stack->size--;
+            local_stack_add_size(compiler->local_stack, -1);
 
             compiler->local_stack = new_local_stack;
             compiler->code_stack = new_code_stack;
@@ -150,7 +152,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_PAREN){LOCAL_STACK_ERROR(")", "Wrong closing symbol");}
             else if(compiler->local_stack->size != 1){LOCAL_STACK_ERROR(")", "Stack size != 1");}
             compiler->local_stack = pop_local_stack(compiler->local_stack);
-            compiler->local_stack->size++;
+            local_stack_add_size(compiler->local_stack, 1);
             goto show_debug;
         }
 
@@ -177,6 +179,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             struct env_node_t *new_upval_env = make_env_node(compiler->upval_env);
             if(new_upval_env == NULL)return -1;
 
+            new_local_stack->size = new_local_stack->min_size = new_local_stack->max_size = 1;
             compiler->local_stack = new_local_stack;
             compiler->code_stack = new_code_stack;
             compiler->var_env = new_var_env;
@@ -185,7 +188,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             goto show_debug;
         }else if(CMP_TOKEN(token, 1, "]")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACKET){LOCAL_STACK_ERROR("]", "Wrong closing symbol");}
-            else if(compiler->local_stack->size != 0){LOCAL_STACK_ERROR("]", "Stack size != 0");}
+            else if(compiler->local_stack->size != 1){LOCAL_STACK_ERROR("]", "Stack size != 1");}
 
             int n_vars = env_len(compiler->var_env);
             int n_upvals = env_len(compiler->upval_env);

@@ -7,7 +7,7 @@ CFLAGS="-Wall -g -std=c99 -D DEBUG -rdynamic"
 SRC_FNAMES=$(
 
     src_fnames src/util \
-        string_utils
+        util string_utils
 
     src_fnames src \
         main action value compiler compiler_compile runtime

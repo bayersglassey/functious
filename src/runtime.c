@@ -571,7 +571,7 @@ int runtime_step(struct runtime_t *runtime){
             CASE_ACTION_POP(value0);
             CASE_ACTION_POP(value1);
 
-            if(!(VALUE_IS_LIST(value1))){CASE_ACTION_PUSH_ERR(); break;}
+            if(!VALUE_IS_LIST(value1) && !VALUE_IS_NIL(value1)){CASE_ACTION_PUSH_ERR(); break;}
 
             char *new_value = make_value_list(value0, value1);
             CASE_ACTION_MKVALUE(new_value);
@@ -579,7 +579,7 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_POP: {
             CASE_ACTION_POP(value0);
 
-            if(!(VALUE_IS_LIST(value0))){CASE_ACTION_PUSH_ERR(); CASE_ACTION_PUSH_ERR(); break;}
+            if(!VALUE_IS_LIST(value0)){CASE_ACTION_PUSH_ERR(); CASE_ACTION_PUSH_ERR(); break;}
 
             struct list_t *list = GET_VALUE_LIST(value0);
             CASE_ACTION_PUSH(list->tail);
@@ -587,13 +587,24 @@ int runtime_step(struct runtime_t *runtime){
             break;
         }
 
-        #define CASE_ACTION_CMP2INT(cmp) { \
-            CASE_ACTION_POP(value0); CASE_ACTION_POP(value1); \
-            if(GET_VALUE_TYPE(value0) != VALUE_TYPE_INT || GET_VALUE_TYPE(value1) != VALUE_TYPE_INT) \
-            {CASE_ACTION_PUSH_ERR(); break;} \
-            char *new_value = make_value_bool(cmp(GET_VALUE_INT(value1), GET_VALUE_INT(value0))); \
+        #define CASE_ACTION_UNOP(op, T0, t1) { \
+            CASE_ACTION_POP(value0); \
+            if(GET_VALUE_TYPE(value0) != VALUE_TYPE_##T0){CASE_ACTION_PUSH_ERR(); break;} \
+            char *new_value = make_value_##t1(op(GET_VALUE_##T0(value0))); \
             CASE_ACTION_MKVALUE(new_value); \
         }
+        #define CASE_ACTION_BINOP(op, T0, t1) { \
+            CASE_ACTION_POP(value0); CASE_ACTION_POP(value1); \
+            if(GET_VALUE_TYPE(value0) != VALUE_TYPE_##T0 || GET_VALUE_TYPE(value1) != VALUE_TYPE_##T0) \
+            {CASE_ACTION_PUSH_ERR(); break;} \
+            char *new_value = make_value_##t1(op(GET_VALUE_##T0(value1), GET_VALUE_##T0(value0))); \
+            CASE_ACTION_MKVALUE(new_value); \
+        }
+        #define CASE_ACTION_INT_UNOP(op) CASE_ACTION_UNOP(op, INT, int)
+        #define CASE_ACTION_INT_BINOP(op) CASE_ACTION_BINOP(op, INT, int)
+        #define CASE_ACTION_INT_CMP(op) CASE_ACTION_BINOP(op, INT, bool)
+        #define CASE_ACTION_BOOL_UNOP(op) CASE_ACTION_UNOP(op, BOOL, bool)
+        #define CASE_ACTION_BOOL_BINOP(op) CASE_ACTION_BINOP(op, BOOL, bool)
         case ACTION_EQ: {
             CASE_ACTION_POP(value0); CASE_ACTION_POP(value1);
             char *new_value = make_value_bool(value_eq(value1, value0));
@@ -603,13 +614,35 @@ int runtime_step(struct runtime_t *runtime){
             char *new_value = make_value_bool(ternbool_not(value_eq(value1, value0)));
             CASE_ACTION_MKVALUE(new_value); break;
         } case ACTION_LT: {
-            CASE_ACTION_CMP2INT(int_lt); break;
+            CASE_ACTION_INT_CMP(int_lt); break;
         } case ACTION_LE: {
-            CASE_ACTION_CMP2INT(int_le); break;
+            CASE_ACTION_INT_CMP(int_le); break;
         } case ACTION_GE: {
-            CASE_ACTION_CMP2INT(int_ge); break;
+            CASE_ACTION_INT_CMP(int_ge); break;
         } case ACTION_GT: {
-            CASE_ACTION_CMP2INT(int_gt); break;
+            CASE_ACTION_INT_CMP(int_gt); break;
+        } case ACTION_POS: {
+            CASE_ACTION_INT_UNOP(int_pos); break;
+        } case ACTION_NEG: {
+            CASE_ACTION_INT_UNOP(int_neg); break;
+        } case ACTION_ADD: {
+            CASE_ACTION_INT_BINOP(int_add); break;
+        } case ACTION_SUB: {
+            CASE_ACTION_INT_BINOP(int_sub); break;
+        } case ACTION_MUL: {
+            CASE_ACTION_INT_BINOP(int_mul); break;
+        } case ACTION_DIV: {
+            CASE_ACTION_INT_BINOP(int_div); break;
+        } case ACTION_MOD: {
+            CASE_ACTION_INT_BINOP(int_mod); break;
+        } case ACTION_POW: {
+            CASE_ACTION_INT_BINOP(int_pow); break;
+        } case ACTION_NOT: {
+            CASE_ACTION_BOOL_UNOP(ternbool_not); break;
+        } case ACTION_AND: {
+            CASE_ACTION_BOOL_BINOP(ternbool_and); break;
+        } case ACTION_OR: {
+            CASE_ACTION_BOOL_BINOP(ternbool_or); break;
         }
 
         case ACTION_IS_INT: {

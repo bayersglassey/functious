@@ -1,4 +1,5 @@
 
+#include "util/util.h"
 #include "util/string_utils.h"
 #include "includes.h"
 
@@ -606,25 +607,22 @@ void repr_value(int depth, const char *value){
  * VALUE EQUALITY *
  ******************/
 
-int int_eq(const int_t *ii0, const int_t *ii1){
-    return ii0->i == ii1->i;
-}
-int int_lt(const int_t *ii0, const int_t *ii1){
-    return ii0->i < ii1->i;
-}
-int int_gt(const int_t *ii0, const int_t *ii1){
-    return ii0->i > ii1->i;
-}
-int int_le(const int_t *ii0, const int_t *ii1){
-    return !int_gt(ii0, ii1);
-}
-int int_ge(const int_t *ii0, const int_t *ii1){
-    return !int_lt(ii0, ii1);
-}
+int int_eq(const int_t *ii0, const int_t *ii1){return ii0->i == ii1->i;}
+int int_lt(const int_t *ii0, const int_t *ii1){return ii0->i < ii1->i;}
+int int_gt(const int_t *ii0, const int_t *ii1){return ii0->i > ii1->i;}
+int int_le(const int_t *ii0, const int_t *ii1){return !int_gt(ii0, ii1);}
+int int_ge(const int_t *ii0, const int_t *ii1){return !int_lt(ii0, ii1);}
 
-int sym_eq(const sym_t *sym0, const sym_t *sym1){
-    return sym0->name->sym_i == sym1->name->sym_i;
-}
+int int_pos(const int_t *ii){return +ii->i;}
+int int_neg(const int_t *ii){return -ii->i;}
+int int_add(const int_t *ii0, const int_t *ii1){return ii0->i + ii1->i;}
+int int_sub(const int_t *ii0, const int_t *ii1){return ii0->i - ii1->i;}
+int int_mul(const int_t *ii0, const int_t *ii1){return ii0->i * ii1->i;}
+int int_div(const int_t *ii0, const int_t *ii1){return INT_QUO(ii0->i, ii1->i);}
+int int_mod(const int_t *ii0, const int_t *ii1){return INT_REM(ii0->i, ii1->i);}
+int int_pow(const int_t *ii0, const int_t *ii1){return INT_POW(ii0->i, ii1->i);}
+
+int sym_eq(const sym_t *sym0, const sym_t *sym1){return sym0->name->sym_i == sym1->name->sym_i;}
 
 int list_eq(const list_t *list0, const list_t *list1){
     while(list0 != NULL && list1 != NULL){

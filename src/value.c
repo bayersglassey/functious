@@ -71,6 +71,9 @@ int ternbool_or(int x, int y){return x<0? x: y<0? y: x||y;}
 #   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
 #   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
 #   define VALUE_IS_STR(value)     VALUE_IS(value, VALUE_TYPE_STR)
+
+#   define VALUE_IS_TRUE(value)    (VALUE_IS(value, VALUE_TYPE_BOOL) && GET_VALUE_BOOL(value))
+#   define VALUE_IS_FALSE(value)   (VALUE_IS(value, VALUE_TYPE_BOOL) && !GET_VALUE_BOOL(value))
 #endif
 
 const int VALUE_REFCOUNT_OFFSET   = 1;

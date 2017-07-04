@@ -545,6 +545,8 @@ int runtime_step(struct runtime_t *runtime){
             break;
         } case ACTION_ASSERT: {
             // ???
+            CASE_ACTION_POP(value);
+            if(!VALUE_IS_TRUE(value)){err_msg = "Failed assertion"; goto err;}
             break;
         } case ACTION_MKOBJ: {
             char *value = make_value_obj();

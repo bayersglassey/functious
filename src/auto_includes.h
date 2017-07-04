@@ -409,6 +409,8 @@ struct str_t {
 #   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
 #   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
 #   define VALUE_IS_STR(value)     VALUE_IS(value, VALUE_TYPE_STR)
+#   define VALUE_IS_TRUE(value)    (VALUE_IS(value, VALUE_TYPE_BOOL) && GET_VALUE_BOOL(value))
+#   define VALUE_IS_FALSE(value)   (VALUE_IS(value, VALUE_TYPE_BOOL) && !GET_VALUE_BOOL(value))
 size_t get_value_type_size(int type);
 size_t get_value_size(char *value);
 void attach_value(char *value);

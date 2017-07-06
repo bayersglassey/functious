@@ -13,8 +13,8 @@
 ]] =make_rational
 
 [=x [=y
-    {x >> =x_num >> =x_den *}
-    {y >> =y_num >> =y_den *}
+    {x >> =x_num >> =x_den ->}
+    {y >> =y_num >> =y_den ->}
 
     make_rational
     ((x_num y_den **) (y_num x_den **) ++) @
@@ -70,7 +70,7 @@ r .@mul (R 2 @) @ ,print
 [
     >> =v1
     >> =v2
-    *
+    ->
 
     v1 0 > ?
         atan (v2 v1 //) @

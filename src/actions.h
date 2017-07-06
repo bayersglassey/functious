@@ -13,7 +13,7 @@
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", "err", "true", "false", "nil", \
     "=.@", "=.", ".@", ".", "=", "", "", \
-    "%", "*", "/", "", \
+    "%", "->", "/", "", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
     "$", "", "head", "tail", "<<", ">>", "==", "!=", "<", "<=", ">=", ">", \
@@ -54,7 +54,7 @@
         ACTION_GETUPVAL,    // x
 
         ACTION_DUP,         // %
-        ACTION_DROP,        // *
+        ACTION_DROP,        // ->
         ACTION_SWAP,        // /
         ACTION_THENELSE,    // ? : ;
 

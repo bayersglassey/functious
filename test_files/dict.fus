@@ -24,7 +24,7 @@
                     (entries ,head)
                     >> =entry_name
                     >> =entry_value
-                    *
+                    ->
                 }
                 (entry_name name ==) ? entry_value
                 : search (entries ,tail) @ ;
@@ -52,7 +52,7 @@
                     % =entry
                     >> =entry_name
                     >> =entry_value
-                    *
+                    ->
                 }
                 (entry_name name ==) ?
                     (entries ,tail) new_entry <<

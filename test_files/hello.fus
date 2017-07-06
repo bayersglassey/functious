@@ -3,6 +3,6 @@
 (1 2 3 ')        # list
 
 # function for reversing a pair:
-[>> =x >> =y . (y x ')] =REVERSE
+[>> =x >> =y * (y x ')] =REVERSE
 
 REVERSE ("A" "B" ') @  # result: ("B" "A" ')

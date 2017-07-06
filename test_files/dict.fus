@@ -2,6 +2,8 @@
 # A dictionary object
 
 
+[=f [=x [=z (f (x % @) @) z @]] % @] =Y
+
 
 ########
 # DICT #
@@ -14,7 +16,7 @@
 
     # Start of get defn:
     [=self [=name
-        [=entries
+        Y [=search [=entries
             (entries ,is_nil) ?
                 ,err
             :
@@ -22,41 +24,43 @@
                     (entries ,head)
                     >> =entry_name
                     >> =entry_value
-                    .
+                    *
                 }
                 (entry_name name ==) ? entry_value
-                : ,rec (entries ,tail) @ ;
+                : search (entries ,tail) @ ;
             ;
-        ] (self .entries) @
+        ]] @ (self .entries) @
     ]] =.get
 
     # Start of set defn:
     [=self [=name [=value
         (name value ') =new_entry
-        new_entry ,print
-        [=entries
-            new_entry ,print
+        Y [=replace [=entries
+            1 =entry
+            2 =entry_name
+            3 =entry_value
             (entries ,is_nil) ?
                 "NIL YO" ,print
                 new_entry ,print
                 (new_entry ')
-                ^ ,print
             :
                 "AINT NIL" ,print
+                ,printvars
                 {
                     entries ,head
-                    ^ =entry
+                    % ,print
+                    % =entry
                     >> =entry_name
                     >> =entry_value
-                    .
+                    *
                 }
                 (entry_name name ==) ?
                     (entries ,tail) new_entry <<
                 :
-                    (,rec (entries ,tail) @) entry <<
+                    (replace (entries ,tail) @) entry <<
                 ;
             ;
-        ]
+        ]] @
         (self .entries) @
         self / =.entries
     ]]] =.set
@@ -70,6 +74,11 @@
 #########
 
 
+(Dict
+    .@set `x @ 10 @
+    .@set `y @ 20 @
+    .@set `z @ 30 @
+) =d
 
 [
     (Dict
@@ -89,7 +98,7 @@
 # RANDOM #
 ##########
 
-# [=f [=x [=z (f (x ^ @) @) z @]] ^ @] =Y
+# [=f [=x [=z (f (x % @) @) z @]] % @] =Y
 # [=f [=z (f ,rec @) z @]] =Y
 
 # [=cond [cond ? {>> =x >> =y .} (y x ') : ;]] =swapif

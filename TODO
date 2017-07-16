@@ -1,6 +1,136 @@
 
-July 1
+July 5
 ------
+
+########
+# LIST #
+########
+
+(,obj ,true =.is_nil ,false =.is_list) =nil
+
+[=(=head =tail) -> ,obj
+    ,false =.is_nil ,true =.is_list
+    head =.head tail =.tail
+    [=xs [=x xs x =.head xs =.tail]] =.push
+    [=xs '(xs .tail xs .head)] =.pop
+] =list
+
+[=stack ...] =as_list
+
+'(1 2 3) @as_list
+
+
+
+
+[=(=head =tail) -> ,obj
+    ,false =.is_nil ,true =.is_list
+    head =.head tail =.tail
+    [=xs [=x xs x =.head xs =.tail]] =.@push
+    [=xs '(xs .tail xs .head)] =.@pop
+] =list
+
+
+What's the inverse of apply?
+Like, if there's:
+  f x @ y @ =z
+Then how do we get x and y back onto the stack given z?
+  [=x [=y z]]] =f
+So what is finv? (f inverse)
+   @: (f x -- z)
+  ??: (z -- f x)
+It really is push and pop.
+  '(f x) .@apply ---> z
+  z .@unapply ---> '(f x)
+Let's say unapply is "@@". Then:
+  f x @ y @ =z
+  z @@ =y @@ =x =f
+...THAT'S IT
+It definitely makes more sense if application is a unop on pairs:
+  '('(f x) @ y) @ =z
+  z @@ (=y @@ (=x =f)')'
+Where btw "(...)'" is sexy shorthand for "(...) ->"
+
+Omfg what if the theory is that all functions go from TWO arguments to one result.
+That is, in:
+  f x @
+We actually expect something like:
+  [=f =x ...] =f
+And with this, we get recursive functions and methods in one fell swoop:
+  [->] =id
+  [=fac =n n 0 <= ? 1 : fac n 1 -- @ n ** ;] =fac
+  [-> =( =h =t ) ($ [=this =x ...] =.get [=this =x [=value ...]])] =list
+The idea being to pop stuff off the stack into variables as much as possible.
+
+
+Creating/deconstructing lists, and a pseudo-operator that just plays with
+scope's stack size @ compile-time:
+  '(1 2 3) =xs
+  1 2 3 '(,,,) =xs
+  xs =(=x =y =z)
+  xs =(,,,) =x =y =z
+So, we have special STACK_TYPE for '() and =(), and the "," just affects
+those. It doesn't make any sense to have [, ...], unless perhaps that's how
+we do ,rec ?..
+But anyway, we don't actually need "," if we have =(). We only need it if we
+want to be able to be able to turn list elements directly into stack elements.
+And even then, we have pop, so...
+
+  *** ANYWAY, WE DEFINITELY NEED '(...) AND =(...) INSTEAD OF CURRENT ... '
+
+
+...Ok, so does this change push and pop? What about append?
+Like, we had been considering:
+  (1 2 3 xs '')
+But now what would that be?
+  ''(1 2 3 xs)
+And the reverse?.. ummm
+  ==(=x =y =z =xs)
+I would prefer something more like:
+  '(1 2 3 | xs)
+Although really it should be:
+  '(1 2 3 xs |)
+...So that we can parse "|)" as a single thing.
+Alternatively, we could do:
+  ' 1 2 3 ;
+  ' 1 2 3 : xs ;
+But the latter could be made equivalent to '(... | ...)
+I guess we should just focus on making it easier to add new kinds of syntax
+to the bytecode compiler.
+Right now it's all raw token-checking, but I'm sure we could add some kind of
+structure storing "( )" "[ ]" "{ }" "? : ;" "'( )" "'( | )" "=( )" "=( | )"
+Which reminds me, don't forget this:
+  =(=x1 =x2 =x3 | =xs)
+
+And btw, didn't we have the order of xs and x in push/pop so that we could
+do pattern matching?
+...which is no longer necessary because we have =(...), right?..
+So do we perhaps want do to:
+  [list >> =x >> =y >> =z -> ...]
+
+
+  [=(=x =y) x y ++] =add
+  [>> =x >> =y -> x y ++] =add
+
+
+3 2 1 ' << << << =xs
+xs >> >> >> -> =z =y =x
+
+
+Also, f x @ is the same as x @f now. It just... makes things so much cleaner.
+And removes the temptation to make a separate @f thing which is Forth-style
+functions (with arbitrary stack effects).
+...But then should it work for other binops?
+  x ==y
+  a ++b
+  1 /self =.x  # oooohh
+...How about things other than variables, then? Literals?
+  x ++1
+  n ==0
+It looks so nice. Idunno tho.
+
+
+July 1 2017
+-----------
 
 Right now the actions which "call" make use of runtime_inc_action(),
 then goto dont_inc_action. This is ugly, and also seems to be causing

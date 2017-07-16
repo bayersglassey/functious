@@ -197,7 +197,11 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             struct env_node_t *parent_upval_env = compiler->upval_env->next;
             int n_var_upvals = env_len(parent_var_env);
 
-            struct lambda_template_t *template = make_lambda_template(compiler->code_stack->action_slices, n_var_upvals, n_upvals, n_vars, compiler->lambda_templates);
+            struct lambda_template_t *template = make_lambda_template(
+                compiler->code_stack->action_slices,
+                n_var_upvals, n_upvals, n_vars,
+                compiler->lambda_templates
+            );
             if(template == NULL)return -1;
             compiler->lambda_templates = template;
 

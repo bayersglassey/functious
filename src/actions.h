@@ -5,7 +5,7 @@
     "Dup", "Drop", "Swap", "ThenElse", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
-    "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", "EQ", "NE", "LT", "LE", "GE", "GT", \
+    "MakeObj", "MakePair", "BreakPair", "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
     "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsNil", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
@@ -16,9 +16,9 @@
     "%", "->", "/", "", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
-    "$", "", "head", "tail", "<<", ">>", "==", "!=", "<", "<=", ">=", ">", \
+    "$", "<<", ">>", "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
-    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_nil", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
+    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_nil", "is_pair", "is_bool", "is_err", "rec", "functious", "version" \
 };
 
 #define ACTION_STACK_EFFECTS { \
@@ -27,7 +27,7 @@
     1, -1, 0, 0, \
     \
     -1, 0, 0, 0, 0, -1, \
-    1, 0, 0, 0, -1, 1, -1, -1, -1, -1, -1, -1, \
+    1, -1, 1, -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
     0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
 };
@@ -65,11 +65,8 @@
         ACTION_BREAKPOINT,
         ACTION_ASSERT,
         ACTION_MKOBJ,       // $
-        ACTION_MKLIST,      // '
-        ACTION_HEAD,
-        ACTION_TAIL,
-        ACTION_PUSH,        // <<
-        ACTION_POP,         // >>
+        ACTION_MKPAIR,      // <<
+        ACTION_BRKPAIR,     // >>
         ACTION_EQ,          // ==
         ACTION_NE,          // !=
         ACTION_LT,          // <
@@ -95,7 +92,7 @@
         ACTION_IS_LAMBDA,
         ACTION_IS_OBJ,
         ACTION_IS_NIL,
-        ACTION_IS_LIST,
+        ACTION_IS_PAIR,
         ACTION_IS_BOOL,
         ACTION_IS_ERR,
         ACTION_REC,

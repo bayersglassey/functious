@@ -552,40 +552,21 @@ int runtime_step(struct runtime_t *runtime){
             char *value = make_value_obj();
             CASE_ACTION_MKVALUE(value);
             break;
-        } case ACTION_MKLIST: {
-            char *new_value = make_value_nil();
-            if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
-
-            int size = GET_ACTION_DATA(action, int);
-            for(int i = 0; i < size; i++){
-                CASE_ACTION_POP(value0);
-                new_value = make_value_list(value0, new_value);
-                if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
-            }
-
-            CASE_ACTION_PUSH(new_value);
-            break;
-        } case ACTION_HEAD: {
-            break;
-        } case ACTION_TAIL: {
-            break;
-        } case ACTION_PUSH: {
+        } case ACTION_MKPAIR: {
             CASE_ACTION_POP(value0);
             CASE_ACTION_POP(value1);
 
-            if(!VALUE_IS_LIST(value1) && !VALUE_IS_NIL(value1)){CASE_ACTION_PUSH_ERR(); break;}
-
-            char *new_value = make_value_list(value0, value1);
+            char *new_value = make_value_pair(value0, value1);
             CASE_ACTION_MKVALUE(new_value);
             break;
-        } case ACTION_POP: {
+        } case ACTION_BRKPAIR: {
             CASE_ACTION_POP(value0);
 
-            if(!VALUE_IS_LIST(value0)){CASE_ACTION_PUSH_ERR(); CASE_ACTION_PUSH_ERR(); break;}
+            if(!VALUE_IS_PAIR(value0)){CASE_ACTION_PUSH_ERR(); CASE_ACTION_PUSH_ERR(); break;}
 
-            struct list_t *list = GET_VALUE_LIST(value0);
-            CASE_ACTION_PUSH(list->tail);
-            CASE_ACTION_PUSH(list->head);
+            struct pair_t *pair = GET_VALUE_PAIR(value0);
+            CASE_ACTION_PUSH(pair->nos);
+            CASE_ACTION_PUSH(pair->tos);
             break;
         }
 
@@ -665,8 +646,8 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_IS_NIL: {
             CASE_ACTION_IS(VALUE_TYPE_NIL);
             break;
-        } case ACTION_IS_LIST: {
-            CASE_ACTION_IS(VALUE_TYPE_LIST);
+        } case ACTION_IS_PAIR: {
+            CASE_ACTION_IS(VALUE_TYPE_PAIR);
             break;
         } case ACTION_IS_BOOL: {
             CASE_ACTION_IS(VALUE_TYPE_BOOL);

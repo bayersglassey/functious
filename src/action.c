@@ -111,8 +111,6 @@ size_t get_action_size(char action){
         return 1 + sizeof(char *);
     }else if(action == ACTION_MKLAMBDA){
         return 1 + sizeof(struct lambda_template_t *);
-    }else if(action == ACTION_MKLIST){
-        return 1 + sizeof(int);
     }else if(action == ACTION_THENELSE){
         return 1 + sizeof(struct action_slice_t *) * 2;
     }else if(is_varaction(action)){
@@ -136,8 +134,6 @@ void print_action(const char *action){
     }else if(*action == ACTION_MKLAMBDA){
         printf(" ");
         print_lambda_template(GET_ACTION_DATA(action, struct lambda_template_t *));
-    }else if(*action == ACTION_MKLIST){
-        printf(" size=%i", GET_ACTION_DATA(action, int));
     }else if(*action == ACTION_THENELSE){
         struct action_slice_t **thenelse_action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);
         printf(" then=(");
@@ -168,9 +164,6 @@ void repr_action(int depth, const struct name_entry_t **var_names, const struct 
 
         print_break(depth);
         print_tabs(depth); printf("]");
-    }else if(*action == ACTION_MKLIST){
-        // int size = GET_ACTION_DATA(action, int);
-        print_tabs(depth); printf("'"); // !!!
     }else if(*action == ACTION_THENELSE){
         int new_depth = get_new_depth(depth);
         struct action_slice_t **thenelse_action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);

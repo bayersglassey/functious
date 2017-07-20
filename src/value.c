@@ -32,7 +32,7 @@ int ternbool_or(int x, int y){return x<0? x: y<0? y: x||y;}
         VALUE_TYPE_INT,
         VALUE_TYPE_SYM,
         VALUE_TYPE_NIL,
-        VALUE_TYPE_LIST,
+        VALUE_TYPE_PAIR,
         VALUE_TYPE_OBJ,
         VALUE_TYPE_LAMBDA,
         VALUE_TYPE_STR,
@@ -53,7 +53,7 @@ int ternbool_or(int x, int y){return x<0? x: y<0? y: x||y;}
 #   define GET_VALUE_BOOL(value)    GET_VALUE_DATA1(value)
 #   define GET_VALUE_INT(value)     GET_VALUE_PAYLOAD(value, union int_t)
 #   define GET_VALUE_SYM(value)     GET_VALUE_PAYLOAD(value, struct sym_t)
-#   define GET_VALUE_LIST(value)    GET_VALUE_PAYLOAD(value, struct list_t)
+#   define GET_VALUE_PAIR(value)    GET_VALUE_PAYLOAD(value, struct pair_t)
 #   define GET_VALUE_OBJ(value)     GET_VALUE_PAYLOAD(value, struct obj_t)
 #   define GET_VALUE_LAMBDA(value)  GET_VALUE_PAYLOAD(value, struct lambda_t)
 #   define GET_VALUE_STR(value)     GET_VALUE_PAYLOAD(value, struct str_t)
@@ -67,7 +67,7 @@ int ternbool_or(int x, int y){return x<0? x: y<0? y: x||y;}
 #   define VALUE_IS_INT(value)     VALUE_IS(value, VALUE_TYPE_INT)
 #   define VALUE_IS_SYM(value)     VALUE_IS(value, VALUE_TYPE_SYM)
 #   define VALUE_IS_NIL(value)     VALUE_IS(value, VALUE_TYPE_NIL)
-#   define VALUE_IS_LIST(value)    VALUE_IS(value, VALUE_TYPE_LIST)
+#   define VALUE_IS_PAIR(value)    VALUE_IS(value, VALUE_TYPE_PAIR)
 #   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
 #   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
 #   define VALUE_IS_STR(value)     VALUE_IS(value, VALUE_TYPE_STR)
@@ -86,7 +86,7 @@ size_t get_value_type_size(int type){
         sizeof(union int_t),                 // INT
         sizeof(const struct name_entry_t *), // SYM
         0,                                   // NIL
-        sizeof(struct list_t),               // LIST
+        sizeof(struct pair_t),               // PAIR
         sizeof(struct obj_t),                // OBJ
         sizeof(struct lambda_t),             // LAMBDA
         sizeof(struct str_t)                 // STR
@@ -152,31 +152,21 @@ int init_lambda(struct lambda_t *lambda, const struct lambda_template_t *templat
 }
 
 /********
- * LIST *
+ * PAIR *
  ********/
 
 #if INTERFACE
-    struct list_t {
-        char *head;
-        char *tail;
+    struct pair_t {
+        char *tos;
+        char *nos;
     };
 #endif
 
 
-void init_list(struct list_t *list, char *head, char *tail){
-    list->head = head;
-    list->tail = tail;
+void init_pair(struct pair_t *pair, char *tos, char *nos){
+    pair->tos = tos;
+    pair->nos = nos;
 }
-
-struct list_t *get_list_tail(struct list_t *list){
-    char *tail = list->tail;
-    return VALUE_IS_LIST(tail)? GET_VALUE_LIST(tail): NULL;
-}
-struct list_t *get_const_list_tail(const struct list_t *list){
-    char *tail = list->tail;
-    return VALUE_IS_LIST(tail)? GET_VALUE_LIST(tail): NULL;
-}
-
 
 
 /**********
@@ -399,12 +389,12 @@ char *make_value_nil(){
     return value;
 }
 
-char *make_value_list(char *val, char *next){
-    const int type = VALUE_TYPE_LIST;
+char *make_value_pair(char *a, char *b){
+    const int type = VALUE_TYPE_PAIR;
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
     GET_VALUE_HEADER(value) = type;
-    init_list(GET_VALUE_LIST(value), val, next);
+    init_pair(GET_VALUE_PAIR(value), a, b);
     return value;
 }
 
@@ -480,21 +470,21 @@ void print_sym(const struct sym_t *sym){
 void repr_sym(const struct sym_t *sym){
     printf("`%s", sym->name->name);
 }
-void print_list(const struct list_t *list){
-    printf("List");
-    if(list == NULL){printf(" NULL"); return;}
+void print_pair(const struct pair_t *pair){
+    printf("Pair");
+    if(pair == NULL){printf(" NULL"); return;}
 }
-void repr_list(int depth, const struct list_t *list){
+void repr_pair(int depth, const struct pair_t *pair){
     int new_depth = get_new_depth(depth);
     print_tabs(depth); printf("(");
     print_break(depth);
-    while(list != NULL){
-        repr_value(new_depth, list->head);
-        char *tail = list->tail;
-        list = VALUE_IS_LIST(tail)? GET_VALUE_LIST(tail): NULL;
+    {
+        repr_value(new_depth, pair->nos);
+        print_separator(depth);
+        repr_value(new_depth, pair->tos);
         print_separator(depth);
     }
-    print_tabs(depth); printf("')");
+    print_tabs(depth); printf("<<)");
 }
 void print_obj(const struct obj_t *obj){
     printf("Obj");
@@ -581,7 +571,7 @@ void print_value(const char *value){
         case VALUE_TYPE_INT:    print_int(GET_VALUE_INT(value)); break;
         case VALUE_TYPE_SYM:    print_sym(GET_VALUE_SYM(value)); break;
         case VALUE_TYPE_NIL:    printf("Nil"); break;
-        case VALUE_TYPE_LIST:   print_list(GET_VALUE_LIST(value)); break;
+        case VALUE_TYPE_PAIR:   print_pair(GET_VALUE_PAIR(value)); break;
         case VALUE_TYPE_OBJ:    print_obj(GET_VALUE_OBJ(value)); break;
         case VALUE_TYPE_LAMBDA: print_lambda(GET_VALUE_LAMBDA(value)); break;
         case VALUE_TYPE_STR:    print_str(GET_VALUE_STR(value)); break;
@@ -597,7 +587,7 @@ void repr_value(int depth, const char *value){
         case VALUE_TYPE_INT:    print_tabs(depth); repr_int(GET_VALUE_INT(value)); break;
         case VALUE_TYPE_SYM:    print_tabs(depth); repr_sym(GET_VALUE_SYM(value)); break;
         case VALUE_TYPE_NIL:    print_tabs(depth); printf("(')"); break;
-        case VALUE_TYPE_LIST:   repr_list(depth, GET_VALUE_LIST(value)); break;
+        case VALUE_TYPE_PAIR:   repr_pair(depth, GET_VALUE_PAIR(value)); break;
         case VALUE_TYPE_OBJ:    repr_obj(depth, GET_VALUE_OBJ(value)); break;
         case VALUE_TYPE_LAMBDA: repr_lambda(depth, GET_VALUE_LAMBDA(value)); break;
         case VALUE_TYPE_STR:    print_tabs(depth); repr_str(GET_VALUE_STR(value)); break;
@@ -627,14 +617,12 @@ int int_pow(const int_t *ii0, const int_t *ii1){return INT_POW(ii0->i, ii1->i);}
 
 int sym_eq(const sym_t *sym0, const sym_t *sym1){return sym0->name->sym_i == sym1->name->sym_i;}
 
-int list_eq(const list_t *list0, const list_t *list1){
-    while(list0 != NULL && list1 != NULL){
-        int b = value_eq(list0->head, list1->head);
-        if(b <= 0)return b;
-        list0 = get_const_list_tail(list0);
-        list1 = get_const_list_tail(list1);
-    }
-    return list0 == NULL && list1 == NULL;
+int pair_eq(const pair_t *pair0, const pair_t *pair1){
+    if((pair0 == NULL || pair1 == NULL) && pair0 != pair1)return  0;
+    int eq_tos = value_eq(pair0->tos, pair1->tos);
+    if(eq_tos <= 0)return eq_tos;
+    int eq_nos = value_eq(pair0->nos, pair1->nos);
+    return eq_nos;
 }
 
 int obj_eq(const obj_t *obj0, const obj_t *obj1){
@@ -668,7 +656,7 @@ int value_eq(const char *v0, const char *v1){
         case VALUE_TYPE_INT: return int_eq(GET_VALUE_INT(v0), GET_VALUE_INT(v1));
         case VALUE_TYPE_SYM: return sym_eq(GET_VALUE_SYM(v0), GET_VALUE_SYM(v1));
         case VALUE_TYPE_NIL: return 1;
-        case VALUE_TYPE_LIST: return list_eq(GET_VALUE_LIST(v0), GET_VALUE_LIST(v1));
+        case VALUE_TYPE_PAIR: return pair_eq(GET_VALUE_PAIR(v0), GET_VALUE_PAIR(v1));
         case VALUE_TYPE_OBJ: return obj_eq(GET_VALUE_OBJ(v0), GET_VALUE_OBJ(v1));
         case VALUE_TYPE_LAMBDA: return lambda_eq(GET_VALUE_LAMBDA(v0), GET_VALUE_LAMBDA(v1));
         case VALUE_TYPE_STR: return str_eq(GET_VALUE_STR(v0), GET_VALUE_STR(v1));

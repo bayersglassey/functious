@@ -38,19 +38,19 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "Dup", "Drop", "Swap", "ThenElse", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
-    "MakeObj", "MakeList", "Head", "Tail", "Push", "Pop", "EQ", "NE", "LT", "LE", "GE", "GT", \
+    "MakeObj", "MakePair", "BreakPair", "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
     "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsNil", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", "err", "true", "false", "nil", \
     "=.@", "=.", ".@", ".", "=", "", "", \
-    "%", "*", "/", "", \
+    "%", "->", "/", "", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
-    "$", "", "head", "tail", "<<", ">>", "==", "!=", "<", "<=", ">=", ">", \
+    "$", "<<", ">>", "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
-    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_nil", "is_list", "is_bool", "is_err", "rec", "functious", "version" \
+    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_nil", "is_pair", "is_bool", "is_err", "rec", "functious", "version" \
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, 1, \
@@ -58,7 +58,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     1, -1, 0, 0, \
     \
     -1, 0, 0, 0, 0, -1, \
-    1, 0, 0, 0, -1, 1, -1, -1, -1, -1, -1, -1, \
+    1, -1, 1, -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
     0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
 };
@@ -83,7 +83,7 @@ enum action_e {
         ACTION_GETUPVAL,    // x
 
         ACTION_DUP,         // %
-        ACTION_DROP,        // *
+        ACTION_DROP,        // ->
         ACTION_SWAP,        // /
         ACTION_THENELSE,    // ? : ;
 
@@ -94,11 +94,8 @@ enum action_e {
         ACTION_BREAKPOINT,
         ACTION_ASSERT,
         ACTION_MKOBJ,       // $
-        ACTION_MKLIST,      // '
-        ACTION_HEAD,
-        ACTION_TAIL,
-        ACTION_PUSH,        // <<
-        ACTION_POP,         // >>
+        ACTION_MKPAIR,      // <<
+        ACTION_BRKPAIR,     // >>
         ACTION_EQ,          // ==
         ACTION_NE,          // !=
         ACTION_LT,          // <
@@ -124,7 +121,7 @@ enum action_e {
         ACTION_IS_LAMBDA,
         ACTION_IS_OBJ,
         ACTION_IS_NIL,
-        ACTION_IS_LIST,
+        ACTION_IS_PAIR,
         ACTION_IS_BOOL,
         ACTION_IS_ERR,
         ACTION_REC,
@@ -344,7 +341,7 @@ enum value_e {
         VALUE_TYPE_INT,
         VALUE_TYPE_SYM,
         VALUE_TYPE_NIL,
-        VALUE_TYPE_LIST,
+        VALUE_TYPE_PAIR,
         VALUE_TYPE_OBJ,
         VALUE_TYPE_LAMBDA,
         VALUE_TYPE_STR,
@@ -375,12 +372,12 @@ struct sym_t {
         struct name_entry_t *name;
     };
 #   define GET_VALUE_SYM(value)     GET_VALUE_PAYLOAD(value, struct sym_t)
-typedef struct list_t list_t;
-struct list_t {
-        char *head;
-        char *tail;
+typedef struct pair_t pair_t;
+struct pair_t {
+        char *tos;
+        char *nos;
     };
-#   define GET_VALUE_LIST(value)    GET_VALUE_PAYLOAD(value, struct list_t)
+#   define GET_VALUE_PAIR(value)    GET_VALUE_PAYLOAD(value, struct pair_t)
 typedef struct obj_t obj_t;
 typedef struct obj_node_t obj_node_t;
 struct obj_t {
@@ -405,7 +402,7 @@ struct str_t {
 #   define VALUE_IS_INT(value)     VALUE_IS(value, VALUE_TYPE_INT)
 #   define VALUE_IS_SYM(value)     VALUE_IS(value, VALUE_TYPE_SYM)
 #   define VALUE_IS_NIL(value)     VALUE_IS(value, VALUE_TYPE_NIL)
-#   define VALUE_IS_LIST(value)    VALUE_IS(value, VALUE_TYPE_LIST)
+#   define VALUE_IS_PAIR(value)    VALUE_IS(value, VALUE_TYPE_PAIR)
 #   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
 #   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
 #   define VALUE_IS_STR(value)     VALUE_IS(value, VALUE_TYPE_STR)
@@ -416,9 +413,7 @@ size_t get_value_size(char *value);
 void attach_value(char *value);
 void detach_value(char *value);
 int init_lambda(struct lambda_t *lambda,const struct lambda_template_t *template);
-void init_list(struct list_t *list,char *head,char *tail);
-struct list_t *get_list_tail(struct list_t *list);
-struct list_t *get_const_list_tail(const struct list_t *list);
+void init_pair(struct pair_t *pair,char *tos,char *nos);
 struct obj_node_t {
         int refcount;
         const struct name_entry_t *name;
@@ -441,7 +436,7 @@ char *make_value_bool(int b);
 char *make_value_int(int i);
 char *make_value_sym(struct name_entry_t *name);
 char *make_value_nil();
-char *make_value_list(char *val,char *next);
+char *make_value_pair(char *a,char *b);
 char *make_value_obj();
 char *make_value_lambda(const struct lambda_template_t *template);
 char *make_value_str(const char *s);
@@ -453,8 +448,8 @@ void print_int(const union int_t *ii);
 void repr_int(const union int_t *ii);
 void print_sym(const struct sym_t *sym);
 void repr_sym(const struct sym_t *sym);
-void print_list(const struct list_t *list);
-void repr_list(int depth,const struct list_t *list);
+void print_pair(const struct pair_t *pair);
+void repr_pair(int depth,const struct pair_t *pair);
 void print_obj(const struct obj_t *obj);
 void repr_obj_node(int depth,const struct obj_node_t *node);
 void repr_obj(int depth,const struct obj_t *obj);
@@ -478,7 +473,7 @@ int int_div(const int_t *ii0,const int_t *ii1);
 int int_mod(const int_t *ii0,const int_t *ii1);
 int int_pow(const int_t *ii0,const int_t *ii1);
 int sym_eq(const sym_t *sym0,const sym_t *sym1);
-int list_eq(const list_t *list0,const list_t *list1);
+int pair_eq(const pair_t *pair0,const pair_t *pair1);
 int obj_eq(const obj_t *obj0,const obj_t *obj1);
 int lambda_eq(const lambda_t *lambda0,const lambda_t *lambda1);
 int str_eq(const str_t *ss0,const str_t *ss1);

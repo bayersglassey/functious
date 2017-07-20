@@ -70,17 +70,6 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             }
         }
 
-        // MKLIST
-        if(CMP_TOKEN(token, 1, "'")){
-            int list_size = compiler->local_stack->size;
-            ADD_ACTION(ACTION_MKLIST);
-            GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_MKLIST), int) = list_size;
-
-            local_stack_set_size(compiler->local_stack, 1);
-
-            goto show_debug;
-        }
-
         // THENELSE
         if(CMP_TOKEN(token, 1, "?")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_THEN, compiler->local_stack);

@@ -191,7 +191,7 @@ void repr_action(int depth, const struct name_entry_t **var_names, const struct 
     }else{
         print_tabs(depth);
         if(isalpha(keyword[0])){
-            printf(",%s", keyword);
+            printf("%%%s", keyword);
         }else{
             printf("%s", keyword);
         }

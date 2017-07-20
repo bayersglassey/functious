@@ -55,8 +55,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             break;
         }
 
-        if(token.code[0] == ','){
-            // ",true" ",print" ",is_int" etc
+        if(token.code[0] == '%'){
+            // "%true" "%print" "%is_int" etc
             char action = get_action_from_code(token.code+1, token.code_len-1);
             if(action == ACTION_NONE){PRINT_COMPILER_ROW(); printf("ERROR: Could not parse token: %.*s\n", token.code_len, token.code); return -1;}
             ADD_ACTION(action);

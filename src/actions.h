@@ -1,35 +1,35 @@
 
 #define ACTION_TITLES { \
-    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", "Nil", \
+    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
     "SetMeth", "SetProp", "GetMeth", "GetProp", "SetVar", "GetVar", "GetUpval", \
     "Dup", "Drop", "Swap", "ThenElse", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
     "MakeObj", "MakePair", "BreakPair", "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
-    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsNil", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
+    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 
 #define ACTION_KEYWORDS { \
-    "", "@", "", "", "", "err", "true", "false", "nil", \
+    "", "@", "", "", "", "err", "true", "false", \
     "=.@", "=.", ".@", ".", "=", "", "", \
-    "%", "->", "/", "", \
+    "dup", "drop", "swap", "", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
     "$", "<<", ">>", "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
-    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_nil", "is_pair", "is_bool", "is_err", "rec", "functious", "version" \
+    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_pair", "is_bool", "is_err", "rec", "functious", "version" \
 };
 
 #define ACTION_STACK_EFFECTS { \
-    0, -1, 1, 1, 0, 1, 1, 1, 1, \
+    0, -1, 1, 1, 0, 1, 1, 1, \
     -1, -1, 0, 0, -1, 1, 1, \
     1, -1, 0, 0, \
     \
     -1, 0, 0, 0, 0, -1, \
     1, -1, 1, -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
+    0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
 };
 
 #if INTERFACE
@@ -42,7 +42,6 @@
         ACTION_ERR,
         ACTION_TRUE,
         ACTION_FALSE,
-        ACTION_NIL,
 
         ACTION_SETMETH,     // =.@x
         ACTION_SETPROP,     // =.x
@@ -53,9 +52,9 @@
         ACTION_GETVAR,      // x
         ACTION_GETUPVAL,    // x
 
-        ACTION_DUP,         // %
-        ACTION_DROP,        // ->
-        ACTION_SWAP,        // /
+        ACTION_DUP,
+        ACTION_DROP,
+        ACTION_SWAP,
         ACTION_THENELSE,    // ? : ;
 
         ACTION_PRINT,
@@ -91,7 +90,6 @@
         ACTION_IS_SYM,
         ACTION_IS_LAMBDA,
         ACTION_IS_OBJ,
-        ACTION_IS_NIL,
         ACTION_IS_PAIR,
         ACTION_IS_BOOL,
         ACTION_IS_ERR,

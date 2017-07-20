@@ -31,7 +31,6 @@ int ternbool_or(int x, int y){return x<0? x: y<0? y: x||y;}
         VALUE_TYPE_BOOL,
         VALUE_TYPE_INT,
         VALUE_TYPE_SYM,
-        VALUE_TYPE_NIL,
         VALUE_TYPE_PAIR,
         VALUE_TYPE_OBJ,
         VALUE_TYPE_LAMBDA,
@@ -66,7 +65,6 @@ int ternbool_or(int x, int y){return x<0? x: y<0? y: x||y;}
 #   define VALUE_IS_BOOL(value)    VALUE_IS(value, VALUE_TYPE_BOOL)
 #   define VALUE_IS_INT(value)     VALUE_IS(value, VALUE_TYPE_INT)
 #   define VALUE_IS_SYM(value)     VALUE_IS(value, VALUE_TYPE_SYM)
-#   define VALUE_IS_NIL(value)     VALUE_IS(value, VALUE_TYPE_NIL)
 #   define VALUE_IS_PAIR(value)    VALUE_IS(value, VALUE_TYPE_PAIR)
 #   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
 #   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
@@ -85,7 +83,6 @@ size_t get_value_type_size(int type){
         0,                                   // BOOL
         sizeof(union int_t),                 // INT
         sizeof(const struct name_entry_t *), // SYM
-        0,                                   // NIL
         sizeof(struct pair_t),               // PAIR
         sizeof(struct obj_t),                // OBJ
         sizeof(struct lambda_t),             // LAMBDA
@@ -381,14 +378,6 @@ char *make_value_sym(struct name_entry_t *name){
     return value;
 }
 
-char *make_value_nil(){
-    const int type = VALUE_TYPE_NIL;
-    char *value = malloc(get_value_type_size(type));
-    if(value == NULL)return NULL;
-    GET_VALUE_HEADER(value) = type;
-    return value;
-}
-
 char *make_value_pair(char *a, char *b){
     const int type = VALUE_TYPE_PAIR;
     char *value = malloc(get_value_type_size(type));
@@ -570,7 +559,6 @@ void print_value(const char *value){
         case VALUE_TYPE_BOOL:   printf(GET_VALUE_BOOL(value)? "True": "False"); break;
         case VALUE_TYPE_INT:    print_int(GET_VALUE_INT(value)); break;
         case VALUE_TYPE_SYM:    print_sym(GET_VALUE_SYM(value)); break;
-        case VALUE_TYPE_NIL:    printf("Nil"); break;
         case VALUE_TYPE_PAIR:   print_pair(GET_VALUE_PAIR(value)); break;
         case VALUE_TYPE_OBJ:    print_obj(GET_VALUE_OBJ(value)); break;
         case VALUE_TYPE_LAMBDA: print_lambda(GET_VALUE_LAMBDA(value)); break;
@@ -582,11 +570,10 @@ void print_value(const char *value){
 void repr_value(int depth, const char *value){
     int type = GET_VALUE_TYPE(value);
     switch(type){
-        case VALUE_TYPE_ERR:    print_tabs(depth); printf(",err"); break;
-        case VALUE_TYPE_BOOL:   print_tabs(depth); printf(GET_VALUE_BOOL(value)? ",true": ",false"); break;
+        case VALUE_TYPE_ERR:    print_tabs(depth); printf("%%err"); break;
+        case VALUE_TYPE_BOOL:   print_tabs(depth); printf(GET_VALUE_BOOL(value)? "%%true": "%%false"); break;
         case VALUE_TYPE_INT:    print_tabs(depth); repr_int(GET_VALUE_INT(value)); break;
         case VALUE_TYPE_SYM:    print_tabs(depth); repr_sym(GET_VALUE_SYM(value)); break;
-        case VALUE_TYPE_NIL:    print_tabs(depth); printf("(')"); break;
         case VALUE_TYPE_PAIR:   repr_pair(depth, GET_VALUE_PAIR(value)); break;
         case VALUE_TYPE_OBJ:    repr_obj(depth, GET_VALUE_OBJ(value)); break;
         case VALUE_TYPE_LAMBDA: repr_lambda(depth, GET_VALUE_LAMBDA(value)); break;
@@ -655,7 +642,6 @@ int value_eq(const char *v0, const char *v1){
         case VALUE_TYPE_BOOL: return GET_VALUE_BOOL(v0) == GET_VALUE_BOOL(v1);
         case VALUE_TYPE_INT: return int_eq(GET_VALUE_INT(v0), GET_VALUE_INT(v1));
         case VALUE_TYPE_SYM: return sym_eq(GET_VALUE_SYM(v0), GET_VALUE_SYM(v1));
-        case VALUE_TYPE_NIL: return 1;
         case VALUE_TYPE_PAIR: return pair_eq(GET_VALUE_PAIR(v0), GET_VALUE_PAIR(v1));
         case VALUE_TYPE_OBJ: return obj_eq(GET_VALUE_OBJ(v0), GET_VALUE_OBJ(v1));
         case VALUE_TYPE_LAMBDA: return lambda_eq(GET_VALUE_LAMBDA(v0), GET_VALUE_LAMBDA(v1));

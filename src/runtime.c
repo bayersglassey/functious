@@ -400,10 +400,6 @@ int runtime_step(struct runtime_t *runtime){
             char *value = make_value_bool(0);
             CASE_ACTION_MKVALUE(value);
             break;
-        } case ACTION_NIL: {
-            char *value = make_value_nil();
-            CASE_ACTION_MKVALUE(value);
-            break;
         }
 
         case ACTION_SETMETH: {
@@ -642,9 +638,6 @@ int runtime_step(struct runtime_t *runtime){
             break;
         } case ACTION_IS_OBJ: {
             CASE_ACTION_IS(VALUE_TYPE_OBJ);
-            break;
-        } case ACTION_IS_NIL: {
-            CASE_ACTION_IS(VALUE_TYPE_NIL);
             break;
         } case ACTION_IS_PAIR: {
             CASE_ACTION_IS(VALUE_TYPE_PAIR);

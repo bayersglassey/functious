@@ -33,34 +33,34 @@ void prettyprint_action_slices_core(const struct action_slice_t *action_slice,in
 void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
-    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", "Nil", \
+    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
     "SetMeth", "SetProp", "GetMeth", "GetProp", "SetVar", "GetVar", "GetUpval", \
     "Dup", "Drop", "Swap", "ThenElse", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
     "MakeObj", "MakePair", "BreakPair", "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
-    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsNil", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
+    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
-    "", "@", "", "", "", "err", "true", "false", "nil", \
+    "", "@", "", "", "", "err", "true", "false", \
     "=.@", "=.", ".@", ".", "=", "", "", \
-    "%", "->", "/", "", \
+    "dup", "drop", "swap", "", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
     "$", "<<", ">>", "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
-    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_nil", "is_pair", "is_bool", "is_err", "rec", "functious", "version" \
+    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_pair", "is_bool", "is_err", "rec", "functious", "version" \
 };
 #define ACTION_STACK_EFFECTS { \
-    0, -1, 1, 1, 0, 1, 1, 1, 1, \
+    0, -1, 1, 1, 0, 1, 1, 1, \
     -1, -1, 0, 0, -1, 1, 1, \
     1, -1, 0, 0, \
     \
     -1, 0, 0, 0, 0, -1, \
     1, -1, 1, -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
+    0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
 };
 enum action_e {
         ACTION_NONE,
@@ -71,7 +71,6 @@ enum action_e {
         ACTION_ERR,
         ACTION_TRUE,
         ACTION_FALSE,
-        ACTION_NIL,
 
         ACTION_SETMETH,     // =.@x
         ACTION_SETPROP,     // =.x
@@ -82,9 +81,9 @@ enum action_e {
         ACTION_GETVAR,      // x
         ACTION_GETUPVAL,    // x
 
-        ACTION_DUP,         // %
-        ACTION_DROP,        // ->
-        ACTION_SWAP,        // /
+        ACTION_DUP,
+        ACTION_DROP,
+        ACTION_SWAP,
         ACTION_THENELSE,    // ? : ;
 
         ACTION_PRINT,
@@ -120,7 +119,6 @@ enum action_e {
         ACTION_IS_SYM,
         ACTION_IS_LAMBDA,
         ACTION_IS_OBJ,
-        ACTION_IS_NIL,
         ACTION_IS_PAIR,
         ACTION_IS_BOOL,
         ACTION_IS_ERR,
@@ -340,7 +338,6 @@ enum value_e {
         VALUE_TYPE_BOOL,
         VALUE_TYPE_INT,
         VALUE_TYPE_SYM,
-        VALUE_TYPE_NIL,
         VALUE_TYPE_PAIR,
         VALUE_TYPE_OBJ,
         VALUE_TYPE_LAMBDA,
@@ -401,7 +398,6 @@ struct str_t {
 #   define VALUE_IS_BOOL(value)    VALUE_IS(value, VALUE_TYPE_BOOL)
 #   define VALUE_IS_INT(value)     VALUE_IS(value, VALUE_TYPE_INT)
 #   define VALUE_IS_SYM(value)     VALUE_IS(value, VALUE_TYPE_SYM)
-#   define VALUE_IS_NIL(value)     VALUE_IS(value, VALUE_TYPE_NIL)
 #   define VALUE_IS_PAIR(value)    VALUE_IS(value, VALUE_TYPE_PAIR)
 #   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
 #   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
@@ -435,7 +431,6 @@ char *make_value_err();
 char *make_value_bool(int b);
 char *make_value_int(int i);
 char *make_value_sym(struct name_entry_t *name);
-char *make_value_nil();
 char *make_value_pair(char *a,char *b);
 char *make_value_obj();
 char *make_value_lambda(const struct lambda_template_t *template);

@@ -1,0 +1,155 @@
+
+[=f [=x [=z f x x @ @ z @]] %dup @] =Y
+
+
+
+`List__nil =nil_sym
+`List__list =list_sym
+
+
+
+[nil_sym ==] =is_nil
+[>> %nip list_sym ==] =is_list
+
+
+# nil:
+nil_sym =nil
+
+# push:
+[=x
+    # typecheck:
+    x >> =x_tos =x_nos
+    is_nil x_nos @
+    is_list x_nos @
+    || %assert
+
+    # ok, build a cons cell:
+    x list_sym <<
+] =push
+
+# pop:
+[=x
+    # typecheck:
+    is_list x @ %assert
+
+    x >>
+    %drop # should be list_sym
+] =pop
+
+
+
+# len:
+Y [=len [=xs
+    is_nil xs @ ?
+        0
+    :
+        len xs @ 1 ++
+    ;
+]] @ =len
+
+# eq:
+Y [=eq [>> =xs =ys
+    is_nil xs @ ?
+        is_nil ys @
+    :
+        xs >> =x =xs
+        ys >> =y =ys
+        x y != ?
+            %false
+        :
+            eq xs ys << @
+        ;
+    ;
+]] @ =eq
+
+# get:
+Y [=get [>> =n =xs
+    # typecheck:
+    n 0 >= %assert
+
+    n 0 == ?
+        pop xs @ >> %nip
+    :
+        pop xs @ >> %drop =xs
+        n 1 -- =n
+        get xs n << @
+    ;
+]] @ =get
+
+# set:
+Y [=set [>> >> =value =n =xs
+    # typecheck:
+    n 0 >= %assert
+
+    n 0 == ?
+        push
+            pop xs @
+            >> %drop value <<
+        @
+    :
+        # confusing! use variables plz
+        push
+            pop xs @ >> %swap
+                set %swap n 1 -- value << << @
+            %swap <<
+        @
+    ;
+]] @ =set
+
+#reverse:
+[=xs
+    Y [=reverse [=args args >> =xs =ys
+        is_nil xs @ ?
+            ys
+        :
+            xs >> =x =xs
+            ys x << =ys
+            reverse ys xs << @
+        ;
+    ]] @ =reverse
+    reverse nil xs << @
+] =reverse
+
+
+
+# List:
+($
+
+    # core:
+    nil =.nil
+    is_nil =.is_nil
+    is_list =.is_list
+    push =.push
+    pop =.pop
+
+    # utils:
+    len =.len
+    eq =.eq
+    get =.get
+    set =.set
+    reverse =.reverse
+
+) =List
+
+#########
+# TESTS #
+#########
+
+List .eq List .nil List .nil << @ %assert
+
+List .nil =l
+List .push l `z << @ =l
+List .push l `y << @ =l
+List .push l `x << @ =l
+
+List .get l 0 << @ `x == %assert
+List .get l 1 << @ `y == %assert
+List .get l 2 << @ `z == %assert
+
+List .set l 1 `yy << << @ =l
+List .push l "start" << @ =l
+
+List .get l 0 << @ "start" == %assert
+List .get l 1 << @ `x == %assert
+List .get l 2 << @ `yy == %assert
+List .get l 3 << @ `z == %assert

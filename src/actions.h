@@ -1,7 +1,7 @@
 
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
-    "SetMeth", "SetProp", "GetMeth", "GetProp", "SetVar", "GetVar", "GetUpval", \
+    "SetProp", "GetProp", "SetVar", "GetVar", "GetUpval", \
     "Dup", "Drop", "Swap", "ThenElse", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
@@ -12,7 +12,7 @@
 
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", "err", "true", "false", \
-    "=.@", "=.", ".@", ".", "=", "", "", \
+    "=.", ".", "=", "", "", \
     "dup", "drop", "swap", "", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
@@ -23,7 +23,7 @@
 
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, \
-    -1, -1, 0, 0, -1, 1, 1, \
+    -1, 0, -1, 1, 1, \
     1, -1, 0, 0, \
     \
     -1, 0, 0, 0, 0, -1, \
@@ -43,9 +43,7 @@
         ACTION_TRUE,
         ACTION_FALSE,
 
-        ACTION_SETMETH,     // =.@x
         ACTION_SETPROP,     // =.x
-        ACTION_GETMETH,     // .@x
         ACTION_GETPROP,     // .x
 
         ACTION_SETVAR,      // =x
@@ -100,5 +98,5 @@
     };
 #endif
 
-#define SYMACTION_RANGE_START (ACTION_SETMETH)
+#define SYMACTION_RANGE_START (ACTION_SETPROP)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)

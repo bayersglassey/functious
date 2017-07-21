@@ -34,7 +34,7 @@ void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
-    "SetMeth", "SetProp", "GetMeth", "GetProp", "SetVar", "GetVar", "GetUpval", \
+    "SetProp", "GetProp", "SetVar", "GetVar", "GetUpval", \
     "Dup", "Drop", "Swap", "ThenElse", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
@@ -44,7 +44,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", "err", "true", "false", \
-    "=.@", "=.", ".@", ".", "=", "", "", \
+    "=.", ".", "=", "", "", \
     "dup", "drop", "swap", "", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
@@ -54,7 +54,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, \
-    -1, -1, 0, 0, -1, 1, 1, \
+    -1, 0, -1, 1, 1, \
     1, -1, 0, 0, \
     \
     -1, 0, 0, 0, 0, -1, \
@@ -72,9 +72,7 @@ enum action_e {
         ACTION_TRUE,
         ACTION_FALSE,
 
-        ACTION_SETMETH,     // =.@x
         ACTION_SETPROP,     // =.x
-        ACTION_GETMETH,     // .@x
         ACTION_GETPROP,     // .x
 
         ACTION_SETVAR,      // =x
@@ -128,7 +126,7 @@ enum action_e {
         ACTIONS
     };
 typedef enum action_e action_e;
-#define SYMACTION_RANGE_START (ACTION_SETMETH)
+#define SYMACTION_RANGE_START (ACTION_SETPROP)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
 typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {

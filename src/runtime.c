@@ -257,7 +257,7 @@ int runtime_run(struct runtime_t *runtime){
         }
         int debug = runtime->debug;
 
-        if(runtime->verbosity >= 1 || debug){printf("RUNNING ACTION: "); print_action(runtime->code_stack->action); printf("\n");}
+        if(runtime->verbosity >= 1 || debug){printf("\nRUNNING ACTION: "); print_action(runtime->code_stack->action); printf("\n");}
 
         RET_IF_LTZ(runtime_step(runtime));
 
@@ -402,12 +402,7 @@ int runtime_step(struct runtime_t *runtime){
             break;
         }
 
-        case ACTION_SETMETH: {
-            // The syntax looks like a sort of dual of GETMETH, but I
-            // don't think it's actually a meaningful action
-            abort();
-            break;
-        } case ACTION_SETPROP: {
+        case ACTION_SETPROP: {
             CASE_ACTION_POP(value0);
             CASE_ACTION_GET(value1);
 
@@ -427,20 +422,6 @@ int runtime_step(struct runtime_t *runtime){
             detach_value(value1);
             runtime->stack->value = new_value;
             break;
-        } case ACTION_GETMETH: {
-            CASE_ACTION_GET(value0);
-
-            struct name_entry_t *name = GET_ACTION_DATA(action, struct name_entry_t *);
-            char *meth_value = obj_node_get(
-                GET_VALUE_OBJ(value0)->nodes,
-                name
-            );
-
-            if(meth_value == NULL || !(VALUE_IS_LAMBDA(meth_value))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
-
-            runtime_inc_action(runtime);
-            RET_IF_LTZ(runtime_call(runtime, RUNTIME_STACK_TYPE_LAMBDA, GET_VALUE_LAMBDA(meth_value)));
-            goto dont_inc_action;
         } case ACTION_GETPROP: {
             CASE_ACTION_GET(value0)
 
@@ -497,7 +478,11 @@ int runtime_step(struct runtime_t *runtime){
             struct action_slice_t *action_slice = thenelse_action_slices[GET_VALUE_BOOL(value0)? 0: 1];
             detach_value(value0);
 
+            // The idea was to do this now, then do runtime_call_action_slice(), and when we "returned"
+            // from that, this calling frame to which we're returning would be at the correct action.
+            // But it doesn't work (sometimes) because it can pop env stacks and stuff.
             runtime_inc_action(runtime);
+
             RET_IF_LTZ(runtime_call_action_slice(runtime, RUNTIME_STACK_TYPE_THENELSE, action_slice));
             goto dont_inc_action;
         } case ACTION_PRINT: {

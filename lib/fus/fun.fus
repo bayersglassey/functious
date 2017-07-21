@@ -1,0 +1,19 @@
+
+[
+    # entering Y
+    =f
+    [
+        # entering x %dup @
+        =x
+        [
+            # entering the inner thing
+            =z f x x @ @ z @
+        ]
+    ] %dup @
+] =Y
+
+Y [=fac [
+    # entering fac
+    =n n 0 <= ? 1 : n fac n 1 -- @ ** ;
+]] @ =fac
+

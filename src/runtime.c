@@ -479,7 +479,27 @@ int runtime_step(struct runtime_t *runtime){
             stack1->next = stack0;
             runtime->stack = stack1;
             break;
-        } case ACTION_THENELSE: {
+        } case ACTION_NIP: {
+            CASE_ACTION_POP(value0);
+            CASE_ACTION_DROP();
+            CASE_ACTION_PUSH(value0);
+            break;
+        } case ACTION_TUCK: {
+            CASE_ACTION_POP(value0);
+            CASE_ACTION_POP(value1);
+            CASE_ACTION_PUSH(value0);
+            CASE_ACTION_PUSH(value1);
+            CASE_ACTION_PUSH(value0);
+            break;
+        } case ACTION_OVER: {
+            CASE_ACTION_POP(value0);
+            CASE_ACTION_GET(value1);
+            CASE_ACTION_PUSH(value0);
+            CASE_ACTION_PUSH(value1);
+            break;
+        }
+
+        case ACTION_THENELSE: {
             CASE_ACTION_POP(value0);
             if(!(VALUE_IS_BOOL(value0))){CASE_ACTION_PUSH_ERR(); break;}
 

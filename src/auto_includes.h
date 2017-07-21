@@ -35,7 +35,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
     "SetProp", "GetProp", "SetVar", "GetVar", "GetUpval", \
-    "Dup", "Drop", "Swap", "ThenElse", \
+    "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
     "MakeObj", "MakePair", "BreakPair", "EQ", "NE", "LT", "LE", "GE", "GT", \
@@ -45,7 +45,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", "err", "true", "false", \
     "=.", ".", "=", "", "", \
-    "dup", "drop", "swap", "", \
+    "dup", "drop", "swap", "nip", "tuck", "over", "", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
     "$", "<<", ">>", "==", "!=", "<", "<=", ">=", ">", \
@@ -55,7 +55,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, \
     -1, 0, -1, 1, 1, \
-    1, -1, 0, 0, \
+    1, -1, 0, -1, 1, 1, 0, \
     \
     -1, 0, 0, 0, 0, -1, \
     1, -1, 1, -1, -1, -1, -1, -1, -1, \
@@ -79,9 +79,13 @@ enum action_e {
         ACTION_GETVAR,      // x
         ACTION_GETUPVAL,    // x
 
-        ACTION_DUP,
-        ACTION_DROP,
-        ACTION_SWAP,
+        ACTION_DUP,    // x -> x x
+        ACTION_DROP,   // x ->
+        ACTION_SWAP,   // x y -> y x
+        ACTION_NIP,    // x y -> y
+        ACTION_TUCK,   // x y -> y x y
+        ACTION_OVER,   // x y -> x y x
+
         ACTION_THENELSE,    // ? : ;
 
         ACTION_PRINT,

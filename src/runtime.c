@@ -280,19 +280,11 @@ int runtime_inc_action(struct runtime_t *runtime){
     action += action_size;
     if(action >= action_slice->actions + action_slice->actions_len){
         action_slice = action_slice->next;
-        if(action_slice != NULL){
-            code_stack->action_slices = action_slice;
-            code_stack->action = action_slice->actions;
-            return 0;
-        }else{
-            if(code_stack->type == RUNTIME_STACK_TYPE_LAMBDA){
-                runtime->var_env = pop_runtime_env_stack(runtime->var_env);
-                runtime->upval_env = pop_runtime_env_stack(runtime->upval_env);
-            }
 
-            code_stack = code_stack->next;
-            runtime->code_stack = code_stack;
-        }
+        if(action_slice != NULL)code_stack->action = action_slice->actions;
+        else code_stack->action = NULL;
+
+        code_stack->action_slices = action_slice;
         return 0;
     }else{
         code_stack->action = action;
@@ -303,9 +295,26 @@ int runtime_inc_action(struct runtime_t *runtime){
 int runtime_step(struct runtime_t *runtime){
     const char *err_msg = "";
     struct runtime_code_stack_t *code_stack = runtime->code_stack;
-    if(code_stack == NULL){err_msg = "NULL code_stack"; goto err;}
-    const struct action_slice_t *action_slice = code_stack->action_slices;
-    if(action_slice == NULL){err_msg = "NULL action_slice"; goto err;}
+
+    while(1){
+
+        // CALLER CAN NOT DETECT THIS UNTIL THEY RUN US AND WE DO THIS NO-OP,
+        // LEAVING RUNTIME->CODE_STACK NULL.
+        if(code_stack == NULL)return 0;
+
+        if(code_stack->action_slices == NULL){
+            if(code_stack->type == RUNTIME_STACK_TYPE_LAMBDA){
+                runtime->var_env = pop_runtime_env_stack(runtime->var_env);
+                runtime->upval_env = pop_runtime_env_stack(runtime->upval_env);
+            }
+
+            code_stack = code_stack->next;
+            runtime->code_stack = code_stack;
+        }else{
+            break;
+        }
+    }
+
     const char *action = code_stack->action;
     if(action == NULL){err_msg = "NULL action"; goto err;}
     // size_t action_size = get_action_size(*action);

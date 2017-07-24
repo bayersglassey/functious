@@ -1,4 +1,25 @@
 
+July 22
+-------
+
+Tuple syntax:
+
+I'd like (1, 2, 3) to maybe be equivalent to 1 2 3 << <<
+How hard is that to parse?
+Seems like a dangerous precedent.
+Soon we'll want to be able to do: xs ={a b c} instead of xs ={=a =b =c}
+Anyway, how would it work, theoretically?
+
+As a new PAREN_TYPE!
+Think of it as: (1 ,( 2 ,(3) ) )
+...and it literally just translates ",(...)" to: "... <<"
+HMMMMM.
+Ok what about =(=x, =y, =z) ??????
+Works the opposite way:
+=,()
+Ummm no.
+
+
 July 5
 ------
 

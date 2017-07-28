@@ -4,7 +4,7 @@
 #include "util/string_utils.h"
 
 
-int functious_compiler_compile(struct functious_compiler_t *compiler, const char *code){
+int functious_compiler_compile(struct functious_compiler_t *compiler, const char *code, const char *fname){
     #define CMP_TOKEN(token, len, s) ((token).code_len == (len) && strncmp((token).code, (s), (len)) == 0)
     #define CMP_TOKEN_PREFIX(token, len, s) ((token).code_len > (len) && strncmp((token).code, (s), (len)) == 0)
     #define ADD_ACTION_CORE(action, force_push_action_slice) { \
@@ -33,7 +33,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         prettyprint_local_stack(compiler->local_stack); \
         return -1; \
     }
-    #define PRINT_COMPILER_ROW() printf("ROW %i: ", compiler->code_row_i+1);
+    #define PRINT_COMPILER_ROW() printf("FILE \"%s\": ROW %i: ", string_or_NULL(fname), compiler->code_row_i+1);
 
 
     // debug options:
@@ -46,7 +46,11 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     int show_action_slices = 0;
     int show_nametable = 0;
 
-    functious_compiler_load_code(compiler, code);
+    {
+        int e = functious_compiler_load_code(compiler, code);
+        if(e < 0){printf("ERROR: Could not load code\n"); return -1;}
+    }
+
     while(1){
         struct token_t token = functious_compiler_get_token(compiler);
 
@@ -55,7 +59,19 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             break;
         }
 
-        if(token.code[0] == '%'){
+        if(CMP_TOKEN(token, 7, "%import")){
+            token = functious_compiler_get_token(compiler);
+            if(token.code_len == 0){PRINT_COMPILER_ROW(); printf("ERROR: End-of-file after %%import, expected another token\n"); return -1;}
+            char *filename = strndup(token.code, token.code_len);
+            struct import_stack_node_t *node = import_stack_add(filename, compiler->import_stack);
+            if(node == NULL){PRINT_COMPILER_ROW(); printf("ERROR: Could not allocate memory for import stack\n"); return -1;}
+            compiler->import_stack = node;
+
+            ADD_ACTION(ACTION_IMPORT);
+            GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_IMPORT), struct import_stack_node_t *) = node;
+
+            goto show_debug;
+        }else if(token.code[0] == '%'){
             // "%true" "%print" "%is_int" etc
             char action = get_action_from_code(token.code+1, token.code_len-1);
             if(action == ACTION_NONE){PRINT_COMPILER_ROW(); printf("ERROR: Could not parse token: %.*s\n", token.code_len, token.code); return -1;}
@@ -302,7 +318,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         }else if(token.code[0] == '#'){
             char *s = parse_str(token.code, token.code_len);
             ADD_ACTION(ACTION_COMMENT);
-            GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_COMMENT), char *) = s;
+            GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_COMMENT), const char *) = s;
         }else if(token.code[0] == '`'){
             if(check_name(token.code+1, token.code_len-1) < 0){PRINT_COMPILER_ROW(); printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code); return -1;}
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);

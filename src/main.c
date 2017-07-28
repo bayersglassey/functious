@@ -138,7 +138,7 @@ int test_picker(){
     return -1;
 }
 
-void compile_file(struct functious_compiler_t *compiler, const char *fname){
+int compile_file(struct functious_compiler_t *compiler, const char *fname){
     int e;
     FILE *f = fopen(fname, "r");
     long f_size;
@@ -146,7 +146,7 @@ void compile_file(struct functious_compiler_t *compiler, const char *fname){
     size_t n_read_bytes;
     if(f == NULL){
         printf("Could not open file: %s\n", fname);
-        exit(1);
+        return -1;
     }
 
     fseek(f, 0, SEEK_END);
@@ -157,7 +157,7 @@ void compile_file(struct functious_compiler_t *compiler, const char *fname){
     if(f_buffer == NULL){
         printf("Could not allocate buffer for file: %s (%li bytes)\n", fname, f_size);
         fclose(f);
-        exit(1);
+        return -1;
     }
     n_read_bytes = fread(f_buffer, 1, f_size, f);
     fclose(f);
@@ -165,15 +165,16 @@ void compile_file(struct functious_compiler_t *compiler, const char *fname){
     f_buffer[n_read_bytes] = '\0';
     if(compiler->verbosity > 0)printf("Got file contents:\n%s\n", f_buffer);
 
-    e = functious_compiler_compile(compiler, f_buffer);
+    e = functious_compiler_compile(compiler, f_buffer, fname);
     if(e){
         printf("Could not compile file: %s\n", fname);
-        exit(e);
+        return e;
     }
     if(compiler->verbosity > 0)printf("Compiled file: %s\n", fname);
+    return 0;
 }
 
-void compile_stream(struct functious_compiler_t *compiler, FILE *stream){
+int compile_stream(struct functious_compiler_t *compiler, FILE *stream){
     int e;
     const long F_CHUNK_SIZE = 16;
     long f_size = 0;
@@ -189,7 +190,7 @@ void compile_stream(struct functious_compiler_t *compiler, FILE *stream){
         f_buffer = realloc(f_buffer, f_size);
         if(f_buffer == NULL){
             printf("Could not reallocate stream buffer (%li bytes)\n", f_size);
-            exit(1);
+            return -1;
         }
 
         f_bufptr = f_buffer + f_size - F_CHUNK_SIZE;
@@ -205,12 +206,13 @@ void compile_stream(struct functious_compiler_t *compiler, FILE *stream){
     }while(newlines < MAX_NEWLINES);
     if(compiler->verbosity > 0)printf("Got stream contents:\n%s\n", f_buffer);
 
-    e = functious_compiler_compile(compiler, f_buffer);
+    e = functious_compiler_compile(compiler, f_buffer, "[stream]");
     if(e){
         printf("Could not compile from stream\n");
-        exit(e);
+        return e;
     }
     if(compiler->verbosity > 0)printf("Compiled from stream\n");
+    return 0;
 }
 
 int main(int argc, char *argv[]){
@@ -218,6 +220,7 @@ int main(int argc, char *argv[]){
     int n_source_strings = 0;
     int n_source_streams = 0;
     int n_source_files = 0;
+    int n_imports = 0;
     int arg_i = 1;
     int run = 1;
     int prettyprint = 0;
@@ -232,7 +235,7 @@ int main(int argc, char *argv[]){
         if(arg_len >= 1 && arg[0] == '-'){
             if(arg_len == 1){
                 n_source_streams++;
-                compile_stream(compiler, stdin);
+                RET_IF_LTZ(compile_stream(compiler, stdin));
             }else{
                 if(arg[1] == '-'){
                     const char *arg_name = arg+2;
@@ -265,7 +268,7 @@ int main(int argc, char *argv[]){
                                     return -1;
                                 }
                                 arg = argv[arg_i];
-                                e = functious_compiler_compile(compiler, arg);
+                                e = functious_compiler_compile(compiler, arg, "[source string]");
                                 if(e){
                                     printf("Could not compile source string #%i\n", n_source_strings);
                                     exit(e);
@@ -280,7 +283,7 @@ int main(int argc, char *argv[]){
                                     return -1;
                                 }
                                 arg = argv[arg_i];
-                                compile_file(compiler, arg);
+                                RET_IF_LTZ(compile_file(compiler, arg));
                                 break;
                             case 'h':
                                 print_help();
@@ -315,14 +318,37 @@ int main(int argc, char *argv[]){
     while(arg_i < argc){
         const char *arg = argv[arg_i];
         n_source_files++;
-        compile_file(compiler, arg);
+        RET_IF_LTZ(compile_file(compiler, arg));
         arg_i++;
     }
-    if(compiler->verbosity > 0)printf("Compiled successfully! (%i files, %i strings, %i streams)\n", n_source_files, n_source_strings, n_source_streams);
+
+    struct action_slice_t *main_action_slices = compiler->code_stack == NULL? NULL: compiler->code_stack->action_slices;
+    struct env_node_t *main_var_env = compiler->var_env;
+
+    {
+        // Go through the list of import stack nodes -- which at this point should
+        // have filenames but no action_slices -- and compile them.
+        struct import_stack_node_t *node = compiler->import_stack;
+        while(node != NULL){
+            printf("Importing file: %s\n", node->filename);
+            n_source_files++;
+            RET_IF_LTZ(functious_compiler_new_global_env(compiler));
+            RET_IF_LTZ(compile_file(compiler, node->filename));
+            node->action_slices = compiler->code_stack == NULL? NULL: compiler->code_stack->action_slices;
+            node->var_env = compiler->var_env;
+            node = node->next;
+        }
+    }
+
+    if(compiler->verbosity > 0){
+        printf("Compiled successfully! (%i files, %i strings, %i streams, %i imports)\n",
+            n_source_files, n_source_strings, n_source_streams, n_imports
+        );
+    }
 
     if(run){
         int depth = prettyprint==2? 1: prettyprint==1? 0: -1;
-        struct runtime_t *runtime = make_runtime(compiler);
+        struct runtime_t *runtime = make_runtime(compiler->nametable, main_action_slices, main_var_env);
         RET_IF_LTZ(runtime_run(runtime));
         repr_runtime_stack(depth, runtime->stack);
         printf("\n");

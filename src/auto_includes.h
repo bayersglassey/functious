@@ -35,7 +35,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
     "SetProp", "GetProp", "SetVar", "GetVar", "GetUpval", \
-    "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", \
+    "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", "Import", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
     "MakeObj", "MakePair", "BreakPair", "EQ", "NE", "LT", "LE", "GE", "GT", \
@@ -45,7 +45,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", "err", "true", "false", \
     "=.", ".", "=", "", "", \
-    "dup", "drop", "swap", "nip", "tuck", "over", "", \
+    "dup", "drop", "swap", "nip", "tuck", "over", "", "import", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
     "$", "<<", ">>", "==", "!=", "<", "<=", ">=", ">", \
@@ -55,7 +55,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, \
     -1, 0, -1, 1, 1, \
-    1, -1, 0, -1, 1, 1, 0, \
+    1, -1, 0, -1, 1, 1, 0, 1, \
     \
     -1, 0, 0, 0, 0, -1, \
     1, -1, 1, -1, -1, -1, -1, -1, -1, \
@@ -87,6 +87,7 @@ enum action_e {
         ACTION_OVER,   // x y -> x y x
 
         ACTION_THENELSE,    // ? : ;
+        ACTION_IMPORT,
 
         ACTION_PRINT,
         ACTION_PRINTSTACK,
@@ -194,10 +195,19 @@ struct code_stack_node_t {
 
         struct code_stack_node_t *next;
     };
+typedef struct import_stack_node_t import_stack_node_t;
+struct import_stack_node_t {
+        const char *filename;
+        struct action_slice_t *action_slices;
+        struct env_node_t *var_env;
+        // and probably char *value for caching the result of evaluating action_slices?..
+        struct import_stack_node_t *next;
+    };
 struct env_frame_node_t *make_env_frame_node(const struct name_entry_t *name,struct env_frame_node_t *next);
 struct env_node_t *make_env_node(struct env_node_t *next);
 struct local_stack_node_t *make_local_stack_node(int type,struct local_stack_node_t *next);
 struct code_stack_node_t *make_code_stack_node(struct code_stack_node_t *next);
+struct import_stack_node_t *make_import_stack_node(const char *filename,struct import_stack_node_t *next);
 void local_stack_set_size(struct local_stack_node_t *node,size_t new_size);
 void local_stack_add_size(struct local_stack_node_t *node,size_t size);
 int code_stack_push_action_slice(struct code_stack_node_t *code_stack,char *action,size_t action_size);
@@ -211,8 +221,10 @@ void prettyprint_env_frame_node(struct env_frame_node_t *node);
 void prettyprint_env_node(struct env_node_t *node);
 void prettyprint_local_stack(struct local_stack_node_t *node);
 void prettyprint_code_stack(struct code_stack_node_t *node);
+void prettyprint_import_stack(struct import_stack_node_t *node);
 int env_frame_find(struct env_frame_node_t *node,const struct name_entry_t *name);
 int env_find(struct env_node_t *node,const struct name_entry_t *name);
+struct import_stack_node_t *import_stack_add(const char *filename,struct import_stack_node_t *node);
 int env_frame_add(struct env_frame_node_t **node_ptr,const struct name_entry_t *name);
 int env_add(struct env_node_t *node,const struct name_entry_t *name);
 struct name_entry_t {
@@ -247,6 +259,7 @@ struct token_t {
     };
 typedef struct functious_compiler_t functious_compiler_t;
 struct functious_compiler_t {
+        const char *filename;
         const char *code;
         const char *code_row;
         int code_row_i;
@@ -259,24 +272,26 @@ struct functious_compiler_t {
         struct env_node_t *upval_env;
         struct local_stack_node_t *local_stack;
         struct code_stack_node_t *code_stack;
+        struct import_stack_node_t *import_stack;
         int debug;
         int verbosity;
     };
 struct functious_compiler_t *make_functious_compiler();
+int functious_compiler_new_global_env(struct functious_compiler_t *compiler);
+int functious_compiler_load_code(struct functious_compiler_t *compiler,const char *code);
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler);
 int parse_int(const char *code,int code_len,int *e);
 int check_name(const char *code,int code_len);
 char *parse_str(const char *code,int code_len);
 int functious_compiler_push_action(struct functious_compiler_t *compiler,char action,bool force_push_action_slice);
-void functious_compiler_load_code(struct functious_compiler_t *compiler,const char *code);
-int functious_compiler_compile(struct functious_compiler_t *compiler,const char *code);
+int functious_compiler_compile(struct functious_compiler_t *compiler,const char *code,const char *fname);
 void print_version();
 void print_help();
 int nametable_test();
 int object_test();
 int test_picker();
-void compile_file(struct functious_compiler_t *compiler,const char *fname);
-void compile_stream(struct functious_compiler_t *compiler,FILE *stream);
+int compile_file(struct functious_compiler_t *compiler,const char *fname);
+int compile_stream(struct functious_compiler_t *compiler,FILE *stream);
 int main(int argc,char *argv[]);
 typedef struct runtime_stack_t runtime_stack_t;
 struct runtime_stack_t {
@@ -320,7 +335,8 @@ struct runtime_t {
         struct runtime_env_stack_t *upval_env;
         struct runtime_stack_t *stack;
     };
-struct runtime_t *make_runtime(const struct functious_compiler_t *compiler);
+struct runtime_t *make_runtime(const struct nametable_t *nametable,struct action_slice_t *action_slices,struct env_node_t *var_env);
+int runtime_call_global_action_slice(struct runtime_t *runtime,struct action_slice_t *action_slices,struct env_node_t *var_env0);
 int runtime_call_action_slice(struct runtime_t *runtime,int stack_type,struct action_slice_t *action_slice);
 typedef struct lambda_t lambda_t;
 int runtime_call(struct runtime_t *runtime,int stack_type,struct lambda_t *lambda);

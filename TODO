@@ -1,4 +1,24 @@
 
+July 27
+-------
+
+Imports etc:
+
+So we've got an import "stack", which is really just a mapping from
+filenames to action_slices. But we may not have action_slices to
+point to when we create the related stack node. Also, the "main"
+action_slice may not be pointed to by an import node.
+
+Ok, so let's separate compiler_compile() from attaching its results
+to an import node. It just generates action_slices on its
+compiler->code_stack->action_slices, and its up to caller to do
+something with that.
+
+For instance, main() will call compiler_compile() repeatedly on the
+"main" action slice. As it were. For different source files, or
+-c "...", etc.
+
+
 July 22
 -------
 

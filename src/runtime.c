@@ -153,20 +153,38 @@ void repr_runtime_stack(int depth, struct runtime_stack_t *stack){
 #endif
 
 
-//struct runtime_t *make_runtime(const struct nametable_t *nametable, const struct action_slice_t *action_slices){
-struct runtime_t *make_runtime(const struct functious_compiler_t *compiler){
+struct runtime_t *make_runtime(const struct nametable_t *nametable, struct action_slice_t *action_slices, struct env_node_t *var_env){
     struct runtime_t *runtime = malloc(sizeof(*runtime));
     if(runtime == NULL)goto err;
-    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(RUNTIME_STACK_TYPE_GLOBAL, compiler->code_stack->action_slices, NULL);
-    if(code_stack == NULL)goto err;
-    struct runtime_env_stack_t *var_env = make_runtime_env_stack(env_len(compiler->var_env), NULL);
-    if(var_env == NULL)goto err;
-    struct runtime_env_stack_t *upval_env = make_runtime_env_stack(0, NULL);
-    if(upval_env == NULL)goto err;
 
+    runtime->code_stack = NULL;
+    runtime->var_env = NULL;
+    runtime->upval_env = NULL;
+    runtime->debug = 0;
+    runtime->verbosity = 0;
+    runtime->nametable = nametable;
+
+    // If we move to having the stack be a C array, move this line to runtime_call_global_action_slice()
+    runtime->stack = NULL;
+
+    if(runtime_call_global_action_slice(runtime, action_slices, var_env))goto err;
+
+    return runtime;
+err:
+    return NULL;
+}
+
+int runtime_call_global_action_slice(struct runtime_t *runtime, struct action_slice_t *action_slices, struct env_node_t *var_env0){
+
+    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(RUNTIME_STACK_TYPE_GLOBAL, action_slices, runtime->code_stack);
+    if(code_stack == NULL)goto err;
+    struct runtime_env_stack_t *var_env = make_runtime_env_stack(env_len(var_env0), runtime->var_env);
+    if(var_env == NULL)goto err;
+    struct runtime_env_stack_t *upval_env = make_runtime_env_stack(0, runtime->upval_env);
+    if(upval_env == NULL)goto err;
     {
         int i = 0;
-        struct env_frame_node_t *frame_node = compiler->var_env->frame_nodes;
+        struct env_frame_node_t *frame_node = var_env0->frame_nodes;
         while(frame_node != NULL){
             var_env->value_names[i] = frame_node->name;
             frame_node = frame_node->next;
@@ -174,18 +192,14 @@ struct runtime_t *make_runtime(const struct functious_compiler_t *compiler){
         }
     }
 
-    runtime->debug = 0;
-    runtime->verbosity = 0;
-    runtime->nametable = compiler->nametable;
     runtime->code_stack = code_stack;
     runtime->var_env = var_env;
     runtime->upval_env = upval_env;
-    runtime->stack = NULL;
-    return runtime;
-err:
-    return NULL;
-}
 
+    return 0;
+err:
+    return -1;
+}
 int runtime_call_action_slice(struct runtime_t *runtime, int stack_type, struct action_slice_t *action_slice){
     struct runtime_code_stack_t *code_stack = make_runtime_code_stack(stack_type, action_slice, runtime->code_stack);
     if(code_stack == NULL)goto err;
@@ -507,12 +521,14 @@ int runtime_step(struct runtime_t *runtime){
             struct action_slice_t *action_slice = thenelse_action_slices[GET_VALUE_BOOL(value0)? 0: 1];
             detach_value(value0);
 
-            // The idea was to do this now, then do runtime_call_action_slice(), and when we "returned"
-            // from that, this calling frame to which we're returning would be at the correct action.
-            // But it doesn't work (sometimes) because it can pop env stacks and stuff.
             runtime_inc_action(runtime);
-
             RET_IF_LTZ(runtime_call_action_slice(runtime, RUNTIME_STACK_TYPE_THENELSE, action_slice));
+            goto dont_inc_action;
+        } case ACTION_IMPORT: {
+            struct import_stack_node_t *node = GET_ACTION_DATA(action, struct import_stack_node_t *);
+
+            runtime_inc_action(runtime);
+            RET_IF_LTZ(runtime_call_global_action_slice(runtime, node->action_slices, node->var_env));
             goto dont_inc_action;
         } case ACTION_PRINT: {
             CASE_ACTION_POP(value0);

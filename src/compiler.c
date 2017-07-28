@@ -141,6 +141,14 @@ void print_lambda_template(const struct lambda_template_t *template){
 
         struct code_stack_node_t *next;
     };
+
+    struct import_stack_node_t {
+        const char *filename;
+        struct action_slice_t *action_slices;
+        struct env_node_t *var_env;
+        // and probably char *value for caching the result of evaluating action_slices?..
+        struct import_stack_node_t *next;
+    };
 #endif
 
 struct env_frame_node_t *make_env_frame_node(const struct name_entry_t *name, struct env_frame_node_t *next){
@@ -172,6 +180,15 @@ struct code_stack_node_t *make_code_stack_node(struct code_stack_node_t *next){
     if(node == NULL)return NULL;
     node->action_slices = NULL;
     node->current_action_slice = NULL;
+    node->next = next;
+    return node;
+}
+struct import_stack_node_t *make_import_stack_node(const char *filename, struct import_stack_node_t *next){
+    struct import_stack_node_t *node = malloc(sizeof(*node));
+    if(node == NULL)return NULL;
+    node->filename = filename;
+    node->action_slices = NULL;
+    node->var_env = NULL;
     node->next = next;
     return node;
 }
@@ -285,6 +302,15 @@ void prettyprint_code_stack(struct code_stack_node_t *node){
         node = node->next;
     }
 }
+void prettyprint_import_stack(struct import_stack_node_t *node){
+    printf("Imports:\n");
+    while(node != NULL){
+        printf("  \"%s\": ", node->filename);
+        print_action_slice(node->action_slices);
+        printf("\n");
+        node = node->next;
+    }
+}
 
 int env_frame_find(struct env_frame_node_t *node, const struct name_entry_t *name){
     // Returns the index of the node with the given sym_i,
@@ -300,6 +326,16 @@ int env_frame_find(struct env_frame_node_t *node, const struct name_entry_t *nam
 }
 int env_find(struct env_node_t *node, const struct name_entry_t *name){
     return env_frame_find(node->frame_nodes, name);
+}
+struct import_stack_node_t *import_stack_add(const char *filename, struct import_stack_node_t *node){
+    while(node != NULL){
+        if(strcmp(filename, node->filename) == 0){
+            return node;
+        }
+        node = node->next;
+    }
+    node = make_import_stack_node(filename, node);
+    return node;
 }
 
 int env_frame_add(struct env_frame_node_t **node_ptr, const struct name_entry_t *name){
@@ -494,6 +530,7 @@ struct nametable_node_t *nametable_get(struct nametable_t *table, const char *na
 
 #if INTERFACE
     struct functious_compiler_t {
+        const char *filename;
         const char *code;
         const char *code_row;
         int code_row_i;
@@ -506,6 +543,7 @@ struct nametable_node_t *nametable_get(struct nametable_t *table, const char *na
         struct env_node_t *upval_env;
         struct local_stack_node_t *local_stack;
         struct code_stack_node_t *code_stack;
+        struct import_stack_node_t *import_stack;
         int debug;
         int verbosity;
     };
@@ -514,6 +552,23 @@ struct nametable_node_t *nametable_get(struct nametable_t *table, const char *na
 struct functious_compiler_t *make_functious_compiler(){
     struct functious_compiler_t *compiler = malloc(sizeof(*compiler));
     if(compiler == NULL)goto err;
+
+    if(functious_compiler_new_global_env(compiler))goto err;
+    if(functious_compiler_load_code(compiler, NULL))goto err;
+
+    compiler->filename = NULL;
+    compiler->nametable = make_nametable();
+    compiler->lambda_templates = NULL;
+    compiler->import_stack = NULL;
+    compiler->debug = 0;
+    compiler->verbosity = 0;
+    return compiler;
+err:
+    return NULL;
+}
+
+
+int functious_compiler_new_global_env(struct functious_compiler_t *compiler){
     struct action_block_t *action_block = make_action_block();
     if(action_block == NULL)goto err;
     struct env_node_t *var_env = make_env_node(NULL);
@@ -524,11 +579,7 @@ struct functious_compiler_t *make_functious_compiler(){
     if(local_stack == NULL)goto err;
     struct code_stack_node_t *code_stack = make_code_stack_node(NULL);
     if(code_stack == NULL)goto err;
-    compiler->code = NULL;
-    compiler->code_row = NULL;
-    compiler->code_row_i = 0;
-    compiler->nametable = make_nametable();
-    compiler->lambda_templates = NULL;
+
     compiler->action_blocks = action_block;
     compiler->current_action_block = action_block;
     compiler->current_action = action_block->actions;
@@ -536,12 +587,17 @@ struct functious_compiler_t *make_functious_compiler(){
     compiler->upval_env = upval_env;
     compiler->local_stack = local_stack;
     compiler->code_stack = code_stack;
-    compiler->debug = 0;
-    compiler->verbosity = 0;
-    return compiler;
+
+    return 0;
 err:
-    // free compiler, action_block, var_env, upval_env
-    return NULL;
+    return -1;
+}
+
+int functious_compiler_load_code(struct functious_compiler_t *compiler, const char *code){
+    compiler->code = code;
+    compiler->code_row = code;
+    compiler->code_row_i = 0;
+    return 0;
 }
 
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler){
@@ -688,12 +744,6 @@ int functious_compiler_push_action(struct functious_compiler_t *compiler, char a
     *compiler->current_action = action;
     compiler->current_action += action_size;
     return 0;
-}
-
-void functious_compiler_load_code(struct functious_compiler_t *compiler, const char *code){
-    compiler->code = code;
-    compiler->code_row = code;
-    compiler->code_row_i = 0;
 }
 
 // ...and functious_compiler_compile gets its own .c file

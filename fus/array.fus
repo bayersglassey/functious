@@ -1,0 +1,72 @@
+
+# UTILS:
+
+[=f [=x [=z f x x @ @ z @]] %dup @] =Y
+
+Y [=product [=xs xs %len 0 == ? 1 : product xs {=x} @ x ** ;]] @ =product
+
+[>> =n =x
+    Y [=repeat [>> =xs =n
+        n 0 == ? xs :
+            xs {x} =xs
+            n 1 -- =n
+            repeat n xs << @
+        ;
+    ]] @ n ' << @
+] =repeat
+
+
+
+# ARRAY:
+
+`Array__array =array_sym
+[.type array_sym ==] =is_array
+
+
+# new:
+[>> =dims =default
+    product dims @ =size
+    repeat default size << @ =data
+    ($
+        dims =.dims
+        size =.size
+        data =.data
+        array_sym =.type
+    )
+] =new
+
+
+# get:
+[>> =index =self
+    index %is_stack ?
+        # calculate the integer index by repeatedly multiplying
+        # the index's entries for each dimension
+    :
+        # index should already be an int
+    ;
+    self .data index %get
+]
+
+
+# Array:
+($
+
+    is_array =.is_array
+    new =.new
+    get =.get
+    set =.set
+
+) =Array
+
+
+# TESTS:
+
+Array .new 0 '{2 3} << @ =array
+
+Array .get array '{0 0} << @ 0 == %assert
+
+Array .set array '{1 2} 10 << << @ =array
+
+
+# return the library:
+Array

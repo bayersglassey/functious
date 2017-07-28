@@ -1,0 +1,23 @@
+
+
+TESTS_DIR=tests
+
+echo "Running tests in: $TESTS_DIR"
+
+for test in ./"$TESTS_DIR"/*; do
+    echo
+    echo "Running test: $test"
+
+    out=$(./fusi ./"$test"/src.fus)
+    target_out=$(cat ./"$test"/out)
+
+    echo "Expected: $target_out"
+    echo "Actual: $out"
+
+    if test "$out" == "$target_out"; then
+        echo "Ok"
+    else
+        echo "FAILED"
+    fi
+done
+

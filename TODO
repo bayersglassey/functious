@@ -1,4 +1,17 @@
 
+ACTUALLY TODO:
+
+ - Replace "%import filename" with ":filename"
+ - Add the list type back in
+ - Get runtime stack to use list type?
+ - Get objects to use C arrays
+ - Add tests
+ - Add documentation
+ - Improve directory structure
+ - Finish arithmetic?
+ - Add bigints?
+
+
 July 27
 -------
 

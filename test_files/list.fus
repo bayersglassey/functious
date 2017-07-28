@@ -122,6 +122,8 @@ Y [=set [>> >> =value =n =xs
     push =.push
     pop =.pop
 
+    nil =.new
+
     # utils:
     len =.len
     eq =.eq
@@ -153,3 +155,7 @@ List .get l 0 << @ "start" == %assert
 List .get l 1 << @ `x == %assert
 List .get l 2 << @ `yy == %assert
 List .get l 3 << @ `z == %assert
+
+
+# We're returning the List library:
+List

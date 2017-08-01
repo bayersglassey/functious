@@ -2,7 +2,7 @@
 # A dictionary object
 
 
-[=f [=x [=z (f (x % @) @) z @]] % @] =Y
+[=f [=x [=z (f (x %dup @) @) z @]] %dup @] =Y
 
 
 ########
@@ -12,56 +12,39 @@
 # Start of Dict defn:
 
 ($
-    (') =.entries
+    ($ ' =.entries) =.new
 
     # Start of get defn:
     [=self [=name
-        Y [=search [=entries
-            (entries ,is_nil) ?
+        Y [=search [>> =i =entries
+            (i 0 <) ?
                 ,err
             :
-                {
-                    (entries ,head)
-                    >> =entry_name
-                    >> =entry_value
-                    ->
-                }
+                entries i .'
+                >> =entry_name =entry_value
                 (entry_name name ==) ? entry_value
-                : search (entries ,tail) @ ;
+                : search (entries i 1 -- <<) @ ;
             ;
-        ]] @ (self .entries) @
+        ]] @ (self .entries %dup %len 1 -- <<) @
     ]] =.get
 
     # Start of set defn:
     [=self [=name [=value
-        (name value ') =new_entry
-        Y [=replace [=entries
-            1 =entry
-            2 =entry_name
-            3 =entry_value
-            (entries ,is_nil) ?
-                "NIL YO" ,print
-                new_entry ,print
-                (new_entry ')
+        (value name <<) =new_entry
+        Y [=replace [>> =i =entries
+            (i 0 <) ?
+                ' new_entry =,,
             :
-                "AINT NIL" ,print
-                ,printvars
-                {
-                    entries ,head
-                    % ,print
-                    % =entry
-                    >> =entry_name
-                    >> =entry_value
-                    ->
-                }
+                entries i .'
+                >> =entry_name =entry_value
                 (entry_name name ==) ?
-                    (entries ,tail) new_entry <<
+                    entries new_entry i =.'
                 :
-                    (replace (entries ,tail) @) entry <<
+                    replace (entries i 1 -- <<) @
                 ;
             ;
         ]] @
-        (self .entries) @
+        (self .entries %dup %len <<) @
         self / =.entries
     ]]] =.set
 
@@ -73,25 +56,16 @@
 # TESTS #
 #########
 
+Dict .new =d
+Dict .set d @ `x @ 10 @ =d
+Dict .set d @ `y @ 20 @ =d
+Dict .set d @ `z @ 30 @ =d
 
-(Dict
-    .@set `x @ 10 @
-    .@set `y @ 20 @
-    .@set `z @ 30 @
-) =d
+Dict .get d @ `x @ 10 == %assert
+Dict .get d @ `y @ 20 == %assert
+Dict .get d @ `z @ 30 == %assert
+Dict .get d @ `a @ %is_err %assert
 
-[
-    (Dict
-        .@set `x @ 10 @
-        .@set `y @ 20 @
-        .@set `z @ 30 @
-    ) =d
-
-    (d .@get `y @) 20 == ,assert
-    (d .@get `x @) 10 == ,assert
-    (d .@get `z @) 30 == ,assert
-    (d .@get `a @) ,is_err ,assert
-] =test
 
 
 ##########

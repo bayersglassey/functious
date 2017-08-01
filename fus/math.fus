@@ -1,30 +1,77 @@
 
 [+] =pos
 [-] =neg
-[>> / >> / -> //] =div
-[>> / >> / -> %%] =mod
+[>> //] =div
+[>> %%] =mod
+[=p (div p @) (mod p @) <<] =divmod
 
-[=f [
-    >> f / @ /
-    >> f / @ /
-    >> f / @ /
-    >> f / @
-    << / << / << / <<
-]] =apply4
 
-[=p (p (p >> / >> - << / <<) (p >> - <<) (p >> - / >> - << / <<) ')] =negs
+(1 2 ++) 3 == %assert
+1 =x
+2 =y
+-2 =z
+((x -) (y +) **) z == %assert
 
-[=p (div p @) (mod p @) '] =divmod
 
-negs (7 3 ') @ =pp
+# PAIRS STYLE:
+[
 
-pp
-apply4 divmod @ pp @
+    "Pairs-style test!" %print
 
-#(1 2 ++) 3 == ,assert
+    [=f [>> >> >> =a =b =c =d
+        f d @
+        f c @
+        f b @
+        f a @
+        << << <<
+    ]] =apply4
 
-#1 =x
-#2 =y
-#-2 =z
-#((x -) (y +) **) z == ,assert
+    [=p
+        p
+        p >> - <<
+        p >> %swap - %swap <<
+        p >> - %swap - %swap <<
+        << << <<
+    ] =negs
+
+    negs 7 3 << @ =pp
+
+    pp %print
+    apply4 divmod @ pp @ %print
+
+] =pairs_style_test
+
+# ARRAYS STYLE:
+[
+
+    "Arrays-style test!" %print
+
+    [=f [=xs
+        (xs xs %len <<) (
+            Y [=loop [>> =n =xs
+                n 0 <= ? xs :
+                    xs n ..' f /@ n =..' =xs
+                    (n 1 -- xs <<) loop /@
+                ;
+            ]] @
+        ) /@
+    ]] =map
+
+    [=p '
+        p =,,
+        (p >> - <<) =,,
+        (p >> %swap - %swap) << =,,
+        (p >> - %swap - %swap) << =,,
+    ] =negs
+
+    negs 7 3 << @ =pp
+
+    pp %print
+    map divmod @ pp @ %print
+
+] =arrays_style_test
+
+pairs_style_test %void @
+arrays_style_test %void @
+
 

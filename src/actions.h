@@ -1,6 +1,6 @@
 
 #define ACTION_TITLES { \
-    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
+    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", "Void", \
     "SetProp", "GetProp", "GetProp2", "SetVar", "GetVar", "GetUpval", \
     "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", "Import", \
     \
@@ -14,7 +14,7 @@
 };
 
 #define ACTION_KEYWORDS { \
-    "", "@", "", "", "", "err", "true", "false", \
+    "", "@", "", "", "", "err", "true", "false", "void", \
     "=.", ".", "..", "=", "", "", \
     "dup", "drop", "swap", "nip", "tuck", "over", "", "import", \
     \
@@ -24,11 +24,11 @@
     \
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
-    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_arr", "is_pair", "is_bool", "is_err", "rec", "functious", "version" \
+    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_arr", "is_pair", "is_bool", "is_err", "is_void", "rec", "functious", "version" \
 };
 
 #define ACTION_STACK_EFFECTS { \
-    0, -1, 1, 1, 0, 1, 1, 1, \
+    0, -1, 1, 1, 0, 1, 1, 1, 1, \
     -1, 0, 1, -1, 1, 1, \
     1, -1, 0, -1, 1, 1, 0, 1, \
     \
@@ -38,7 +38,7 @@
     \
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
 };
 
 #if INTERFACE
@@ -51,6 +51,7 @@
         ACTION_ERR,
         ACTION_TRUE,
         ACTION_FALSE,
+        ACTION_VOID,
 
         ACTION_SETPROP,     // =.x
         ACTION_GETPROP,     // .x

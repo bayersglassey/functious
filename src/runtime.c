@@ -423,6 +423,10 @@ int runtime_step(struct runtime_t *runtime){
             char *value = make_value_bool(0);
             CASE_ACTION_MKVALUE(value);
             break;
+        } case ACTION_VOID: {
+            char *value = make_value_void();
+            CASE_ACTION_MKVALUE(value);
+            break;
         }
 
         case ACTION_SETPROP: {

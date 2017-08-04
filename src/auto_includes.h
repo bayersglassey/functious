@@ -33,7 +33,7 @@ void prettyprint_action_slices_core(const struct action_slice_t *action_slice,in
 void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
-    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
+    "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", "Void", \
     "SetProp", "GetProp", "GetProp2", "SetVar", "GetVar", "GetUpval", \
     "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", "Import", \
     \
@@ -46,7 +46,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsArray", "IsPair", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
-    "", "@", "", "", "", "err", "true", "false", \
+    "", "@", "", "", "", "err", "true", "false", "void", \
     "=.", ".", "..", "=", "", "", \
     "dup", "drop", "swap", "nip", "tuck", "over", "", "import", \
     \
@@ -56,10 +56,10 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     \
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
-    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_arr", "is_pair", "is_bool", "is_err", "rec", "functious", "version" \
+    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_arr", "is_pair", "is_bool", "is_err", "is_void", "rec", "functious", "version" \
 };
 #define ACTION_STACK_EFFECTS { \
-    0, -1, 1, 1, 0, 1, 1, 1, \
+    0, -1, 1, 1, 0, 1, 1, 1, 1, \
     -1, 0, 1, -1, 1, 1, \
     1, -1, 0, -1, 1, 1, 0, 1, \
     \
@@ -69,7 +69,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     \
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
 };
 enum action_e {
         ACTION_NONE,
@@ -80,6 +80,7 @@ enum action_e {
         ACTION_ERR,
         ACTION_TRUE,
         ACTION_FALSE,
+        ACTION_VOID,
 
         ACTION_SETPROP,     // =.x
         ACTION_GETPROP,     // .x
@@ -373,6 +374,7 @@ enum value_e {
         // First byte is: 00DDTTTT
         // T - type
         // D - data (bool value, whether int is big, etc)
+        VALUE_TYPE_VOID,
         VALUE_TYPE_ERR,
         VALUE_TYPE_BOOL,
         VALUE_TYPE_INT,
@@ -434,6 +436,7 @@ struct str_t {
 #   define SET_VALUE_TRUE(value)    (GET_VALUE_HEADER(value) |= VALUE_HEADER_MASK_DATA1)
 #   define SET_VALUE_FALSE(value)   (GET_VALUE_HEADER(value) &= ~VALUE_HEADER_MASK_DATA1)
 #   define VALUE_IS(value, type) ((value) != NULL && GET_VALUE_TYPE(value) == type)
+#   define VALUE_IS_VOID(value)    VALUE_IS(value, VALUE_TYPE_VOID)
 #   define VALUE_IS_ERR(value)     VALUE_IS(value, VALUE_TYPE_ERR)
 #   define VALUE_IS_BOOL(value)    VALUE_IS(value, VALUE_TYPE_BOOL)
 #   define VALUE_IS_INT(value)     VALUE_IS(value, VALUE_TYPE_INT)
@@ -481,6 +484,7 @@ int int_div(const int_t *ii0,const int_t *ii1);
 int int_mod(const int_t *ii0,const int_t *ii1);
 int int_pow(const int_t *ii0,const int_t *ii1);
 int str_eq(const str_t *ss0,const str_t *ss1);
+char *make_value_void();
 char *make_value_err();
 char *make_value_bool(int b);
 char *make_value_int(int i);

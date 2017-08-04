@@ -27,6 +27,7 @@ int ternbool_or(int x, int y){return x<0? x: y<0? y: x||y;}
         // First byte is: 00DDTTTT
         // T - type
         // D - data (bool value, whether int is big, etc)
+        VALUE_TYPE_VOID,
         VALUE_TYPE_ERR,
         VALUE_TYPE_BOOL,
         VALUE_TYPE_INT,
@@ -61,6 +62,7 @@ int ternbool_or(int x, int y){return x<0? x: y<0? y: x||y;}
 #   define SET_VALUE_FALSE(value)   (GET_VALUE_HEADER(value) &= ~VALUE_HEADER_MASK_DATA1)
 
 #   define VALUE_IS(value, type) ((value) != NULL && GET_VALUE_TYPE(value) == type)
+#   define VALUE_IS_VOID(value)    VALUE_IS(value, VALUE_TYPE_VOID)
 #   define VALUE_IS_ERR(value)     VALUE_IS(value, VALUE_TYPE_ERR)
 #   define VALUE_IS_BOOL(value)    VALUE_IS(value, VALUE_TYPE_BOOL)
 #   define VALUE_IS_INT(value)     VALUE_IS(value, VALUE_TYPE_INT)
@@ -79,6 +81,7 @@ const int VALUE_PAYLOAD_OFFSET    = 1 + sizeof(int);
 
 size_t get_value_type_size(int type){
     static const size_t VALUE_SIZES[] = {
+        0,                                   // VOID
         0,                                   // ERR
         0,                                   // BOOL
         sizeof(union int_t),                 // INT
@@ -335,6 +338,14 @@ int str_eq(const str_t *ss0, const str_t *ss1){
  * VALUE MAKERS *
  ****************/
 
+char *make_value_void(){
+    const int type = VALUE_TYPE_VOID;
+    char *value = malloc(get_value_type_size(type));
+    if(value == NULL)return NULL;
+    GET_VALUE_HEADER(value) = type;
+    return value;
+}
+
 char *make_value_err(){
     const int type = VALUE_TYPE_ERR;
     char *value = malloc(get_value_type_size(type));
@@ -548,6 +559,7 @@ void print_value(const char *value){
     if(value == NULL){printf(" NULL"); return;}
     printf(" ");
     switch(GET_VALUE_TYPE(value)){
+        case VALUE_TYPE_VOID:   printf("Void"); break;
         case VALUE_TYPE_ERR:    printf("Err"); break;
         case VALUE_TYPE_BOOL:   printf(GET_VALUE_BOOL(value)? "True": "False"); break;
         case VALUE_TYPE_INT:    print_int(GET_VALUE_INT(value)); break;
@@ -563,6 +575,7 @@ void print_value(const char *value){
 void repr_value(int depth, const char *value){
     int type = GET_VALUE_TYPE(value);
     switch(type){
+        case VALUE_TYPE_VOID:   print_tabs(depth); printf("%%void"); break;
         case VALUE_TYPE_ERR:    print_tabs(depth); printf("%%err"); break;
         case VALUE_TYPE_BOOL:   print_tabs(depth); printf(GET_VALUE_BOOL(value)? "%%true": "%%false"); break;
         case VALUE_TYPE_INT:    print_tabs(depth); repr_int(GET_VALUE_INT(value)); break;
@@ -585,6 +598,7 @@ int value_eq(const char *v0, const char *v1){
     int type1 = GET_VALUE_TYPE(v1);
     if(type0 != type1)return 0;
     switch(type0){
+        case VALUE_TYPE_VOID: return 1;
         case VALUE_TYPE_ERR: return -1;
         case VALUE_TYPE_BOOL: return GET_VALUE_BOOL(v0) == GET_VALUE_BOOL(v1);
         case VALUE_TYPE_INT: return int_eq(GET_VALUE_INT(v0), GET_VALUE_INT(v1));
@@ -606,6 +620,7 @@ char *copy_value(char *value){
     if(value == NULL)return NULL;
     int type = GET_VALUE_TYPE(value);
     switch(type){
+        case VALUE_TYPE_VOID: return value; // assumes it's not possible to mutate void values
         case VALUE_TYPE_ERR: return value; // assumes it's not possible to mutate err values
         case VALUE_TYPE_BOOL: return make_value_bool(GET_VALUE_BOOL(value));
         case VALUE_TYPE_INT: return make_value_int(GET_VALUE_INT(value)->i);

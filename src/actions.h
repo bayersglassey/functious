@@ -1,35 +1,44 @@
 
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
-    "SetProp", "GetProp", "SetVar", "GetVar", "GetUpval", \
+    "SetProp", "GetProp", "GetProp2", "SetVar", "GetVar", "GetUpval", \
     "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", "Import", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
-    "MakeObj", "MakePair", "BreakPair", "EQ", "NE", "LT", "LE", "GE", "GT", \
+    "MakeObj", "MakeArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "MakePair", "BreakPair", \
+    "SetArray", "GetArray", "GetArray2", \
+    \
+    "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
-    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
+    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsArray", "IsPair", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", "err", "true", "false", \
-    "=.", ".", "=", "", "", \
+    "=.", ".", "..", "=", "", "", \
     "dup", "drop", "swap", "nip", "tuck", "over", "", "import", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
-    "$", "<<", ">>", "==", "!=", "<", "<=", ">=", ">", \
+    "$", "'", "=,,", ",,", "=,", ",", "<<", ">>", \
+    "=.'", ".'", "..'", \
+    \
+    "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
-    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_pair", "is_bool", "is_err", "rec", "functious", "version" \
+    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_arr", "is_pair", "is_bool", "is_err", "rec", "functious", "version" \
 };
 
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, \
-    -1, 0, -1, 1, 1, \
+    -1, 0, 1, -1, 1, 1, \
     1, -1, 0, -1, 1, 1, 0, 1, \
     \
     -1, 0, 0, 0, 0, -1, \
-    1, -1, 1, -1, -1, -1, -1, -1, -1, \
+    1, 1, -1, 1, -1, 1, -1, 1, \
+    -2, -1, 0, \
+    \
+    -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
 };
 
 #if INTERFACE
@@ -45,6 +54,7 @@
 
         ACTION_SETPROP,     // =.x
         ACTION_GETPROP,     // .x
+        ACTION_GETPROP2,    // ..x
 
         ACTION_SETVAR,      // =x
         ACTION_GETVAR,      // x
@@ -66,15 +76,25 @@
         ACTION_PRINTUPVALS,
         ACTION_BREAKPOINT,
         ACTION_ASSERT,
-        ACTION_MKOBJ,       // $
-        ACTION_MKPAIR,      // <<
-        ACTION_BRKPAIR,     // >>
-        ACTION_EQ,          // ==
-        ACTION_NE,          // !=
-        ACTION_LT,          // <
-        ACTION_LE,          // <=
-        ACTION_GE,          // >=
-        ACTION_GT,          // >
+
+        ACTION_MKOBJ,        // $
+        ACTION_MKARR,        // '
+        ACTION_PUSHARRFRONT, // =,
+        ACTION_POPARRFRONT,  // ,
+        ACTION_PUSHARRBACK,  // =,,
+        ACTION_POPARRBACK,   // ,,
+        ACTION_MKPAIR,       // <<
+        ACTION_BRKPAIR,      // >>
+        ACTION_SETARR,       // =.'
+        ACTION_GETARR,       // .'
+        ACTION_GETARR2,      // ..'
+
+        ACTION_EQ,           // ==
+        ACTION_NE,           // !=
+        ACTION_LT,           // <
+        ACTION_LE,           // <=
+        ACTION_GE,           // >=
+        ACTION_GT,           // >
 
         ACTION_POS,          // +
         ACTION_NEG,          // -
@@ -86,13 +106,14 @@
         ACTION_POW,          // ^^
         ACTION_NOT,          // !
         ACTION_AND,          // &&
-        ACTION_OR,          // ||
+        ACTION_OR,           // ||
 
         ACTION_IS_INT,
         ACTION_IS_STR,
         ACTION_IS_SYM,
         ACTION_IS_LAMBDA,
         ACTION_IS_OBJ,
+        ACTION_IS_ARR,
         ACTION_IS_PAIR,
         ACTION_IS_BOOL,
         ACTION_IS_ERR,
@@ -104,4 +125,4 @@
 #endif
 
 #define SYMACTION_RANGE_START (ACTION_SETPROP)
-#define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
+#define SYMACTION_RANGE_END   (ACTION_GETPROP2 + 1)

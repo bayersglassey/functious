@@ -433,6 +433,12 @@ void prettyprint_nametable_node(const struct nametable_node_t *node, int depth){
     }
 }
 
+void print_name_entry(const struct name_entry_t *name){
+    printf("Name");
+    if(name == NULL){printf(" NULL"); return;}
+    printf(" sym_i=%i name=\"%s\"", name->sym_i, string_or_NULL(name->name));
+}
+
 int nametable_add(struct nametable_t *table, const char *name, int name_len, struct nametable_node_t *node){
 
     // When you already know name is *not* in the table, this is

@@ -34,33 +34,42 @@ void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", \
-    "SetProp", "GetProp", "SetVar", "GetVar", "GetUpval", \
+    "SetProp", "GetProp", "GetProp2", "SetVar", "GetVar", "GetUpval", \
     "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", "Import", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
-    "MakeObj", "MakePair", "BreakPair", "EQ", "NE", "LT", "LE", "GE", "GT", \
+    "MakeObj", "MakeArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "MakePair", "BreakPair", \
+    "SetArray", "GetArray", "GetArray2", \
+    \
+    "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
-    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsList", "IsBool", "IsErr", "Rec", "Functious", "Version" \
+    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsArray", "IsPair", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", "err", "true", "false", \
-    "=.", ".", "=", "", "", \
+    "=.", ".", "..", "=", "", "", \
     "dup", "drop", "swap", "nip", "tuck", "over", "", "import", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
-    "$", "<<", ">>", "==", "!=", "<", "<=", ">=", ">", \
+    "$", "'", "=,,", ",,", "=,", ",", "<<", ">>", \
+    "=.'", ".'", "..'", \
+    \
+    "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
-    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_pair", "is_bool", "is_err", "rec", "functious", "version" \
+    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_arr", "is_pair", "is_bool", "is_err", "rec", "functious", "version" \
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, \
-    -1, 0, -1, 1, 1, \
+    -1, 0, 1, -1, 1, 1, \
     1, -1, 0, -1, 1, 1, 0, 1, \
     \
     -1, 0, 0, 0, 0, -1, \
-    1, -1, 1, -1, -1, -1, -1, -1, -1, \
+    1, 1, -1, 1, -1, 1, -1, 1, \
+    -2, -1, 0, \
+    \
+    -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
 };
 enum action_e {
         ACTION_NONE,
@@ -74,6 +83,7 @@ enum action_e {
 
         ACTION_SETPROP,     // =.x
         ACTION_GETPROP,     // .x
+        ACTION_GETPROP2,    // ..x
 
         ACTION_SETVAR,      // =x
         ACTION_GETVAR,      // x
@@ -95,15 +105,25 @@ enum action_e {
         ACTION_PRINTUPVALS,
         ACTION_BREAKPOINT,
         ACTION_ASSERT,
-        ACTION_MKOBJ,       // $
-        ACTION_MKPAIR,      // <<
-        ACTION_BRKPAIR,     // >>
-        ACTION_EQ,          // ==
-        ACTION_NE,          // !=
-        ACTION_LT,          // <
-        ACTION_LE,          // <=
-        ACTION_GE,          // >=
-        ACTION_GT,          // >
+
+        ACTION_MKOBJ,        // $
+        ACTION_MKARR,        // '
+        ACTION_PUSHARRFRONT, // =,
+        ACTION_POPARRFRONT,  // ,
+        ACTION_PUSHARRBACK,  // =,,
+        ACTION_POPARRBACK,   // ,,
+        ACTION_MKPAIR,       // <<
+        ACTION_BRKPAIR,      // >>
+        ACTION_SETARR,       // =.'
+        ACTION_GETARR,       // .'
+        ACTION_GETARR2,      // ..'
+
+        ACTION_EQ,           // ==
+        ACTION_NE,           // !=
+        ACTION_LT,           // <
+        ACTION_LE,           // <=
+        ACTION_GE,           // >=
+        ACTION_GT,           // >
 
         ACTION_POS,          // +
         ACTION_NEG,          // -
@@ -115,13 +135,14 @@ enum action_e {
         ACTION_POW,          // ^^
         ACTION_NOT,          // !
         ACTION_AND,          // &&
-        ACTION_OR,          // ||
+        ACTION_OR,           // ||
 
         ACTION_IS_INT,
         ACTION_IS_STR,
         ACTION_IS_SYM,
         ACTION_IS_LAMBDA,
         ACTION_IS_OBJ,
+        ACTION_IS_ARR,
         ACTION_IS_PAIR,
         ACTION_IS_BOOL,
         ACTION_IS_ERR,
@@ -132,7 +153,7 @@ enum action_e {
     };
 typedef enum action_e action_e;
 #define SYMACTION_RANGE_START (ACTION_SETPROP)
-#define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
+#define SYMACTION_RANGE_END   (ACTION_GETPROP2 + 1)
 typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {
         struct action_slice_t *action_slices;
@@ -250,6 +271,7 @@ struct nametable_node_t *make_nametable_node(char c);
 struct nametable_t *make_nametable();
 void prettyprint_nametable(const struct nametable_t *table);
 void prettyprint_nametable_node(const struct nametable_node_t *node,int depth);
+void print_name_entry(const struct name_entry_t *name);
 int nametable_add(struct nametable_t *table,const char *name,int name_len,struct nametable_node_t *node);
 struct nametable_node_t *nametable_get(struct nametable_t *table,const char *name,int name_len);
 typedef struct token_t token_t;
@@ -288,7 +310,6 @@ int functious_compiler_compile(struct functious_compiler_t *compiler,const char 
 void print_version();
 void print_help();
 int nametable_test();
-int object_test();
 int test_picker();
 int compile_file(struct functious_compiler_t *compiler,const char *fname);
 int compile_stream(struct functious_compiler_t *compiler,FILE *stream);
@@ -394,9 +415,10 @@ struct pair_t {
     };
 #   define GET_VALUE_PAIR(value)    GET_VALUE_PAYLOAD(value, struct pair_t)
 typedef struct obj_t obj_t;
-typedef struct obj_node_t obj_node_t;
+typedef struct obj_item_t obj_item_t;
 struct obj_t {
-        struct obj_node_t *nodes;
+        int n_items;
+        struct obj_item_t *items;
     };
 #   define GET_VALUE_OBJ(value)     GET_VALUE_PAYLOAD(value, struct obj_t)
 struct lambda_t {
@@ -426,52 +448,25 @@ size_t get_value_type_size(int type);
 size_t get_value_size(char *value);
 void attach_value(char *value);
 void detach_value(char *value);
+int sym_eq(const sym_t *sym0,const sym_t *sym1);
 int init_lambda(struct lambda_t *lambda,const struct lambda_template_t *template);
+int lambda_eq(const lambda_t *lambda0,const lambda_t *lambda1);
 void init_pair(struct pair_t *pair,char *tos,char *nos);
-struct obj_node_t {
-        int refcount;
+int pair_eq(const pair_t *pair0,const pair_t *pair1);
+struct obj_item_t {
+        // value can be NULL as a result of "..x" operator, but we
+        // basically expect to put a new value back in right away...
         const struct name_entry_t *name;
         char *value;
-        struct obj_node_t *less;
-        struct obj_node_t *more;
     };
-void print_name_entry(const struct name_entry_t *name);
-void init_obj(struct obj_t *obj);
-struct obj_node_t *make_obj_node(const struct name_entry_t *name,char *value);
-char *obj_node_get(struct obj_node_t *node,const struct name_entry_t *name);
-struct obj_node_t *obj_node_set(struct obj_node_t *node0,const struct name_entry_t *name,char *value);
-void prettyprint_obj_node(struct obj_node_t *node,int depth);
+int init_obj(struct obj_t *obj,int n_items);
+char *obj_get(struct obj_t *obj,const struct name_entry_t *name);
+int obj_set(struct obj_t *obj,const struct name_entry_t *name,char *value);
+int obj_eq(const obj_t *obj0,const obj_t *obj1);
 struct bigint_t {
         // Placeholder for now
         int i;
     };
-char *make_value_err();
-char *make_value_bool(int b);
-char *make_value_int(int i);
-char *make_value_sym(struct name_entry_t *name);
-char *make_value_pair(char *a,char *b);
-char *make_value_obj();
-char *make_value_lambda(const struct lambda_template_t *template);
-char *make_value_str(const char *s);
-int get_new_depth(int depth);
-void print_tabs(int depth);
-void print_break(int depth);
-void print_separator(int depth);
-void print_int(const union int_t *ii);
-void repr_int(const union int_t *ii);
-void print_sym(const struct sym_t *sym);
-void repr_sym(const struct sym_t *sym);
-void print_pair(const struct pair_t *pair);
-void repr_pair(int depth,const struct pair_t *pair);
-void print_obj(const struct obj_t *obj);
-void repr_obj_node(int depth,const struct obj_node_t *node);
-void repr_obj(int depth,const struct obj_t *obj);
-void print_lambda(const struct lambda_t *lambda);
-void repr_lambda(int depth,const struct lambda_t *lambda);
-void print_str(const struct str_t *ss);
-void repr_str(const struct str_t *ss);
-void print_value(const char *value);
-void repr_value(int depth,const char *value);
 int int_eq(const int_t *ii0,const int_t *ii1);
 int int_lt(const int_t *ii0,const int_t *ii1);
 int int_gt(const int_t *ii0,const int_t *ii1);
@@ -485,12 +480,35 @@ int int_mul(const int_t *ii0,const int_t *ii1);
 int int_div(const int_t *ii0,const int_t *ii1);
 int int_mod(const int_t *ii0,const int_t *ii1);
 int int_pow(const int_t *ii0,const int_t *ii1);
-int sym_eq(const sym_t *sym0,const sym_t *sym1);
-int pair_eq(const pair_t *pair0,const pair_t *pair1);
-int obj_eq(const obj_t *obj0,const obj_t *obj1);
-int lambda_eq(const lambda_t *lambda0,const lambda_t *lambda1);
 int str_eq(const str_t *ss0,const str_t *ss1);
+char *make_value_err();
+char *make_value_bool(int b);
+char *make_value_int(int i);
+char *make_value_sym(struct name_entry_t *name);
+char *make_value_pair(char *tos,char *nos);
+char *make_value_obj(int items);
+char *make_value_lambda(const struct lambda_template_t *template);
+char *make_value_str(const char *s);
+int get_new_depth(int depth);
+void print_tabs(int depth);
+void print_break(int depth);
+void print_separator(int depth);
+void print_int(const union int_t *ii);
+void repr_int(const union int_t *ii);
+void print_sym(const struct sym_t *sym);
+void repr_sym(const struct sym_t *sym);
+void print_pair(const struct pair_t *pair);
+void repr_pair(int depth,const struct pair_t *pair);
+void print_obj(const struct obj_t *obj);
+void repr_obj(int depth,const struct obj_t *obj);
+void print_lambda(const struct lambda_t *lambda);
+void repr_lambda(int depth,const struct lambda_t *lambda);
+void print_str(const struct str_t *ss);
+void repr_str(const struct str_t *ss);
+void print_value(const char *value);
+void repr_value(int depth,const char *value);
 int value_eq(const char *v0,const char *v1);
+char *copy_value(char *value);
 #define FUNCTIOUS_VERSION_MAJOR 0
 #define FUNCTIOUS_VERSION_MINOR 0
 #define FUNCTIOUS_VERSION_PATCH 0

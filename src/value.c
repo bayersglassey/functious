@@ -120,6 +120,7 @@ void detach_value(char *value){
     };
 #endif
 
+int sym_eq(const sym_t *sym0, const sym_t *sym1){return sym0->name->sym_i == sym1->name->sym_i;}
 
 
 /**********
@@ -148,6 +149,20 @@ int init_lambda(struct lambda_t *lambda, const struct lambda_template_t *templat
     return 0;
 }
 
+int lambda_eq(const lambda_t *lambda0, const lambda_t *lambda1){
+    const struct lambda_template_t *template0 = lambda0->template;
+    const struct lambda_template_t *template1 = lambda1->template;
+    if(template0 != template1)return 0;
+    char **upvals0 = lambda0->upvals;
+    char **upvals1 = lambda1->upvals;
+    for(int i = 0; i < template0->n_upvals; i++){
+        int b = value_eq(upvals0[i], upvals1[i]);
+        if(b <= 0)return b;
+    }
+    return 1;
+}
+
+
 /********
  * PAIR *
  ********/
@@ -166,143 +181,105 @@ void init_pair(struct pair_t *pair, char *tos, char *nos){
 }
 
 
+int pair_eq(const pair_t *pair0, const pair_t *pair1){
+    if((pair0 == NULL || pair1 == NULL) && pair0 != pair1)return  0;
+    int eq_tos = value_eq(pair0->tos, pair1->tos);
+    if(eq_tos <= 0)return eq_tos;
+    int eq_nos = value_eq(pair0->nos, pair1->nos);
+    return eq_nos;
+}
+
+
 /**********
  * OBJECT *
  **********/
 
 
 #if INTERFACE
-    struct obj_node_t {
-        int refcount;
+    struct obj_item_t {
+        // value can be NULL as a result of "..x" operator, but we
+        // basically expect to put a new value back in right away...
         const struct name_entry_t *name;
         char *value;
-        struct obj_node_t *less;
-        struct obj_node_t *more;
     };
 
     struct obj_t {
-        struct obj_node_t *nodes;
+        int n_items;
+        struct obj_item_t *items;
     };
 #endif
 
 
-void print_name_entry(const struct name_entry_t *name){
-    printf("Name");
-    if(name == NULL){printf(" NULL"); return;}
-    printf(" sym_i=%i name=\"%s\"", name->sym_i, string_or_NULL(name->name));
-}
-
-void init_obj(struct obj_t *obj){
-    obj->nodes = NULL;
-}
-
-struct obj_node_t *make_obj_node(const struct name_entry_t *name, char *value){
-    struct obj_node_t *node = malloc(sizeof(*node));
-    if(node == NULL)return NULL;
-    node->refcount = 1;
-    node->name = name;
-    node->value = value;
-    if(value != NULL)attach_value(value);
-    node->less = NULL;
-    node->more = NULL;
-    return node;
-}
-
-char *obj_node_get(struct obj_node_t *node, const struct name_entry_t *name){
-    int sym_i = name->sym_i;
-    while(node != NULL){
-        int node_sym_i = node->name->sym_i;
-        if(sym_i == node_sym_i){
-            return node->value;
-        }else if(sym_i < node_sym_i){
-            node = node->less;
-        }else{
-            node = node->more;
+int init_obj(struct obj_t *obj, int n_items){
+    obj->n_items = n_items;
+    if(n_items == 0)obj->items = NULL;
+    else{
+        obj->items = malloc(sizeof(*obj->items) * n_items);
+        if(obj->items == NULL)return -1;
+        for(int i = 0; i < n_items; i++){
+            obj->items[i].name = NULL;
+            obj->items[i].value = NULL;
         }
+    }
+    return 0;
+}
+
+char *obj_get(struct obj_t *obj, const struct name_entry_t *name){
+    for(int i = 0; i < obj->n_items; i++){
+        struct obj_item_t item = obj->items[i];
+        if(item.name == name)return item.value;
     }
     return NULL;
 }
 
-struct obj_node_t *obj_node_set(struct obj_node_t *node0, const struct name_entry_t *name, char *value){
-    /*
-        Right now our algorithm assumes it's setting a different value than was previously
-        stored at the given key (that is, sym_i).
-        So it allocates a new obj & nodes right from the start.
-        We could avoid this by checking whether the value is different, but that might be
-        so expensive as to not be worth checking first.
-    */
+int obj_set(struct obj_t *obj, const struct name_entry_t *name, char *value){
 
-    /*
-        NOTE: We can check node0->refcount, and if it's 1, we can update in-place, right?..
-    */
-
-    struct obj_node_t *node = node0;
-    struct obj_node_t *new_node0 = NULL;
-    struct obj_node_t **new_node_ptr = &new_node0;
-    int sym_i = name->sym_i;
-
-    while(node != NULL){
-        struct obj_node_t *new_node = make_obj_node(node->name, NULL);
-        if(new_node == NULL)goto err;
-
-        *new_node_ptr = new_node;
-        int node_sym_i = node->name->sym_i;
-
-        if(sym_i <= node_sym_i && node->more != NULL){
-            new_node->more = node->more;
-            node->more->refcount++;
-        }
-
-        if(sym_i >= node_sym_i && node->less != NULL){
-            new_node->less = node->less;
-            node->less->refcount++;
-        }
-
-        if(sym_i == node_sym_i){
-            new_node->value = value;
+    for(int i = 0; i < obj->n_items; i++){
+        struct obj_item_t item = obj->items[i];
+        if(item.name == name){
+            detach_value(item.value);
+            item.value = value;
             attach_value(value);
-            return new_node0;
-        }else{
-            new_node->value = node->value;
-            attach_value(node->value);
-            if(sym_i < node_sym_i){
-                node = node->less;
-                new_node_ptr = &new_node->less;
-            }else{
-                node = node->more;
-                new_node_ptr = &new_node->more;
-            }
+            return 0;
         }
     }
-    {
-        struct obj_node_t *new_node = make_obj_node(name, value);
-        if(new_node == NULL)goto err;
 
-        *new_node_ptr = new_node;
-        return new_node0;
+    int new_n_items = obj->n_items + 1;
+    struct obj_item_t *new_items = realloc(obj->items, sizeof(*new_items) * new_n_items);
+    if(new_items == NULL)return -1;
+
+    new_items[new_n_items - 1].name = name;
+    new_items[new_n_items - 1].value = value;
+    attach_value(value);
+
+    obj->items = new_items;
+    obj->n_items = new_n_items;
+    return 0;
+}
+
+
+int obj_eq(const obj_t *obj0, const obj_t *obj1){
+    struct obj_item_t *items0 = obj0 == NULL? NULL: obj0->items;
+    struct obj_item_t *items1 = obj1 == NULL? NULL: obj1->items;
+    int n_items0 = obj0 == NULL? 0: obj0->n_items;
+    int n_items1 = obj1 == NULL? 1: obj1->n_items;
+    int item_i0 = 0;
+    int item_i1 = 0;
+    while(item_i0 < n_items0 && item_i1 < n_items1){
+        struct obj_item_t *item0 = items0 + item_i0;
+        struct obj_item_t *item1 = items1 + item_i1;
+        if(item0->value == NULL)item0++;
+        else if(item1->value == NULL)item1++;
+        else{
+            if(item0->name != item1->name)return 0;
+            int eq_values = value_eq(item0->value, item1->value);
+            if(eq_values <= 0)return eq_values;
+            item0++;
+            item1++;
+        }
     }
-err:
-    // *** TODO: FREE NEW_NODE0 AND ALL *NEW* NODES UNDER IT...
-    // ...oh man, so we have to be able to tell new ones from old ones?..
-    // ...I guess we do that by traversing node_node0 and node0 in tandem
-    return NULL;
+    return -1;
 }
-
-void prettyprint_obj_node(struct obj_node_t *node, int depth){
-    if(node == NULL){printf("Node NULL\n"); return;}
-
-    if(node->less != NULL)prettyprint_obj_node(node->less, depth+1);
-
-    for(int i=0; i<depth; i++)printf("  ");
-    printf("Node refcount=%i name=", node->refcount);
-    print_name_entry(node->name);
-    printf(" ");
-    print_value(node->value);
-    printf("\n");
-
-    if(node->more != NULL)prettyprint_obj_node(node->more, depth+1);
-}
-
 
 
 /************
@@ -322,6 +299,21 @@ void prettyprint_obj_node(struct obj_node_t *node, int depth){
 #endif
 
 
+int int_eq(const int_t *ii0, const int_t *ii1){return ii0->i == ii1->i;}
+int int_lt(const int_t *ii0, const int_t *ii1){return ii0->i < ii1->i;}
+int int_gt(const int_t *ii0, const int_t *ii1){return ii0->i > ii1->i;}
+int int_le(const int_t *ii0, const int_t *ii1){return !int_gt(ii0, ii1);}
+int int_ge(const int_t *ii0, const int_t *ii1){return !int_lt(ii0, ii1);}
+
+int int_pos(const int_t *ii){return +ii->i;}
+int int_neg(const int_t *ii){return -ii->i;}
+int int_add(const int_t *ii0, const int_t *ii1){return ii0->i + ii1->i;}
+int int_sub(const int_t *ii0, const int_t *ii1){return ii0->i - ii1->i;}
+int int_mul(const int_t *ii0, const int_t *ii1){return ii0->i * ii1->i;}
+int int_div(const int_t *ii0, const int_t *ii1){return INT_QUO(ii0->i, ii1->i);}
+int int_mod(const int_t *ii0, const int_t *ii1){return INT_REM(ii0->i, ii1->i);}
+int int_pow(const int_t *ii0, const int_t *ii1){return INT_POW(ii0->i, ii1->i);}
+
 
 /*******
  * STR *
@@ -333,6 +325,10 @@ void prettyprint_obj_node(struct obj_node_t *node, int depth){
     };
 #endif
 
+
+int str_eq(const str_t *ss0, const str_t *ss1){
+    return strcmp(ss0->s, ss1->s) == 0;
+}
 
 
 /****************
@@ -378,21 +374,21 @@ char *make_value_sym(struct name_entry_t *name){
     return value;
 }
 
-char *make_value_pair(char *a, char *b){
+char *make_value_pair(char *tos, char *nos){
     const int type = VALUE_TYPE_PAIR;
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
     GET_VALUE_HEADER(value) = type;
-    init_pair(GET_VALUE_PAIR(value), a, b);
+    init_pair(GET_VALUE_PAIR(value), tos, nos);
     return value;
 }
 
-char *make_value_obj(){
+char *make_value_obj(int items){
     const int type = VALUE_TYPE_OBJ;
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
     GET_VALUE_HEADER(value) = type;
-    init_obj(GET_VALUE_OBJ(value));
+    init_obj(GET_VALUE_OBJ(value), items);
     return value;
 }
 
@@ -478,23 +474,20 @@ void repr_pair(int depth, const struct pair_t *pair){
 void print_obj(const struct obj_t *obj){
     printf("Obj");
     if(obj == NULL){printf(" NULL"); return;}
-    if(obj->nodes == NULL)printf(" Empty");
-    else printf(" Non-empty");
-}
-void repr_obj_node(int depth, const struct obj_node_t *node){
-    if(node == NULL)return;
-    repr_obj_node(depth, node->less);
-
-    print_separator(depth);
-    repr_value(depth, node->value);
-    printf(" =.%s", node->name->name);
-
-    repr_obj_node(depth, node->more);
+    printf(" (%i)", obj->n_items);
 }
 void repr_obj(int depth, const struct obj_t *obj){
     int new_depth = get_new_depth(depth);
     print_tabs(depth); printf("($");
-    repr_obj_node(new_depth, obj->nodes);
+
+    int n_items = obj->n_items;
+    for(int i = 0; i < n_items; i++){
+        struct obj_item_t item = obj->items[i];
+        print_separator(new_depth);
+        repr_value(new_depth, item.value);
+        printf(" =.%s", item.name->name);
+    }
+
     print_break(depth);
     print_tabs(depth); printf(")");
 }
@@ -587,52 +580,6 @@ void repr_value(int depth, const char *value){
  * VALUE EQUALITY *
  ******************/
 
-int int_eq(const int_t *ii0, const int_t *ii1){return ii0->i == ii1->i;}
-int int_lt(const int_t *ii0, const int_t *ii1){return ii0->i < ii1->i;}
-int int_gt(const int_t *ii0, const int_t *ii1){return ii0->i > ii1->i;}
-int int_le(const int_t *ii0, const int_t *ii1){return !int_gt(ii0, ii1);}
-int int_ge(const int_t *ii0, const int_t *ii1){return !int_lt(ii0, ii1);}
-
-int int_pos(const int_t *ii){return +ii->i;}
-int int_neg(const int_t *ii){return -ii->i;}
-int int_add(const int_t *ii0, const int_t *ii1){return ii0->i + ii1->i;}
-int int_sub(const int_t *ii0, const int_t *ii1){return ii0->i - ii1->i;}
-int int_mul(const int_t *ii0, const int_t *ii1){return ii0->i * ii1->i;}
-int int_div(const int_t *ii0, const int_t *ii1){return INT_QUO(ii0->i, ii1->i);}
-int int_mod(const int_t *ii0, const int_t *ii1){return INT_REM(ii0->i, ii1->i);}
-int int_pow(const int_t *ii0, const int_t *ii1){return INT_POW(ii0->i, ii1->i);}
-
-int sym_eq(const sym_t *sym0, const sym_t *sym1){return sym0->name->sym_i == sym1->name->sym_i;}
-
-int pair_eq(const pair_t *pair0, const pair_t *pair1){
-    if((pair0 == NULL || pair1 == NULL) && pair0 != pair1)return  0;
-    int eq_tos = value_eq(pair0->tos, pair1->tos);
-    if(eq_tos <= 0)return eq_tos;
-    int eq_nos = value_eq(pair0->nos, pair1->nos);
-    return eq_nos;
-}
-
-int obj_eq(const obj_t *obj0, const obj_t *obj1){
-    return -1;
-}
-
-int lambda_eq(const lambda_t *lambda0, const lambda_t *lambda1){
-    const struct lambda_template_t *template0 = lambda0->template;
-    const struct lambda_template_t *template1 = lambda1->template;
-    if(template0 != template1)return 0;
-    char **upvals0 = lambda0->upvals;
-    char **upvals1 = lambda1->upvals;
-    for(int i = 0; i < template0->n_upvals; i++){
-        int b = value_eq(upvals0[i], upvals1[i]);
-        if(b <= 0)return b;
-    }
-    return 1;
-}
-
-int str_eq(const str_t *ss0, const str_t *ss1){
-    return strcmp(ss0->s, ss1->s) == 0;
-}
-
 int value_eq(const char *v0, const char *v1){
     int type0 = GET_VALUE_TYPE(v0);
     int type1 = GET_VALUE_TYPE(v1);
@@ -650,3 +597,46 @@ int value_eq(const char *v0, const char *v1){
             abort();
     }
 }
+
+/**************
+ * VALUE COPY *
+ **************/
+
+char *copy_value(char *value){
+    if(value == NULL)return NULL;
+    int type = GET_VALUE_TYPE(value);
+    switch(type){
+        case VALUE_TYPE_ERR: return value; // assumes it's not possible to mutate err values
+        case VALUE_TYPE_BOOL: return make_value_bool(GET_VALUE_BOOL(value));
+        case VALUE_TYPE_INT: return make_value_int(GET_VALUE_INT(value)->i);
+        case VALUE_TYPE_SYM: return make_value_sym(GET_VALUE_SYM(value)->name);
+        case VALUE_TYPE_PAIR: return make_value_pair(GET_VALUE_PAIR(value)->tos, GET_VALUE_PAIR(value)->nos);
+        case VALUE_TYPE_OBJ: {
+            struct obj_t *obj = GET_VALUE_OBJ(value);
+            char *new_value = make_value_obj(obj->n_items);
+            if(new_value == NULL)return NULL;
+            struct obj_t *new_obj = GET_VALUE_OBJ(new_value);
+            {
+                int n_items = obj->n_items;
+                for(int i = 0; i < n_items; i++){
+                    struct obj_item_t item = obj->items[i];
+                    new_obj->items[i] = item;
+                    attach_value(item.value);
+                }
+            }
+            return new_value;
+        }
+        case VALUE_TYPE_LAMBDA: {
+            struct lambda_t *lambda = GET_VALUE_LAMBDA(value);
+            char *new_value = make_value_lambda(lambda->template);
+            if(new_value == NULL)return NULL;
+            struct lambda_t *new_lambda = GET_VALUE_LAMBDA(new_value);
+            {
+            }
+            return new_value;
+        }
+        case VALUE_TYPE_STR: return make_value_str(GET_VALUE_STR(value)->s);
+        default: return NULL;
+    }
+}
+

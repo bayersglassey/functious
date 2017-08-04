@@ -431,26 +431,21 @@ int runtime_step(struct runtime_t *runtime){
 
             if(!(VALUE_IS_OBJ(value1))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
 
-            char *new_value = make_value_obj();
-            if(new_value == NULL){err_msg = "Could not allocate memory for value"; goto err;}
+            char *new_value = copy_value(value1);
+            if(new_value == NULL){err_msg = "Could not allocate memory for copied value"; goto err;}
 
             struct name_entry_t *name = GET_ACTION_DATA(action, struct name_entry_t *);
-            struct obj_node_t *new_node = obj_node_set(
-                GET_VALUE_OBJ(value1)->nodes,
-                name,
-                value0
-            );
-            GET_VALUE_OBJ(new_value)->nodes = new_node;
+            if(obj_set(GET_VALUE_OBJ(new_value), name, value0) < 0){err_msg = "Could not allocate memory for setting value"; goto err;}
 
-            detach_value(value1);
             runtime->stack->value = new_value;
+
             break;
         } case ACTION_GETPROP: {
             CASE_ACTION_GET(value0)
 
             struct name_entry_t *name = GET_ACTION_DATA(action, struct name_entry_t *);
-            char *prop_value = obj_node_get(
-                GET_VALUE_OBJ(value0)->nodes,
+            char *prop_value = obj_get(
+                GET_VALUE_OBJ(value0),
                 name
             );
 
@@ -575,7 +570,7 @@ int runtime_step(struct runtime_t *runtime){
             if(!VALUE_IS_TRUE(value)){err_msg = "Failed assertion"; goto err;}
             break;
         } case ACTION_MKOBJ: {
-            char *value = make_value_obj();
+            char *value = make_value_obj(0);
             CASE_ACTION_MKVALUE(value);
             break;
         } case ACTION_MKPAIR: {

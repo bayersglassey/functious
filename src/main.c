@@ -93,46 +93,12 @@ int nametable_test(){
     return 0;
 }
 
-int object_test(){
-    #define NODE_SET(node, name_entry, value) { \
-        printf("NODE_SET(%s, %s, %i, %s)\n", #node, (name_entry)->name, (name_entry)->sym_i, #value); \
-        (node) = obj_node_set((node), (name_entry), (value)); \
-        prettyprint_obj_node((node), 1); \
-        printf("\n"); \
-    }
-    struct nametable_t *table = make_nametable();
-    struct obj_node_t *node1 = NULL;
-    struct obj_node_t *node2 = NULL;
-
-    struct name_entry_t *A = &nametable_get(table, "A", 1)->name;
-    struct name_entry_t *B = &nametable_get(table, "B", 1)->name;
-    struct name_entry_t *C = &nametable_get(table, "C", 1)->name;
-    struct name_entry_t *D = &nametable_get(table, "D", 1)->name;
-    struct name_entry_t *E = &nametable_get(table, "E", 1)->name;
-
-    printf("NODE TEST:\n\n");
-
-    NODE_SET(node1, A, make_value_int(0));
-    NODE_SET(node1, C, make_value_int(3));
-    NODE_SET(node1, B, make_value_int(2));
-    NODE_SET(node1, E, make_value_int(6));
-    NODE_SET(node1, A, make_value_int(0));
-
-    node2 = node1;
-    NODE_SET(node2, D, make_value_int(5));
-    NODE_SET(node2, C, make_value_int(3));
-
-    return 0;
-    #undef NODE_SET
-}
-
 int test_picker(){
     char pick_test;
-    printf("Which test? 1=nametable 2=object >");
+    printf("Which test? 1=nametable >");
     pick_test = getchar();
 
     if(pick_test == '1')return nametable_test();
-    else if(pick_test == '2')return object_test();
 
     printf("Invalid option '%c'... gotta be '1' or '2'\n", pick_test);
     return -1;

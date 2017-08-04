@@ -238,11 +238,12 @@ char *obj_get(struct obj_t *obj, const struct name_entry_t *name){
 int obj_set(struct obj_t *obj, const struct name_entry_t *name, char *value){
 
     for(int i = 0; i < obj->n_items; i++){
-        struct obj_item_t item = obj->items[i];
-        if(item.name == name){
-            detach_value(item.value);
-            item.value = value;
+        struct obj_item_t *item = &obj->items[i];
+        if(item->name == name){
+            char *old_value = item->value;
+            item->value = value;
             attach_value(value);
+            detach_value(old_value);
             return 0;
         }
     }

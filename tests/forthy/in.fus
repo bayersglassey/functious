@@ -1,0 +1,8 @@
+# basic stack manipulation
+# the "FORTH" operations
+
+1 %dup # 1 1
+2 3 %swap # 3 2
+4 5 %over # 4 5 4
+6 7 %tuck # 7 6 7
+8 9 %nip # 9

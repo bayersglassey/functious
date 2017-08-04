@@ -1,0 +1,11 @@
+
+%err # %err
+
+%err 1 ++ # %err
+1 %err ++ # %err
+
+%err %err << # %err
+
+$ %err =.x # %err
+
+' %err =.' # %err

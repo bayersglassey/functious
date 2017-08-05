@@ -6,6 +6,8 @@
 
 %err %err << # %err
 
+1 >> # %err %err
+
 $ %err =.x # %err
 
-' %err =.' # %err
+(' "x" =,,) %err 0 =.' # %err

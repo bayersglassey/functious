@@ -39,7 +39,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
     "MakeObj", "MakeArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "MakePair", "BreakPair", \
-    "SetArray", "GetArray", "GetArray2", \
+    "SetArray", "GetArray", "GetArray2", "ArrayLength", \
     \
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
@@ -51,8 +51,8 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "dup", "drop", "swap", "nip", "tuck", "over", "", "import", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
-    "$", "'", "=,,", ",,", "=,", ",", "<<", ">>", \
-    "=.'", ".'", "..'", \
+    "$", "'", "=,", ",", "=,,", ",,", "<<", ">>", \
+    "=.'", ".'", "..'", "len", \
     \
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
@@ -65,7 +65,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     \
     -1, 0, 0, 0, 0, -1, \
     1, 1, -1, 1, -1, 1, -1, 1, \
-    -2, -1, 0, \
+    -2, -1, 0, 0, \
     \
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
@@ -118,6 +118,7 @@ enum action_e {
         ACTION_SETARR,       // =.'
         ACTION_GETARR,       // .'
         ACTION_GETARR2,      // ..'
+        ACTION_LEN,
 
         ACTION_EQ,           // ==
         ACTION_NE,           // !=
@@ -381,6 +382,7 @@ enum value_e {
         VALUE_TYPE_SYM,
         VALUE_TYPE_PAIR,
         VALUE_TYPE_OBJ,
+        VALUE_TYPE_ARR,
         VALUE_TYPE_LAMBDA,
         VALUE_TYPE_STR,
         VALUE_TYPES
@@ -423,6 +425,12 @@ struct obj_t {
         struct obj_item_t *items;
     };
 #   define GET_VALUE_OBJ(value)     GET_VALUE_PAYLOAD(value, struct obj_t)
+typedef struct arr_t arr_t;
+struct arr_t {
+        int n_values;
+        char **values;
+    };
+#   define GET_VALUE_ARR(value)     GET_VALUE_PAYLOAD(value, struct arr_t)
 struct lambda_t {
         const struct lambda_template_t *template;
         char **upvals;
@@ -443,6 +451,7 @@ struct str_t {
 #   define VALUE_IS_SYM(value)     VALUE_IS(value, VALUE_TYPE_SYM)
 #   define VALUE_IS_PAIR(value)    VALUE_IS(value, VALUE_TYPE_PAIR)
 #   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
+#   define VALUE_IS_ARR(value)     VALUE_IS(value, VALUE_TYPE_ARR)
 #   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
 #   define VALUE_IS_STR(value)     VALUE_IS(value, VALUE_TYPE_STR)
 #   define VALUE_IS_TRUE(value)    (VALUE_IS(value, VALUE_TYPE_BOOL) && GET_VALUE_BOOL(value))
@@ -454,7 +463,6 @@ void detach_value(char *value);
 int sym_eq(const sym_t *sym0,const sym_t *sym1);
 int init_lambda(struct lambda_t *lambda,const struct lambda_template_t *template);
 int lambda_eq(const lambda_t *lambda0,const lambda_t *lambda1);
-void init_pair(struct pair_t *pair,char *tos,char *nos);
 int pair_eq(const pair_t *pair0,const pair_t *pair1);
 struct obj_item_t {
         // value can be NULL as a result of "..x" operator, but we
@@ -466,6 +474,11 @@ int init_obj(struct obj_t *obj,int n_items);
 char *obj_get(struct obj_t *obj,const struct name_entry_t *name);
 int obj_set(struct obj_t *obj,const struct name_entry_t *name,char *value);
 int obj_eq(const obj_t *obj0,const obj_t *obj1);
+int arr_resize(struct arr_t *arr,int n_values);
+int init_arr(struct arr_t *arr,int n_values);
+char *arr_get(struct arr_t *arr,int i);
+int arr_set(struct arr_t *arr,int i,char *value);
+int arr_eq(const arr_t *arr0,const arr_t *arr1);
 struct bigint_t {
         // Placeholder for now
         int i;
@@ -490,7 +503,8 @@ char *make_value_bool(int b);
 char *make_value_int(int i);
 char *make_value_sym(struct name_entry_t *name);
 char *make_value_pair(char *tos,char *nos);
-char *make_value_obj(int items);
+char *make_value_obj(int n_items);
+char *make_value_arr(int n_values);
 char *make_value_lambda(const struct lambda_template_t *template);
 char *make_value_str(const char *s);
 int get_new_depth(int depth);
@@ -505,6 +519,8 @@ void print_pair(const struct pair_t *pair);
 void repr_pair(int depth,const struct pair_t *pair);
 void print_obj(const struct obj_t *obj);
 void repr_obj(int depth,const struct obj_t *obj);
+void print_arr(const struct arr_t *arr);
+void repr_arr(int depth,const struct arr_t *arr);
 void print_lambda(const struct lambda_t *lambda);
 void repr_lambda(int depth,const struct lambda_t *lambda);
 void print_str(const struct str_t *ss);

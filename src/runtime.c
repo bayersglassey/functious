@@ -433,7 +433,7 @@ int runtime_step(struct runtime_t *runtime){
             CASE_ACTION_POP(value0);
             CASE_ACTION_GET(value1);
 
-            if(!(VALUE_IS_OBJ(value1))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+            if(VALUE_IS_ERR(value0) || !(VALUE_IS_OBJ(value1))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
 
             char *new_value = copy_value(value1);
             if(new_value == NULL){err_msg = "Could not allocate memory for copied value"; goto err;}
@@ -459,6 +459,7 @@ int runtime_step(struct runtime_t *runtime){
             attach_value(prop_value);
             runtime->stack->value = prop_value;
             break;
+        // } case ACTION_GETPROP2: {
         } case ACTION_SETVAR: {
             CASE_ACTION_POP(value0);
             int offset = GET_ACTION_DATA(action, int);
@@ -577,9 +578,34 @@ int runtime_step(struct runtime_t *runtime){
             char *value = make_value_obj(0);
             CASE_ACTION_MKVALUE(value);
             break;
+        } case ACTION_MKARR: {
+            char *value = make_value_arr(0);
+            CASE_ACTION_MKVALUE(value);
+            break;
+        //} case ACTION_PUSHARRFRONT: {
+        //} case ACTION_POPARRFRONT: {
+        } case ACTION_PUSHARRBACK: {
+            CASE_ACTION_POP(value0);
+            CASE_ACTION_GET(value1);
+
+            if(VALUE_IS_ERR(value0) || !(VALUE_IS_ARR(value1))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+
+            char *new_value = copy_value(value1);
+            if(new_value == NULL){err_msg = "Could not allocate memory for copied value"; goto err;}
+
+            struct arr_t *arr = GET_VALUE_ARR(new_value);
+            if(arr_resize(arr, arr->n_values+1) < 0){err_msg = "Could not allocate memory for resizing array"; goto err;}
+            if(arr_set(arr, arr->n_values-1, value0) < 0){err_msg = "Could not allocate memory for setting value"; goto err;}
+
+            runtime->stack->value = new_value;
+
+            break;
+        //} case ACTION_POPARRBACK: {
         } case ACTION_MKPAIR: {
             CASE_ACTION_POP(value0);
             CASE_ACTION_POP(value1);
+
+            if(VALUE_IS_ERR(value0) || VALUE_IS_ERR(value1)){CASE_ACTION_PUSH_ERR(); break;}
 
             char *new_value = make_value_pair(value0, value1);
             CASE_ACTION_MKVALUE(new_value);
@@ -592,6 +618,52 @@ int runtime_step(struct runtime_t *runtime){
             struct pair_t *pair = GET_VALUE_PAIR(value0);
             CASE_ACTION_PUSH(pair->nos);
             CASE_ACTION_PUSH(pair->tos);
+            break;
+        }
+
+        case ACTION_SETARR: {
+            CASE_ACTION_POP(value0);
+            CASE_ACTION_POP(value1);
+            CASE_ACTION_GET(value2);
+
+            if(
+                !(VALUE_IS_INT(value0))
+                || VALUE_IS_ERR(value1)
+                || !(VALUE_IS_ARR(value2))
+            ){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+
+            int i = GET_VALUE_INT(value0)->i;
+
+            char *new_value = copy_value(value2);
+            if(new_value == NULL){err_msg = "Could not allocate memory for copied value"; goto err;}
+
+            if(arr_set(GET_VALUE_ARR(new_value), i, value1) < 0){err_msg = "Could not allocate memory for setting value"; goto err;}
+            runtime->stack->value = new_value;
+
+            break;
+        } case ACTION_GETARR: {
+            CASE_ACTION_POP(value0)
+            CASE_ACTION_GET(value1)
+
+            if(!(VALUE_IS_INT(value0))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+            int i = GET_VALUE_INT(value0)->i;
+
+            char *value = arr_get(GET_VALUE_ARR(value1), i);
+            if(value == NULL){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+
+            detach_value(value1);
+            attach_value(value);
+            runtime->stack->value = value;
+            break;
+        //} case ACTION_GETARR2: {
+        } case ACTION_LEN: {
+            CASE_ACTION_POP(value0);
+
+            if(!VALUE_IS_ARR(value0)){CASE_ACTION_PUSH_ERR(); break;}
+
+            struct arr_t *arr = GET_VALUE_ARR(value0);
+            char *value = make_value_int(arr->n_values);
+            CASE_ACTION_MKVALUE(value);
             break;
         }
 
@@ -668,6 +740,9 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_IS_OBJ: {
             CASE_ACTION_IS(VALUE_TYPE_OBJ);
             break;
+        } case ACTION_IS_ARR: {
+            CASE_ACTION_IS(VALUE_TYPE_ARR);
+            break;
         } case ACTION_IS_PAIR: {
             CASE_ACTION_IS(VALUE_TYPE_PAIR);
             break;
@@ -679,13 +754,11 @@ int runtime_step(struct runtime_t *runtime){
             break;
         }
 
-        case ACTION_REC: {
-            break;
-        } case ACTION_FUNCTIOUS: {
-            break;
-        } case ACTION_VERSION: {
-            break;
-        } default: {
+        //case ACTION_REC: {
+        //case ACTION_FUNCTIOUS: {
+        //case ACTION_VERSION: {
+
+        default: {
             err_msg = "Action not implemented";
             goto err;
         }

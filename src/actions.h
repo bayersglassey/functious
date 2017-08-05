@@ -6,7 +6,7 @@
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
     "MakeObj", "MakeArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "MakePair", "BreakPair", \
-    "SetArray", "GetArray", "GetArray2", \
+    "SetArray", "GetArray", "GetArray2", "ArrayLength", \
     \
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
@@ -19,8 +19,8 @@
     "dup", "drop", "swap", "nip", "tuck", "over", "", "import", \
     \
     "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
-    "$", "'", "=,,", ",,", "=,", ",", "<<", ">>", \
-    "=.'", ".'", "..'", \
+    "$", "'", "=,", ",", "=,,", ",,", "<<", ">>", \
+    "=.'", ".'", "..'", "len", \
     \
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
@@ -34,7 +34,7 @@
     \
     -1, 0, 0, 0, 0, -1, \
     1, 1, -1, 1, -1, 1, -1, 1, \
-    -2, -1, 0, \
+    -2, -1, 0, 0, \
     \
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
@@ -89,6 +89,7 @@
         ACTION_SETARR,       // =.'
         ACTION_GETARR,       // .'
         ACTION_GETARR2,      // ..'
+        ACTION_LEN,
 
         ACTION_EQ,           // ==
         ACTION_NE,           // !=

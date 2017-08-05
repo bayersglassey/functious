@@ -34,6 +34,7 @@ int ternbool_or(int x, int y){return x<0? x: y<0? y: x||y;}
         VALUE_TYPE_SYM,
         VALUE_TYPE_PAIR,
         VALUE_TYPE_OBJ,
+        VALUE_TYPE_ARR,
         VALUE_TYPE_LAMBDA,
         VALUE_TYPE_STR,
         VALUE_TYPES
@@ -55,6 +56,7 @@ int ternbool_or(int x, int y){return x<0? x: y<0? y: x||y;}
 #   define GET_VALUE_SYM(value)     GET_VALUE_PAYLOAD(value, struct sym_t)
 #   define GET_VALUE_PAIR(value)    GET_VALUE_PAYLOAD(value, struct pair_t)
 #   define GET_VALUE_OBJ(value)     GET_VALUE_PAYLOAD(value, struct obj_t)
+#   define GET_VALUE_ARR(value)     GET_VALUE_PAYLOAD(value, struct arr_t)
 #   define GET_VALUE_LAMBDA(value)  GET_VALUE_PAYLOAD(value, struct lambda_t)
 #   define GET_VALUE_STR(value)     GET_VALUE_PAYLOAD(value, struct str_t)
 
@@ -69,6 +71,7 @@ int ternbool_or(int x, int y){return x<0? x: y<0? y: x||y;}
 #   define VALUE_IS_SYM(value)     VALUE_IS(value, VALUE_TYPE_SYM)
 #   define VALUE_IS_PAIR(value)    VALUE_IS(value, VALUE_TYPE_PAIR)
 #   define VALUE_IS_OBJ(value)     VALUE_IS(value, VALUE_TYPE_OBJ)
+#   define VALUE_IS_ARR(value)     VALUE_IS(value, VALUE_TYPE_ARR)
 #   define VALUE_IS_LAMBDA(value)  VALUE_IS(value, VALUE_TYPE_LAMBDA)
 #   define VALUE_IS_STR(value)     VALUE_IS(value, VALUE_TYPE_STR)
 
@@ -88,6 +91,7 @@ size_t get_value_type_size(int type){
         sizeof(const struct name_entry_t *), // SYM
         sizeof(struct pair_t),               // PAIR
         sizeof(struct obj_t),                // OBJ
+        sizeof(struct arr_t),                // ARR
         sizeof(struct lambda_t),             // LAMBDA
         sizeof(struct str_t)                 // STR
     };
@@ -178,12 +182,6 @@ int lambda_eq(const lambda_t *lambda0, const lambda_t *lambda1){
 #endif
 
 
-void init_pair(struct pair_t *pair, char *tos, char *nos){
-    pair->tos = tos;
-    pair->nos = nos;
-}
-
-
 int pair_eq(const pair_t *pair0, const pair_t *pair1){
     if((pair0 == NULL || pair1 == NULL) && pair0 != pair1)return  0;
     int eq_tos = value_eq(pair0->tos, pair1->tos);
@@ -263,24 +261,88 @@ int obj_set(struct obj_t *obj, const struct name_entry_t *name, char *value){
 
 
 int obj_eq(const obj_t *obj0, const obj_t *obj1){
-    struct obj_item_t *items0 = obj0 == NULL? NULL: obj0->items;
-    struct obj_item_t *items1 = obj1 == NULL? NULL: obj1->items;
-    int n_items0 = obj0 == NULL? 0: obj0->n_items;
-    int n_items1 = obj1 == NULL? 1: obj1->n_items;
-    int item_i0 = 0;
-    int item_i1 = 0;
-    while(item_i0 < n_items0 && item_i1 < n_items1){
-        struct obj_item_t *item0 = items0 + item_i0;
-        struct obj_item_t *item1 = items1 + item_i1;
-        if(item0->value == NULL)item0++;
-        else if(item1->value == NULL)item1++;
+    if(obj0 == NULL || obj1 == NULL)return -1;
+    if(obj0 == obj1)return 1;
+    struct obj_item_t *items0 = obj0->items;
+    struct obj_item_t *items1 = obj1->items;
+    int n_items0 = obj0->n_items;
+    int n_items1 = obj1->n_items;
+    struct obj_item_t *items0_end = items0 + n_items0;
+    struct obj_item_t *items1_end = items1 + n_items1;
+    while(items0 < items0_end && items1 < items1_end){
+        if(items0->value == NULL)items0++;
+        else if(items1->value == NULL)items1++;
         else{
-            if(item0->name != item1->name)return 0;
-            int eq_values = value_eq(item0->value, item1->value);
+            if(items0->name != items1->name)return 0;
+            int eq_values = value_eq(items0->value, items1->value);
             if(eq_values <= 0)return eq_values;
-            item0++;
-            item1++;
+            items0++;
+            items1++;
         }
+    }
+    return -1;
+}
+
+
+/*********
+ * ARRAY *
+ *********/
+
+#if INTERFACE
+    struct arr_t {
+        int n_values;
+        char **values;
+    };
+#endif
+
+int arr_resize(struct arr_t *arr, int n_values){
+    if(n_values == 0)arr->values = NULL;
+    else{
+        char **values = realloc(arr->values, sizeof(*arr->values) * n_values);
+        if(values == NULL)return -1;
+        for(int i = arr->n_values; i < n_values; i++){
+            values[i] = NULL;
+        }
+        arr->values = values;
+    }
+    arr->n_values = n_values;
+    return 0;
+}
+
+int init_arr(struct arr_t *arr, int n_values){
+    arr->values = NULL;
+    arr->n_values = 0;
+    return arr_resize(arr, n_values);
+}
+
+char *arr_get(struct arr_t *arr, int i){
+    if(i < 0 || i >= arr->n_values)return NULL;
+    return arr->values[i];
+}
+
+int arr_set(struct arr_t *arr, int i, char *value){
+    if(i < 0 || i >= arr->n_values)return -1;
+    char *old_value = arr->values[i];
+    arr->values[i] = value;
+    attach_value(value);
+    detach_value(old_value);
+    return 0;
+}
+
+int arr_eq(const arr_t *arr0, const arr_t *arr1){
+    if(arr0 == NULL || arr1 == NULL)return -1;
+    if(arr0 == arr1)return 1;
+    char **values0 = arr0->values;
+    char **values1 = arr1->values;
+    int n_values0 = arr0->n_values;
+    int n_values1 = arr1->n_values;
+    char **values0_end = values0 + n_values0;
+    char **values1_end = values1 + n_values1;
+    while(values0 < values0_end && values1 < values1_end){
+        int eq_values = value_eq(*values0, *values1);
+        if(eq_values <= 0)return eq_values;
+        values0++;
+        values1++;
     }
     return -1;
 }
@@ -391,16 +453,27 @@ char *make_value_pair(char *tos, char *nos){
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
     GET_VALUE_HEADER(value) = type;
-    init_pair(GET_VALUE_PAIR(value), tos, nos);
+    struct pair_t *pair = GET_VALUE_PAIR(value);
+    pair->tos = tos;
+    pair->nos = nos;
     return value;
 }
 
-char *make_value_obj(int items){
+char *make_value_obj(int n_items){
     const int type = VALUE_TYPE_OBJ;
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
     GET_VALUE_HEADER(value) = type;
-    init_obj(GET_VALUE_OBJ(value), items);
+    if(init_obj(GET_VALUE_OBJ(value), n_items) < 0)return NULL;
+    return value;
+}
+
+char *make_value_arr(int n_values){
+    const int type = VALUE_TYPE_ARR;
+    char *value = malloc(get_value_type_size(type));
+    if(value == NULL)return NULL;
+    GET_VALUE_HEADER(value) = type;
+    if(init_arr(GET_VALUE_ARR(value), n_values) < 0)return NULL;
     return value;
 }
 
@@ -409,11 +482,8 @@ char *make_value_lambda(const struct lambda_template_t *template){
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
     GET_VALUE_HEADER(value) = type;
-    int e = init_lambda(GET_VALUE_LAMBDA(value), template);
-    if(e<0)goto err;
+    if(init_lambda(GET_VALUE_LAMBDA(value), template) < 0)return NULL;
     return value;
-err:
-    return NULL;
 }
 
 char *make_value_str(const char *s){
@@ -503,6 +573,26 @@ void repr_obj(int depth, const struct obj_t *obj){
     print_break(depth);
     print_tabs(depth); printf(")");
 }
+void print_arr(const struct arr_t *arr){
+    printf("Arr");
+    if(arr == NULL){printf(" NULL"); return;}
+    printf(" (%i)", arr->n_values);
+}
+void repr_arr(int depth, const struct arr_t *arr){
+    int new_depth = get_new_depth(depth);
+    print_tabs(depth); printf("('");
+
+    int n_values = arr->n_values;
+    for(int i = 0; i < n_values; i++){
+        char *value = arr->values[i];
+        print_separator(new_depth);
+        repr_value(new_depth, value);
+        printf(" =,,");
+    }
+
+    print_break(depth);
+    print_tabs(depth); printf(")");
+}
 void print_lambda(const struct lambda_t *lambda){
     printf("Lambda");
     if(lambda == NULL){printf(" NULL"); return;}
@@ -567,6 +657,7 @@ void print_value(const char *value){
         case VALUE_TYPE_SYM:    print_sym(GET_VALUE_SYM(value)); break;
         case VALUE_TYPE_PAIR:   print_pair(GET_VALUE_PAIR(value)); break;
         case VALUE_TYPE_OBJ:    print_obj(GET_VALUE_OBJ(value)); break;
+        case VALUE_TYPE_ARR:    print_arr(GET_VALUE_ARR(value)); break;
         case VALUE_TYPE_LAMBDA: print_lambda(GET_VALUE_LAMBDA(value)); break;
         case VALUE_TYPE_STR:    print_str(GET_VALUE_STR(value)); break;
         default: printf("Unknown(type=%i header=%i)", GET_VALUE_TYPE(value), GET_VALUE_HEADER(value)); break;
@@ -583,6 +674,7 @@ void repr_value(int depth, const char *value){
         case VALUE_TYPE_SYM:    print_tabs(depth); repr_sym(GET_VALUE_SYM(value)); break;
         case VALUE_TYPE_PAIR:   repr_pair(depth, GET_VALUE_PAIR(value)); break;
         case VALUE_TYPE_OBJ:    repr_obj(depth, GET_VALUE_OBJ(value)); break;
+        case VALUE_TYPE_ARR:    repr_arr(depth, GET_VALUE_ARR(value)); break;
         case VALUE_TYPE_LAMBDA: repr_lambda(depth, GET_VALUE_LAMBDA(value)); break;
         case VALUE_TYPE_STR:    print_tabs(depth); repr_str(GET_VALUE_STR(value)); break;
         default: abort();
@@ -595,6 +687,7 @@ void repr_value(int depth, const char *value){
  ******************/
 
 int value_eq(const char *v0, const char *v1){
+    if(v0 == NULL || v1 == NULL)return -1;
     int type0 = GET_VALUE_TYPE(v0);
     int type1 = GET_VALUE_TYPE(v1);
     if(type0 != type1)return 0;
@@ -606,6 +699,7 @@ int value_eq(const char *v0, const char *v1){
         case VALUE_TYPE_SYM: return sym_eq(GET_VALUE_SYM(v0), GET_VALUE_SYM(v1));
         case VALUE_TYPE_PAIR: return pair_eq(GET_VALUE_PAIR(v0), GET_VALUE_PAIR(v1));
         case VALUE_TYPE_OBJ: return obj_eq(GET_VALUE_OBJ(v0), GET_VALUE_OBJ(v1));
+        case VALUE_TYPE_ARR: return arr_eq(GET_VALUE_ARR(v0), GET_VALUE_ARR(v1));
         case VALUE_TYPE_LAMBDA: return lambda_eq(GET_VALUE_LAMBDA(v0), GET_VALUE_LAMBDA(v1));
         case VALUE_TYPE_STR: return str_eq(GET_VALUE_STR(v0), GET_VALUE_STR(v1));
         default:
@@ -638,6 +732,21 @@ char *copy_value(char *value){
                     struct obj_item_t item = obj->items[i];
                     new_obj->items[i] = item;
                     attach_value(item.value);
+                }
+            }
+            return new_value;
+        }
+        case VALUE_TYPE_ARR: {
+            struct arr_t *arr = GET_VALUE_ARR(value);
+            char *new_value = make_value_arr(arr->n_values);
+            if(new_value == NULL)return NULL;
+            struct arr_t *new_arr = GET_VALUE_ARR(new_value);
+            {
+                int n_values = arr->n_values;
+                for(int i = 0; i < n_values; i++){
+                    char *value = arr->values[i];
+                    new_arr->values[i] = value;
+                    attach_value(value);
                 }
             }
             return new_value;

@@ -1,0 +1,56 @@
+
+
+' 1 =,, 2 =,, 3 =,, =xs
+' 4 =,, 5 =,, 6 =,, =ys
+
+
+
+[, =state0 , =cond , =step , =final ->
+    Y [=loop [=state
+        cond state @ ?
+            loop step state @ @
+        :
+            final state @
+        ;
+    ]] state0 @
+] =loop
+
+[=x [=n loop '
+    ' n << =,,
+    [>> %nip 0 >] =,,
+    [>> =i x =,, i -- <<]
+    [] =,,
+@]] =repeat
+
+repeat "Hallo" @ 3 @ # array of 3 "Hallo"
+
+
+
+
+[=f [=x [=z f x x @ z @]] %dup @] =Y
+
+Y [=arr_copy [, =from_arr , =to_arr , =from_i , =to_i , =n ->
+    n 0 > ?
+        to_arr (from_arr from_i .') to_i =.' =to_arr
+        arr_copy '
+            from_arr =,, to_arr =,, from_i 1 ++ =,, to_i 1 ++ =,, n 1 -- =,,
+        @
+    :
+        to_arr
+    ;
+]] @ =arr_copy
+
+[=args loop '
+    args =,,
+    [.n 0 >] =,,
+    [
+        ..to_arr
+            %over =args
+            (
+                args .from_arr args .from_i .'
+            ) args .to_i =.'
+        =.to_arr
+        ..n 1 -- =.n
+    ] =,,
+    [.to_arr] =,,
+@] =arr_copy

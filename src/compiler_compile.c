@@ -59,10 +59,17 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             break;
         }
 
-        if(CMP_TOKEN(token, 7, "%import")){
-            token = functious_compiler_get_token(compiler);
-            if(token.code_len == 0){PRINT_COMPILER_ROW(); printf("ERROR: End-of-file after %%import, expected another token\n"); return -1;}
-            char *filename = strndup(token.code, token.code_len);
+        {
+            // "@" "==" "$" etc
+            char action = get_action_from_code(token.code, token.code_len);
+            if(action != ACTION_NONE){
+                ADD_ACTION(action);
+                goto show_debug;
+            }
+        }
+
+        if(token.code[0] == '~'){
+            char *filename = strndup(token.code+1, token.code_len-1);
             struct import_stack_node_t *node = import_stack_add(filename, compiler->import_stack);
             if(node == NULL){PRINT_COMPILER_ROW(); printf("ERROR: Could not allocate memory for import stack\n"); return -1;}
             compiler->import_stack = node;
@@ -80,13 +87,6 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             // NOTE: The reason it's commented out is so that the operator '%%' will still be found by code below.
             //if(action == ACTION_NONE){PRINT_COMPILER_ROW(); printf("ERROR: Could not parse token: %.*s\n", token.code_len, token.code); return -1;}
 
-            if(action != ACTION_NONE){
-                ADD_ACTION(action);
-                goto show_debug;
-            }
-        }else{
-            // "@" "==" "$" etc
-            char action = get_action_from_code(token.code, token.code_len);
             if(action != ACTION_NONE){
                 ADD_ACTION(action);
                 goto show_debug;

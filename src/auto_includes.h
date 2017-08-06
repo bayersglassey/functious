@@ -32,6 +32,7 @@ void repr_action_slice(int depth,const struct name_entry_t **var_names,const str
 void prettyprint_action_slices_core(const struct action_slice_t *action_slice,int depth,int *n_actions,int *actions_size);
 void prettyprint_action_slices(const struct action_slice_t *action_slice);
 void prettyprint_action_blocks(const struct action_block_t *action_block);
+#define BUILTIN "%"
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", "Void", \
     "SetProp", "GetProp", "GetProp2", "SetVar", "GetVar", "GetUpval", \
@@ -43,20 +44,22 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     \
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
-    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsArray", "IsPair", "IsBool", "IsErr", "Rec", "Functious", "Version" \
+    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsArray", \
+    "IsPair", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 #define ACTION_KEYWORDS { \
-    "", "@", "", "", "", "err", "true", "false", "void", \
+    "", "@", "", "", "", BUILTIN "err", BUILTIN "true", BUILTIN "false", BUILTIN "void", \
     "=.", ".", "..", "=", "", "", \
-    "dup", "drop", "swap", "nip", "tuck", "over", "", "import", \
+    BUILTIN "dup", BUILTIN "drop", BUILTIN "swap", BUILTIN "nip", BUILTIN "tuck", BUILTIN "over", "", "", \
     \
-    "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
+    BUILTIN "print", BUILTIN "printstack", BUILTIN "printvars", BUILTIN "printupvals", BUILTIN "breakpoint", BUILTIN "assert", \
     "$", "'", "=,", ",", "=,,", ",,", "<<", ">>", \
-    "=.'", ".'", "..'", "len", \
+    "=.'", ".'", "..'", BUILTIN "len", \
     \
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
-    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_arr", "is_pair", "is_bool", "is_err", "is_void", "rec", "functious", "version" \
+    BUILTIN "is_int", BUILTIN "is_str", BUILTIN "is_sym", BUILTIN "is_lambda", BUILTIN "is_obj", BUILTIN "is_arr", \
+    BUILTIN "is_pair", BUILTIN "is_bool", BUILTIN "is_err", BUILTIN "is_void", BUILTIN "rec", BUILTIN "functious", BUILTIN "version" \
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, 1, \
@@ -69,7 +72,8 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     \
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
+    0, 0, 0, 0, 0, 0, \
+    0, 0, 0, 0, 1, 0, 0 \
 };
 enum action_e {
         ACTION_NONE,

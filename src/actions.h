@@ -1,4 +1,6 @@
 
+#define BUILTIN "%"
+
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", "Void", \
     "SetProp", "GetProp", "GetProp2", "SetVar", "GetVar", "GetUpval", \
@@ -10,21 +12,23 @@
     \
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
-    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsArray", "IsPair", "IsBool", "IsErr", "Rec", "Functious", "Version" \
+    "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsArray", \
+    "IsPair", "IsBool", "IsErr", "Rec", "Functious", "Version" \
 };
 
 #define ACTION_KEYWORDS { \
-    "", "@", "", "", "", "err", "true", "false", "void", \
+    "", "@", "", "", "", BUILTIN "err", BUILTIN "true", BUILTIN "false", BUILTIN "void", \
     "=.", ".", "..", "=", "", "", \
-    "dup", "drop", "swap", "nip", "tuck", "over", "", "import", \
+    BUILTIN "dup", BUILTIN "drop", BUILTIN "swap", BUILTIN "nip", BUILTIN "tuck", BUILTIN "over", "", "", \
     \
-    "print", "printstack", "printvars", "printupvals", "breakpoint", "assert", \
+    BUILTIN "print", BUILTIN "printstack", BUILTIN "printvars", BUILTIN "printupvals", BUILTIN "breakpoint", BUILTIN "assert", \
     "$", "'", "=,", ",", "=,,", ",,", "<<", ">>", \
-    "=.'", ".'", "..'", "len", \
+    "=.'", ".'", "..'", BUILTIN "len", \
     \
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
-    "is_int", "is_str", "is_sym", "is_lambda", "is_obj", "is_arr", "is_pair", "is_bool", "is_err", "is_void", "rec", "functious", "version" \
+    BUILTIN "is_int", BUILTIN "is_str", BUILTIN "is_sym", BUILTIN "is_lambda", BUILTIN "is_obj", BUILTIN "is_arr", \
+    BUILTIN "is_pair", BUILTIN "is_bool", BUILTIN "is_err", BUILTIN "is_void", BUILTIN "rec", BUILTIN "functious", BUILTIN "version" \
 };
 
 #define ACTION_STACK_EFFECTS { \
@@ -38,7 +42,8 @@
     \
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0 \
+    0, 0, 0, 0, 0, 0, \
+    0, 0, 0, 0, 1, 0, 0 \
 };
 
 #if INTERFACE
@@ -128,3 +133,4 @@
 
 #define SYMACTION_RANGE_START (ACTION_SETPROP)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP2 + 1)
+

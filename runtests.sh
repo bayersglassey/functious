@@ -16,8 +16,16 @@ for test_dir in "$TESTS_DIR"/*; do
 
     expected=$(cat "$test_dir"/out.fus)
     result=$("$FUSI" "$test_dir"/in.fus)
+    returned=$?
 
-    if test "$result" = "$expected"; then
+    if test $returned -ne 0; then
+        ((n_fails++))
+        fails+=" $test"
+        echo
+        echo "*FAILED $test"
+        echo "*RETURN CODE $returned"
+        echo
+    elif test "$result" = "$expected"; then
         ((n_oks++))
     else
         ((n_fails++))

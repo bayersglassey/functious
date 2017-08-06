@@ -15,6 +15,9 @@ color magenta "(=?\.(|@|\.))[[:alpha:]_][[:alnum:]_]*\>"
 # Symbols
 color magenta "`[[:alpha:]_][[:alnum:]_]*\>"
 
+# Imports
+color brightmagenta "~[^[:space:]]*"
+
 # Strings
 color green "\"(\\"|[^"])*\""
 

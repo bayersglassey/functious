@@ -722,7 +722,15 @@ int runtime_step(struct runtime_t *runtime){
             CASE_ACTION_MKVALUE(new_value);
             break;
         } case ACTION_MOD: {
-            CASE_ACTION_INT_BINOP(int_mod); break;
+            CASE_ACTION_POP(value0); CASE_ACTION_POP(value1);
+            if(
+                GET_VALUE_TYPE(value0) != VALUE_TYPE_INT ||
+                GET_VALUE_TYPE(value1) != VALUE_TYPE_INT ||
+                GET_VALUE_INT(value0)->i == 0
+            ){CASE_ACTION_PUSH_ERR(); break;}
+            char *new_value = make_value_int(int_mod(GET_VALUE_INT(value1), GET_VALUE_INT(value0)));
+            CASE_ACTION_MKVALUE(new_value);
+            break;
         } case ACTION_POW: {
             CASE_ACTION_INT_BINOP(int_pow); break;
         } case ACTION_NOT: {

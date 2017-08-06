@@ -5,7 +5,7 @@ TESTS_DIR="./tests"
 n_tests=0
 n_oks=0
 n_fails=0
-fails=""
+failed=""
 
 for test_dir in "$TESTS_DIR"/*; do
     ((n_tests++))
@@ -20,7 +20,7 @@ for test_dir in "$TESTS_DIR"/*; do
 
     if test $returned -ne 0; then
         ((n_fails++))
-        fails+=" $test"
+        failed+=" $test"
         echo
         echo "*FAILED $test"
         echo "*RETURN CODE $returned"
@@ -29,7 +29,7 @@ for test_dir in "$TESTS_DIR"/*; do
         ((n_oks++))
     else
         ((n_fails++))
-        fails+=" $test"
+        failed+=" $test"
         echo
         echo "*FAILED $test"
         echo "*EXPECTED: $expected"
@@ -40,4 +40,4 @@ done
 
 echo
 echo "DONE! $n_oks OK OF $n_tests TOTAL"
-echo "FAILS:$fails"
+echo "FAILED:$failed"

@@ -1,22 +1,19 @@
 
 ACTUALLY TODO:
 
- - Replace "%import filename" with ":filename"
- - Add the list type back in
- - Get runtime stack to use list type?
- - Get objects to use C arrays
- - Add tests
+ - Get runtime stack to use arr type?
  - Add documentation
  - Improve directory structure
  - Finish arithmetic?
  - Add bigints?
 
+ - Importing a file which imports another file crashes w/ core dump?
+   fusi -c "~lib/list.fus" # imports lib/Y.fus and crashes
+  - understand the runtime better - env_var and whatnot
 
-Aug 5
------
-
-Importing a file which imports another file crashes w/ core dump?
-fusi -c "~lib/list.fus" # imports lib/Y.fus and crashes
+ - Better error handling! Right now:
+    "ERROR: At Action Assert: Failed assertion"
+   (no line number or anything)
 
 
 July 27

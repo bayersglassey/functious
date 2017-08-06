@@ -10,24 +10,9 @@
 
 # division
 
-1 0 // # %err
-1 0 %% # %err
-
- 1 2 // # 0
  2 1 // # 2
 15 3 // # 5
-
-# euclidean division
-
- 7  3 %quo #  2
- 7 -3 %quo # -2
--7  3 %quo # -3
--7 -3 %quo #  3
-
- 7  3 %rem # 1
- 7 -3 %rem # 1
--7  3 %rem # 2
--7 -3 %rem # 2
+1 0 // # %err
 
 # equality
 

@@ -712,7 +712,15 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_MUL: {
             CASE_ACTION_INT_BINOP(int_mul); break;
         } case ACTION_DIV: {
-            CASE_ACTION_INT_BINOP(int_div); break;
+            CASE_ACTION_POP(value0); CASE_ACTION_POP(value1);
+            if(
+                GET_VALUE_TYPE(value0) != VALUE_TYPE_INT ||
+                GET_VALUE_TYPE(value1) != VALUE_TYPE_INT ||
+                GET_VALUE_INT(value0)->i == 0
+            ){CASE_ACTION_PUSH_ERR(); break;}
+            char *new_value = make_value_int(int_div(GET_VALUE_INT(value1), GET_VALUE_INT(value0)));
+            CASE_ACTION_MKVALUE(new_value);
+            break;
         } case ACTION_MOD: {
             CASE_ACTION_INT_BINOP(int_mod); break;
         } case ACTION_POW: {

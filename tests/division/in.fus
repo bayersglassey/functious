@@ -1,0 +1,11 @@
+# euclidean division
+
+ 7  3 %quo #  2
+ 7 -3 %quo # -2
+-7  3 %quo # -3
+-7 -3 %quo #  3
+
+ 7  3 %rem # 1
+ 7 -3 %rem # 1
+-7  3 %rem # 2
+-7 -3 %rem # 2

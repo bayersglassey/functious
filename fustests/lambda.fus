@@ -1,0 +1,24 @@
+
+# lambdas
+
+[] [] == %assert
+
+(1 =x [=x x]) [=x x] == %assert
+
+(1 =x [=y x]) (1 =x [=y x]) == %assert
+
+(1 =x [=y y]) [=y y] == %assert
+
+
+# construct Y... but how to test it? separate file maybe
+
+[=f [=x [=z f x x @ @ z @]] %dup @] =Y
+
+
+# lambda application
+
+([] 1 @) 1 == %assert
+
+([=x 2] 1 @) 2 == %assert
+
+([>> %swap <<] 1 2 << @) (2 1 <<) == %assert

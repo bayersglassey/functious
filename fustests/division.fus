@@ -1,0 +1,11 @@
+# euclidean division
+
+( 7  3 //)  2 == %assert
+( 7 -3 //) -2 == %assert
+(-7  3 //) -3 == %assert
+(-7 -3 //)  3 == %assert
+
+( 7  3 %%) 1 == %assert
+( 7 -3 %%) 1 == %assert
+(-7  3 %%) 2 == %assert
+(-7 -3 %%) 2 == %assert

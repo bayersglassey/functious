@@ -1,0 +1,24 @@
+
+' ' == %assert
+
+' 10 =,, 20 =,, 30 =,, =xs
+
+(xs) (' 10 =,, 20 =,, 30 =,,) == %assert
+(xs %len) 3 == %assert
+
+(xs -1 .') %is_err %assert
+(xs  0 .') 10 == %assert
+(xs  1 .') 20 == %assert
+(xs  2 .') 30 == %assert
+(xs  3 .') %is_err %assert
+
+xs 200 1 =.' =ys
+
+(ys) (' 10 =,, 200 =,, 30 =,,) == %assert
+(ys %len) 3 == %assert
+
+(xs 1 .') 20 == %assert
+
+(ys  0 .') 10 == %assert
+(ys  1 .') 200 == %assert
+(ys  2 .') 30 == %assert

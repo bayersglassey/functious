@@ -1,0 +1,14 @@
+
+($) $ == %assert
+
+($ 1 =.x) ($ 1 =.x) == %assert
+
+($ 1 =.x 2 =.y) ($ 1 =.x 2 =.y) == %assert
+
+($ 1 =.x 2 =.y 3 =.x) ($ 3 =.x 2 =.y) == %assert
+
+
+($ 1 =.x 2 =.y) =obj
+
+(obj .x) 1 == %assert
+(obj .y) 2 == %assert

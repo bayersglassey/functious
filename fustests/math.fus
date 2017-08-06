@@ -1,0 +1,38 @@
+
+# basic arithmetic
+
+( 1 -) -1 == %assert
+(-1 -)  1 == %assert
+
+(1 2 ++)  3 == %assert
+(1 2 --) -1 == %assert
+(1 2 **)  2 == %assert
+
+( 2 1 //) 2 == %assert
+(15 3 //) 5 == %assert
+( 1 0 //) %is_err %assert
+
+# equality
+
+(1 1 ==) %true  == %assert
+(1 1 !=) %false == %assert
+
+(1 2 ==) %false == %assert
+(1 2 !=) %true  == %assert
+
+# inequality
+
+(1 1 < ) %false == %assert
+(1 1 <=) %true  == %assert
+(1 1 > ) %false == %assert
+(1 1 >=) %true  == %assert
+
+(1 2 < ) %true  == %assert
+(1 2 <=) %true  == %assert
+(1 2 > ) %false == %assert
+(1 2 >=) %false == %assert
+
+(2 1 < ) %false == %assert
+(2 1 <=) %false == %assert
+(2 1 > ) %true  == %assert
+(2 1 >=) %true  == %assert

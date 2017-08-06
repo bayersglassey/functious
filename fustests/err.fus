@@ -1,0 +1,15 @@
+
+(%err) %is_err %assert
+
+(%err %err ==) %is_err %assert
+
+(%err 1 ++) %is_err %assert
+(1 %err ++) %is_err %assert
+
+(%err %err <<) %is_err %assert
+
+1 >> %is_err %assert %is_err %assert
+
+($ %err =.x) %is_err %assert
+
+((' "x" =,,) %err 0 =.') %is_err %assert

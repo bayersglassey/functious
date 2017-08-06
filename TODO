@@ -12,6 +12,13 @@ ACTUALLY TODO:
  - Add bigints?
 
 
+Aug 5
+-----
+
+Importing a file which imports another file crashes w/ core dump?
+fusi -c "~lib/list.fus" # imports lib/Y.fus and crashes
+
+
 July 27
 -------
 

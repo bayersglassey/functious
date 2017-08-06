@@ -642,7 +642,22 @@ void print_str(const struct str_t *ss){
     printf(" s=\"%s\"", string_or_NULL(ss->s));
 }
 void repr_str(const struct str_t *ss){
-    printf("\"%s\"", ss->s);
+    const char *s = ss->s;
+    char c;
+    printf("\"");
+    while(c = *s, c != '\0'){
+        // We don't support a lot of escape characters for now; if we start
+        // supporting more, we have to make sure the compiler's parse_string
+        // supports the same ones (this function and that one are supposed
+        // to be more-or-less inverses)
+        if(c == '\\')printf("\\\\");
+        else if(c == '"')printf("\\\"");
+        else if(c == '\n')printf("\\n");
+        else if(c == '\t')printf("\\t");
+        else printf("%c", c);
+        s++;
+    }
+    printf("\"");
 }
 
 void print_value(const char *value){

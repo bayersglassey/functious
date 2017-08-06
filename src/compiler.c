@@ -703,23 +703,11 @@ char *parse_str(const char *code, int code_len){
         if(c=='\\'){
             code_i++;
             char c2 = code[code_i];
-            if(c2 == 'a')*s = '\a';
-            else if(c2 == 'b')*s = '\b';
-            else if(c2 == 'f')*s = '\f';
-            else if(c2 == 'n')*s = '\n';
-            else if(c2 == 'r')*s = '\r';
+            // We only support \n and \t for now.
+            // If we start supporting more stuff, we have to make sure it all gets output properly too.
+            if(c2 == 'n')*s = '\n';
             else if(c2 == 't')*s = '\t';
-            else if(c2 == 'v')*s = '\v';
-            else if(c2 == '\\')*s = '\\';
-            else if(c2 == '\'')*s = '\'';
-            else if(c2 == '"')*s = '"';
-            else if(c2 == '0')*s = '\0';
-            // Not implemented, but easy enough: octal, binary, hex, unicode, etc
-            else{
-                // Should we throw an error here?
-                // How would this function report errors?
-                // Anyway for now we do nothing.
-            }
+            else *s = c2;
         }else{
             *s = c;
         }

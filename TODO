@@ -16,6 +16,42 @@ ACTUALLY TODO:
    (no line number or anything)
 
 
+Aug 6, 2017
+-----------
+
+ERROR REPORTING
+
+I've got a test suite now which checks for successful evaluations.
+But I'd like to define & check for compilation/runtime errors too.
+I could use the executable's exit codes?.. *reads up on them* nah
+I guess I can just use stdout + nonzero exit code.
+So, stderr is generic warning log stuff, but stdout is a sacred value.
+Like for a given compilation error, stdout is guaranteed to be something like:
+    ERR 13 - Name not defined
+...and then we can test for these.
+So our code is gonna have to get a lot robuster, to make sure we return
+the right error code, and *only* the right error code...
+Our current error logs all go to stdout, we gotta change those to stderr.
+
+Also, compiler's exiting after first error encountered?..
+For now YES. So we need compiler->exit_code, which defaults to 0, and is
+changed to one of the error codes as needed.
+main.c checks it and uses that to determine what to output?
+
+Right now compiler_compile() gets called from a bunch of places in main.c,
+like compiling from source string, from file, etc.
+So I want 1 function which outputs these error messages:
+    compiler_print_error()
+
+I only want to guarantee standardized errors which relate to parsing etc.
+I guess every error in compiler_compile() fits the bill.
+
+What should the tests look like?..
+ - Instead of "out.fus", we just want "out".
+  - Or don't require "in.fus", just have "<etc>.fus", and then
+    "<etc>.fus.out", "<etc>.fus.exit_code" (default is 0)?..
+
+
 July 27
 -------
 

@@ -1,5 +1,7 @@
-
+    
 ACTUALLY TODO:
+
+ - Negative stack size should be compiler error. "++", "%drop", etc.
 
  - Get runtime stack to use arr type?
  - Add documentation
@@ -23,20 +25,20 @@ COMPILER ERRORS:
 
 Some compiler errors should be reproducible, purely based on the input.
 But e.g. memory errors shouldn't be reproducible. Any others like that?..
+ - "Could not find or add" (2 different places, maybe only in response to memory errors?)
 
 REPRODUCIBLE ERRORS:
  - Wrong closing symbol
  - Stack sizes don't match (then-branch vs else-branch)
  - Stack size != 1 (paren, bracket)
- - Mysterious error check when parsing "]"???
-     if(parent_var_env == NULL){...}
-     if(parent_upval_env == NULL){...}
  - "Malformed symbol name"
  - "Malformed integer literal"
  - "Malformed string"
  - "Malformed name"
- - "Could not find global"
- - "Could not find or add" (2 different places)
+ - "Could not find variable"
+ - Mysterious error check when parsing "]"???
+     if(parent_var_env == NULL){...}
+     if(parent_upval_env == NULL){...}
 
 
 Aug 6, 2017

@@ -46,10 +46,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     int show_action_slices = 0;
     int show_nametable = 0;
 
-    {
-        int e = functious_compiler_load_code(compiler, code);
-        if(e < 0){printf("ERROR: Could not load code\n"); return -1;}
-    }
+    functious_compiler_load_code(compiler, code);
 
     while(1){
         struct token_t token = functious_compiler_get_token(compiler);

@@ -306,7 +306,7 @@ struct functious_compiler_t {
     };
 struct functious_compiler_t *make_functious_compiler();
 int functious_compiler_new_global_env(struct functious_compiler_t *compiler);
-int functious_compiler_load_code(struct functious_compiler_t *compiler,const char *code);
+void functious_compiler_load_code(struct functious_compiler_t *compiler,const char *code);
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler);
 int parse_int(const char *code,int code_len,int *e);
 int check_name(const char *code,int code_len);

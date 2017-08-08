@@ -560,7 +560,7 @@ struct functious_compiler_t *make_functious_compiler(){
     if(compiler == NULL)goto err;
 
     if(functious_compiler_new_global_env(compiler))goto err;
-    if(functious_compiler_load_code(compiler, NULL))goto err;
+    functious_compiler_load_code(compiler, NULL);
 
     compiler->filename = NULL;
     compiler->nametable = make_nametable();
@@ -599,11 +599,10 @@ err:
     return -1;
 }
 
-int functious_compiler_load_code(struct functious_compiler_t *compiler, const char *code){
+void functious_compiler_load_code(struct functious_compiler_t *compiler, const char *code){
     compiler->code = code;
     compiler->code_row = code;
     compiler->code_row_i = 0;
-    return 0;
 }
 
 struct token_t functious_compiler_get_token(struct functious_compiler_t *compiler){

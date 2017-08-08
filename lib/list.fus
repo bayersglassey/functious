@@ -1,6 +1,6 @@
 
+# ~lib/Y.fus =Y
 [=f [=x [=z f x x @ @ z @]] %dup @] =Y
-
 
 
 `List__nil =nil_sym
@@ -35,7 +35,6 @@ nil_sym =nil
     x >>
     %drop # should be list_sym
 ] =pop
-
 
 
 # len:

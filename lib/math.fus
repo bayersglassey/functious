@@ -1,77 +1,14 @@
 
-[+] =pos
-[-] =neg
-[>> //] =div
-[>> %%] =mod
-[=p (div p @) (mod p @) <<] =divmod
+~lib/Y.fus =Y
+
+Y [=fac [
+    # entering fac
+    =n n 0 <= ? 1 : n fac n 1 -- @ ** ;
+]] @ =fac
 
 
-(1 2 ++) 3 == %assert
-1 =x
-2 =y
--2 =z
-((x -) (y +) **) z == %assert
-
-
-# PAIRS STYLE:
-[
-
-    "Pairs-style test!" %print
-
-    [=f [>> >> >> =a =b =c =d
-        f d @
-        f c @
-        f b @
-        f a @
-        << << <<
-    ]] =apply4
-
-    [=p
-        p
-        p >> - <<
-        p >> %swap - %swap <<
-        p >> - %swap - %swap <<
-        << << <<
-    ] =negs
-
-    negs 7 3 << @ =pp
-
-    pp %print
-    apply4 divmod @ pp @ %print
-
-] =pairs_style_test
-
-# ARRAYS STYLE:
-[
-
-    "Arrays-style test!" %print
-
-    [=f [=xs
-        (xs xs %len <<) (
-            Y [=loop [>> =n =xs
-                n 0 <= ? xs :
-                    xs n ..' f /@ n =..' =xs
-                    (n 1 -- xs <<) loop /@
-                ;
-            ]] @
-        ) /@
-    ]] =map
-
-    [=p '
-        p =,,
-        (p >> - <<) =,,
-        (p >> %swap - %swap) << =,,
-        (p >> - %swap - %swap) << =,,
-    ] =negs
-
-    negs 7 3 << @ =pp
-
-    pp %print
-    map divmod @ pp @ %print
-
-] =arrays_style_test
-
-pairs_style_test %void @
-arrays_style_test %void @
-
+# We're returning this library:
+($
+    fac =.fac
+)
 

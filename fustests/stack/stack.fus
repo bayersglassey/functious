@@ -1,0 +1,9 @@
+# basic stack manipulation
+# the "FORTH" operations
+
+ 1 %dup         1 == %assert 1 == %assert
+ 2  3 %drop     2 == %assert
+ 4  5 %swap     4 == %assert 5 == %assert
+ 6  7 %over     6 == %assert 7 == %assert 6 == %assert
+ 8  9 %tuck     9 == %assert 8 == %assert 9 == %assert
+10 11 %nip     11 == %assert

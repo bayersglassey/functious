@@ -28,12 +28,12 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         GET_ACTION_DATA(compiler->current_action - get_action_size((action)), int) = (var_i); \
     }
     #define LOCAL_STACK_ERROR(sym, msg) { \
-        PRINT_COMPILER_ROW(); \
-        printf("ERROR: " msg " at '" sym "' while parsing local stack:\n"); \
-        prettyprint_local_stack(compiler->local_stack); \
+        PRINT_COMPILER_ROW(stderr); \
+        fprintf(stderr, "ERROR: " msg " at '" sym "' while parsing local stack:\n"); \
+        prettyprint_local_stack(stderr, compiler->local_stack); \
         return -1; \
     }
-    #define PRINT_COMPILER_ROW() printf("FILE \"%s\": ROW %i: ", string_or_NULL(fname), compiler->code_row_i+1);
+    #define PRINT_COMPILER_ROW(file) fprintf(file, "FILE \"%s\": ROW %i: ", string_or_NULL(fname), compiler->code_row_i+1);
 
 
     // debug options:
@@ -69,7 +69,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         if(token.code[0] == '~'){
             char *filename = strndup(token.code+1, token.code_len-1);
             struct import_stack_node_t *node = import_stack_add(filename, compiler->import_stack);
-            if(node == NULL){PRINT_COMPILER_ROW(); printf("ERROR: Could not allocate memory for import stack\n"); return -1;}
+            if(node == NULL){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Could not allocate memory for import stack\n"); return -1;}
             compiler->import_stack = node;
 
             ADD_ACTION(ACTION_IMPORT);
@@ -110,8 +110,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             struct local_stack_node_t *else_local_stack = compiler->local_stack;
 
             if(then_local_stack->size != else_local_stack->size){
-                PRINT_COMPILER_ROW();
-                printf("ERROR: Stack sizes don't match: then=%i else=%i\n", then_local_stack->size, else_local_stack->size);
+                PRINT_COMPILER_ROW(stderr);
+                fprintf(stderr, "ERROR: Stack sizes don't match: then=%i else=%i\n", then_local_stack->size, else_local_stack->size);
                 return -1;
             }
 
@@ -216,8 +216,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(n_upvals > 0){
 
                 // TODO: These checks and their error messages need to be improved. A lot.
-                if(parent_var_env == NULL){PRINT_COMPILER_ROW(); printf("ERROR: compiler->var_env->next == NULL\n"); return -1;}
-                if(parent_upval_env == NULL){PRINT_COMPILER_ROW(); printf("ERROR: compiler->upval_env->next == NULL\n"); return -1;}
+                if(parent_var_env == NULL){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: compiler->var_env->next == NULL\n"); return -1;}
+                if(parent_upval_env == NULL){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: compiler->upval_env->next == NULL\n"); return -1;}
 
                 int n_parent_vars = env_len(parent_var_env);
                 struct env_frame_node_t *frame_node = compiler->upval_env->frame_nodes;
@@ -234,10 +234,10 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                         template->upval_is[i] = n_parent_vars + var_i;
                         template->upval_names[i] = name;
                     }else{
-                        PRINT_COMPILER_ROW();
-                        printf("ERROR: Could not find or add: ");
-                        print_name_entry(name);
-                        printf("\n");
+                        PRINT_COMPILER_ROW(stderr);
+                        fprintf(stderr, "ERROR: Could not find or add: ");
+                        print_name_entry(stderr, name);
+                        fprintf(stderr, "\n");
                         return -1;
                     }
 
@@ -266,8 +266,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             int prefix_len;
             if(get_nameaction_from_code(token.code, token.code_len, &action, &prefix_len) == 0){
                 if(check_name(token.code+prefix_len, token.code_len-prefix_len) < 0){
-                    PRINT_COMPILER_ROW();
-                    printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code);
+                    PRINT_COMPILER_ROW(stderr);
+                    fprintf(stderr, "ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code);
                     return -1;
                 }
                 struct nametable_node_t *node = nametable_get(compiler->nametable, token.code + prefix_len, token.code_len - prefix_len);
@@ -279,8 +279,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         // OTHER
         if(token.code[0] == '='){
             if(check_name(token.code+1, token.code_len-1) < 0){
-                PRINT_COMPILER_ROW();
-                printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code);
+                PRINT_COMPILER_ROW(stderr);
+                fprintf(stderr, "ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code);
                 return -1;
             }
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
@@ -293,17 +293,17 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             // stick this in parse_int and have it return byref, actual return value is error.
             int e=0;
             int i = -parse_int(token.code+1, token.code_len-1, &e);
-            if(e<0){PRINT_COMPILER_ROW(); printf("ERROR: Malformed integer literal: %.*s\n", token.code_len, token.code); return -1;}
+            if(e<0){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed integer literal: %.*s\n", token.code_len, token.code); return -1;}
             char *value = make_value_int(i);
             ADD_ACTION_LITERAL(value);
         }else if(isdigit(token.code[0])){
             int e=0;
             int i = parse_int(token.code, token.code_len, &e);
-            if(e<0){PRINT_COMPILER_ROW(); printf("ERROR: Malformed integer literal: %.*s\n", token.code_len, token.code); return -1;}
+            if(e<0){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed integer literal: %.*s\n", token.code_len, token.code); return -1;}
             char *value = make_value_int(i);
             ADD_ACTION_LITERAL(value);
         }else if(token.code[0] == '"'){
-            if(token.code_len < 2 || token.code[token.code_len-1] != '"'){PRINT_COMPILER_ROW(); printf("ERROR: Malformed string\n"); return -1;}
+            if(token.code_len < 2 || token.code[token.code_len-1] != '"'){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed string\n"); return -1;}
             char *s = parse_str(token.code+1, token.code_len-2);
             char *value = make_value_str(s);
             ADD_ACTION_LITERAL(value);
@@ -312,13 +312,13 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             ADD_ACTION(ACTION_COMMENT);
             GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_COMMENT), const char *) = s;
         }else if(token.code[0] == '`'){
-            if(check_name(token.code+1, token.code_len-1) < 0){PRINT_COMPILER_ROW(); printf("ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code); return -1;}
+            if(check_name(token.code+1, token.code_len-1) < 0){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code); return -1;}
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
             if(node == NULL)return -1;
             char *value = make_value_sym(&node->name);
             ADD_ACTION_LITERAL(value);
         }else{
-            if(check_name(token.code, token.code_len) < 0){PRINT_COMPILER_ROW(); printf("ERROR: Malformed name: %.*s\n", token.code_len, token.code); return -1;}
+            if(check_name(token.code, token.code_len) < 0){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed name: %.*s\n", token.code_len, token.code); return -1;}
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code, token.code_len);
             if(node == NULL)return -1;
             int var_i;
@@ -326,19 +326,19 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 //printf("FOUND VAR: #%i %.*s\n", var_i, token.code_len, token.code);
                 ADD_VARACTION(ACTION_GETVAR, var_i);
             }else if(compiler->local_stack->type == LOCAL_STACK_TYPE_GLOBAL){
-                PRINT_COMPILER_ROW();
-                printf("ERROR: Could not find global: ");
-                print_name_entry(&node->name);
-                printf("\n");
+                PRINT_COMPILER_ROW(stderr);
+                fprintf(stderr, "ERROR: Could not find global: ");
+                print_name_entry(stderr, &node->name);
+                fprintf(stderr, "\n");
                 return -1;
             }else if(var_i = env_add(compiler->upval_env, &node->name), var_i >= 0){
                 //printf("FOUND UPVAL: #%i %.*s\n", var_i, token.code_len, token.code);
                 ADD_VARACTION(ACTION_GETUPVAL, var_i);
             }else{
-                PRINT_COMPILER_ROW();
-                printf("ERROR: Could not find or add: ");
-                print_name_entry(&node->name);
-                printf("\n");
+                PRINT_COMPILER_ROW(stderr);
+                fprintf(stderr, "ERROR: Could not find or add: ");
+                print_name_entry(stderr, &node->name);
+                fprintf(stderr, "\n");
                 return -1;
             }
         }
@@ -368,11 +368,11 @@ show_debug:
                 else if(c == 'V')compiler->verbosity = (compiler->verbosity + 1) % 3;
             }
             printf("\n");
-            if(show_token){PRINT_COMPILER_ROW(); printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);}
+            if(show_token){PRINT_COMPILER_ROW(stdout); printf("GOT TOKEN: <%.*s>\n", token.code_len, token.code);}
             if(show_nametable)prettyprint_nametable(compiler->nametable);
             if(show_upval_env){printf("Upvals "); prettyprint_env_node(compiler->upval_env);}
             if(show_var_env){printf("Vars "); prettyprint_env_node(compiler->var_env);}
-            if(show_local_stack)prettyprint_local_stack(compiler->local_stack);
+            if(show_local_stack)prettyprint_local_stack(stdout, compiler->local_stack);
             if(show_code_stack)prettyprint_code_stack(compiler->code_stack);
             if(show_action_blocks){
                 printf("\n");

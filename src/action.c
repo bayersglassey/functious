@@ -150,7 +150,7 @@ void print_action(const char *action){
         printf(" #%i", GET_ACTION_DATA(action, int));
     }else if(is_nameaction(*action)){
         printf(" ");
-        print_name_entry(GET_ACTION_DATA(action, struct name_entry_t *));
+        print_name_entry(stdout, GET_ACTION_DATA(action, struct name_entry_t *));
     }
 }
 void repr_action(int depth, const struct name_entry_t **var_names, const struct name_entry_t **upval_names, const char *action){

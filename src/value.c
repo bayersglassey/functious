@@ -532,7 +532,7 @@ void repr_int(const union int_t *ii){
 void print_sym(const struct sym_t *sym){
     printf("Sym");
     if(sym == NULL){printf(" NULL"); return;}
-    print_name_entry(sym->name);
+    print_name_entry(stdout, sym->name);
 }
 void repr_sym(const struct sym_t *sym){
     printf("`%s", sym->name->name);

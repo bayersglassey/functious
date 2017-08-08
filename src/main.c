@@ -111,7 +111,7 @@ int compile_file(struct functious_compiler_t *compiler, const char *fname){
     char *f_buffer;
     size_t n_read_bytes;
     if(f == NULL){
-        printf("Could not open file: %s\n", fname);
+        fprintf(stderr, "Could not open file: %s\n", fname);
         return -1;
     }
 
@@ -121,7 +121,7 @@ int compile_file(struct functious_compiler_t *compiler, const char *fname){
 
     f_buffer = malloc(f_size + 1);
     if(f_buffer == NULL){
-        printf("Could not allocate buffer for file: %s (%li bytes)\n", fname, f_size);
+        fprintf(stderr, "Could not allocate buffer for file: %s (%li bytes)\n", fname, f_size);
         fclose(f);
         return -1;
     }
@@ -133,7 +133,7 @@ int compile_file(struct functious_compiler_t *compiler, const char *fname){
 
     e = functious_compiler_compile(compiler, f_buffer, fname);
     if(e){
-        printf("Could not compile file: %s\n", fname);
+        fprintf(stderr, "Could not compile file: %s\n", fname);
         return e;
     }
     if(compiler->verbosity > 0)printf("Compiled file: %s\n", fname);
@@ -155,7 +155,7 @@ int compile_stream(struct functious_compiler_t *compiler, FILE *stream){
         f_size += F_CHUNK_SIZE;
         f_buffer = realloc(f_buffer, f_size);
         if(f_buffer == NULL){
-            printf("Could not reallocate stream buffer (%li bytes)\n", f_size);
+            fprintf(stderr, "Could not reallocate stream buffer (%li bytes)\n", f_size);
             return -1;
         }
 
@@ -174,7 +174,7 @@ int compile_stream(struct functious_compiler_t *compiler, FILE *stream){
 
     e = functious_compiler_compile(compiler, f_buffer, "[stream]");
     if(e){
-        printf("Could not compile from stream\n");
+        fprintf(stderr, "Could not compile from stream\n");
         return e;
     }
     if(compiler->verbosity > 0)printf("Compiled from stream\n");
@@ -236,7 +236,7 @@ int main(int argc, char *argv[]){
                                 arg = argv[arg_i];
                                 e = functious_compiler_compile(compiler, arg, "[source string]");
                                 if(e){
-                                    printf("Could not compile source string #%i\n", n_source_strings);
+                                    fprintf(stderr, "Could not compile source string #%i\n", n_source_strings);
                                     exit(e);
                                 }
                                 if(compiler->verbosity > 0)printf("Compiled source string #%i\n", n_source_strings);
@@ -296,7 +296,7 @@ int main(int argc, char *argv[]){
         // have filenames but no action_slices -- and compile them.
         struct import_stack_node_t *node = compiler->import_stack;
         while(node != NULL){
-            printf("Importing file: %s\n", node->filename);
+            if(compiler->verbosity>0)printf("Importing file: %s\n", node->filename);
             n_source_files++;
             RET_IF_LTZ(functious_compiler_new_global_env(compiler));
             RET_IF_LTZ(compile_file(compiler, node->filename));

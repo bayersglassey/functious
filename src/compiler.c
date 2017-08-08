@@ -246,21 +246,21 @@ void print_env_frame_node(struct env_frame_node_t *node){
     printf("Node");
     if(node == NULL){printf(" NULL"); return;}
     printf(" ");
-    print_name_entry(node->name);
+    print_name_entry(stdout, node->name);
 }
-void print_local_stack(struct local_stack_node_t *node){
-    printf("Local Stack");
-    if(node == NULL){printf(" NULL"); return;}
+void print_local_stack(FILE *file, struct local_stack_node_t *node){
+    fprintf(file, "Local Stack");
+    if(node == NULL){fprintf(file, " NULL"); return;}
     switch(node->type){
-        case LOCAL_STACK_TYPE_GLOBAL: printf(" Global"); break;
-        case LOCAL_STACK_TYPE_PAREN: printf(" Paren"); break;
-        case LOCAL_STACK_TYPE_BRACKET: printf(" Bracket"); break;
-        case LOCAL_STACK_TYPE_BRACE: printf(" Brace"); break;
-        case LOCAL_STACK_TYPE_THEN: printf(" Then"); break;
-        case LOCAL_STACK_TYPE_ELSE: printf(" Else"); break;
-        default: printf(" Unknown"); break;
+        case LOCAL_STACK_TYPE_GLOBAL: fprintf(file, " Global"); break;
+        case LOCAL_STACK_TYPE_PAREN: fprintf(file, " Paren"); break;
+        case LOCAL_STACK_TYPE_BRACKET: fprintf(file, " Bracket"); break;
+        case LOCAL_STACK_TYPE_BRACE: fprintf(file, " Brace"); break;
+        case LOCAL_STACK_TYPE_THEN: fprintf(file, " Then"); break;
+        case LOCAL_STACK_TYPE_ELSE: fprintf(file, " Else"); break;
+        default: fprintf(file, " Unknown"); break;
     }
-    printf(" size=(%i min=%i max=%i)", node->size, node->min_size, node->max_size);
+    fprintf(file, " size=(%i min=%i max=%i)", node->size, node->min_size, node->max_size);
 }
 
 void prettyprint_env_frame_node(struct env_frame_node_t *node){
@@ -279,12 +279,12 @@ void prettyprint_env_node(struct env_node_t *node){
         node = node->next;
     }
 }
-void prettyprint_local_stack(struct local_stack_node_t *node){
-    printf("Local Stacks:\n");
+void prettyprint_local_stack(FILE *file, struct local_stack_node_t *node){
+    fprintf(file, "Local Stacks:\n");
     while(node != NULL){
-        printf("  ");
-        print_local_stack(node);
-        printf("\n");
+        fprintf(file, "  ");
+        print_local_stack(file, node);
+        fprintf(file, "\n");
         node = node->next;
     }
 }
@@ -433,10 +433,10 @@ void prettyprint_nametable_node(const struct nametable_node_t *node, int depth){
     }
 }
 
-void print_name_entry(const struct name_entry_t *name){
-    printf("Name");
-    if(name == NULL){printf(" NULL"); return;}
-    printf(" sym_i=%i name=\"%s\"", name->sym_i, string_or_NULL(name->name));
+void print_name_entry(FILE *file, const struct name_entry_t *name){
+    fprintf(file, "Name");
+    if(name == NULL){fprintf(file, " NULL"); return;}
+    fprintf(file, " sym_i=%i name=\"%s\"", name->sym_i, string_or_NULL(name->name));
 }
 
 int nametable_add(struct nametable_t *table, const char *name, int name_len, struct nametable_node_t *node){

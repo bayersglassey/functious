@@ -1,43 +1,60 @@
 
 FUSI="./fusi"
-TESTS_DIR="./tests"
+FUSTESTS_DIR="./fustests"
 
 n_tests=0
 n_oks=0
 n_fails=0
 failed=""
 
-for test_dir in "$TESTS_DIR"/*; do
-    ((n_tests++))
+for fustest_dir in "$FUSTESTS_DIR"/*; do
+    suite=$(basename "$fustest_dir")
+    # echo "RUNNING TEST SUITE: $suite"
 
-    test=$(basename "$test_dir")
+    for fustest in "$fustest_dir"/*.fus; do
+        ((n_tests++))
 
-    echo "RUNNING TEST $n_tests: $test"
+        test=$(basename "$fustest")
+        echo "RUNNING TEST $n_tests: $fustest"
 
-    expected=$(cat "$test_dir"/out.fus)
-    result=$("$FUSI" "$test_dir"/in.fus)
-    returned=$?
+        test_type=""
 
-    if test $returned -ne 0; then
-        ((n_fails++))
-        failed+=" $test"
-        echo
-        echo "*FAILED $test"
-        echo "*RETURN CODE $returned"
-        echo
-    elif test "$result" = "$expected"; then
-        ((n_oks++))
-    else
-        ((n_fails++))
-        failed+=" $test"
-        echo
-        echo "*FAILED $test"
-        echo "*EXPECTED: $expected"
-        echo "*RESULT: $result"
-        echo
-    fi
+        if test -f "$fustest".exit_code; then
+            test_type="exit_code"
+            expected=$(cat "$fustest".exit_code)
+        elif test -f "$fustest".out; then
+            test_type="out"
+            expected=$(cat "$fustest".out)
+        else
+            test_type="success"
+            expected=""
+        fi
+
+        result=$("$FUSI" "$fustest" 2> /dev/null)
+        returned=$?
+
+        if test "$test_type" = "out" -a "$returned" -eq 0 -a "$result" = "$expected"; then
+            ((n_oks++))
+        elif test "$test_type" = "exit_code" -a "$returned" -ne 0 -a "$result" = "$expected"; then
+            ((n_oks++))
+        elif test "$test_type" = "success" -a "$returned" -eq 0; then
+            ((n_oks++))
+        else
+            ((n_fails++))
+            failed+=" $test"
+            echo
+            echo "*FAILED $test"
+            echo "*TYPE: $test_type"
+            echo "*EXPECTED OUTPUT: $expected"
+            echo "*ACTUAL OUTPUT: $result"
+            echo "*RETURN CODE: $returned"
+            echo
+        fi
+    done
 done
 
 echo
 echo "DONE! $n_oks OK OF $n_tests TOTAL"
 echo "FAILED:$failed"
+
+exit 0

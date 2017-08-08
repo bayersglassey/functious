@@ -229,11 +229,18 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                         //printf("FOUND PARENT VAR: #%i %s\n", var_i, name->name);
                         template->upval_is[i] = var_i;
                         template->upval_names[i] = name;
+                    }else if(compiler->local_stack->next->type == LOCAL_STACK_TYPE_GLOBAL){
+                        PRINT_COMPILER_ROW(stderr);
+                        fprintf(stderr, "ERROR: Could not find global: ");
+                        print_name_entry(stderr, name);
+                        fprintf(stderr, "\n");
+                        return -1;
                     }else if(var_i = env_add(parent_upval_env, name), var_i >= 0){
                         //printf("FOUND PARENT UPVAL: #%i %s\n", var_i, name->name);
                         template->upval_is[i] = n_parent_vars + var_i;
                         template->upval_names[i] = name;
                     }else{
+                        // Probably only possible to get here via memory error.
                         PRINT_COMPILER_ROW(stderr);
                         fprintf(stderr, "ERROR: Could not find or add: ");
                         print_name_entry(stderr, name);
@@ -335,6 +342,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 //printf("FOUND UPVAL: #%i %.*s\n", var_i, token.code_len, token.code);
                 ADD_VARACTION(ACTION_GETUPVAL, var_i);
             }else{
+                // Probably only possible to get here via memory error.
                 PRINT_COMPILER_ROW(stderr);
                 fprintf(stderr, "ERROR: Could not find or add: ");
                 print_name_entry(stderr, &node->name);

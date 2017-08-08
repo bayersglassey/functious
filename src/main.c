@@ -203,7 +203,7 @@ int main(int argc, char *argv[]){
         if(arg_len >= 1 && arg[0] == '-'){
             if(arg_len == 1){
                 n_source_streams++;
-                RET_IF_LTZ(compile_stream(compiler, stdin));
+                RET_IF_NZ(compile_stream(compiler, stdin));
             }else{
                 if(arg[1] == '-'){
                     const char *arg_name = arg+2;
@@ -252,7 +252,7 @@ int main(int argc, char *argv[]){
                                     return -1;
                                 }
                                 arg = argv[arg_i];
-                                RET_IF_LTZ(compile_file(compiler, arg));
+                                RET_IF_NZ(compile_file(compiler, arg));
                                 break;
                             case 'h':
                                 print_help();
@@ -287,7 +287,7 @@ int main(int argc, char *argv[]){
     while(arg_i < argc){
         const char *arg = argv[arg_i];
         n_source_files++;
-        RET_IF_LTZ(compile_file(compiler, arg));
+        RET_IF_NZ(compile_file(compiler, arg));
         arg_i++;
     }
 
@@ -301,8 +301,8 @@ int main(int argc, char *argv[]){
         while(node != NULL){
             if(compiler->verbosity>0)printf("Importing file: %s\n", node->filename);
             n_source_files++;
-            RET_IF_LTZ(functious_compiler_new_global_env(compiler));
-            RET_IF_LTZ(compile_file(compiler, node->filename));
+            RET_IF_NZ(functious_compiler_new_global_env(compiler));
+            RET_IF_NZ(compile_file(compiler, node->filename));
             node->action_slices = compiler->code_stack == NULL? NULL: compiler->code_stack->action_slices;
             node->var_env = compiler->var_env;
             node = node->next;
@@ -318,7 +318,7 @@ int main(int argc, char *argv[]){
     if(run){
         int depth = prettyprint==2? 1: prettyprint==1? 0: -1;
         struct runtime_t *runtime = make_runtime(compiler->nametable, main_action_slices, main_var_env);
-        RET_IF_LTZ(runtime_run(runtime));
+        RET_IF_NZ(runtime_run(runtime));
         repr_runtime_stack(depth, runtime->stack);
         printf("\n");
     }

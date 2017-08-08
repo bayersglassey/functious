@@ -8,6 +8,6 @@ int INT_POW(int base, int exp);
 int INT_QUO(int a, int b);
 int INT_REM(int a, int b);
 
-#define RET_IF_LTZ(x) {int e=(x); if(e<0)return e;}
+#define RET_IF_NZ(x) {int e=(x); if(e)return e;}
 
 #endif

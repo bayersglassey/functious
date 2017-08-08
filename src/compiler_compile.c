@@ -8,7 +8,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     #define CMP_TOKEN(token, len, s) ((token).code_len == (len) && strncmp((token).code, (s), (len)) == 0)
     #define CMP_TOKEN_PREFIX(token, len, s) ((token).code_len > (len) && strncmp((token).code, (s), (len)) == 0)
     #define ADD_ACTION_CORE(action, force_push_action_slice) { \
-        RET_IF_LTZ(functious_compiler_push_action(compiler, (action), (force_push_action_slice))); \
+        RET_IF_NZ(functious_compiler_push_action(compiler, (action), (force_push_action_slice))); \
         local_stack_add_size(compiler->local_stack, get_action_stack_effect((action))); \
     }
     #define ADD_ACTION(action) ADD_ACTION_CORE(action, false)
@@ -262,7 +262,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             size_t new_action_size = get_action_size(ACTION_MKLAMBDA);
             char *new_action = compiler->current_action - new_action_size;
             GET_ACTION_DATA(new_action, struct lambda_template_t *) = template;
-            //RET_IF_LTZ(code_stack_push_action_slice(compiler->code_stack, new_action, new_action_size));
+            //RET_IF_NZ(code_stack_push_action_slice(compiler->code_stack, new_action, new_action_size));
 
             goto show_debug;
         }
@@ -274,7 +274,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(get_nameaction_from_code(token.code, token.code_len, &action, &prefix_len) == 0){
                 if(check_name(token.code+prefix_len, token.code_len-prefix_len) < 0){
                     PRINT_COMPILER_ROW(stderr);
-                    fprintf(stderr, "ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code);
+                    fprintf(stderr, "ERROR: Malformed symbol: %.*s\n", token.code_len, token.code);
                     return COMPILER_EXIT_CODE_MALFORMED_SYM;
                 }
                 struct nametable_node_t *node = nametable_get(compiler->nametable, token.code + prefix_len, token.code_len - prefix_len);
@@ -287,8 +287,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         if(token.code[0] == '='){
             if(check_name(token.code+1, token.code_len-1) < 0){
                 PRINT_COMPILER_ROW(stderr);
-                fprintf(stderr, "ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code);
-                return COMPILER_EXIT_CODE_MALFORMED_SYM;
+                fprintf(stderr, "ERROR: Malformed name: %.*s\n", token.code_len, token.code);
+                return COMPILER_EXIT_CODE_MALFORMED_NAME;
             }
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
             if(node == NULL)return -1;
@@ -319,13 +319,13 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             ADD_ACTION(ACTION_COMMENT);
             GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_COMMENT), const char *) = s;
         }else if(token.code[0] == '`'){
-            if(check_name(token.code+1, token.code_len-1) < 0){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed symbol name: %.*s\n", token.code_len, token.code); return COMPILER_EXIT_CODE_MALFORMED_SYM;}
+            if(check_name(token.code+1, token.code_len-1) < 0){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed symbol: %.*s\n", token.code_len, token.code); return COMPILER_EXIT_CODE_MALFORMED_SYM;}
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
             if(node == NULL)return -1;
             char *value = make_value_sym(&node->name);
             ADD_ACTION_LITERAL(value);
         }else{
-            if(check_name(token.code, token.code_len) < 0){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed name: %.*s\n", token.code_len, token.code); return COMPILER_EXIT_CODE_MALFORMED_SYM;}
+            if(check_name(token.code, token.code_len) < 0){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed name: %.*s\n", token.code_len, token.code); return COMPILER_EXIT_CODE_MALFORMED_NAME;}
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code, token.code_len);
             if(node == NULL)return -1;
             int var_i;

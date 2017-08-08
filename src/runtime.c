@@ -233,7 +233,7 @@ int runtime_call(struct runtime_t *runtime, int stack_type, struct lambda_t *lam
             upval_env->value_names[i] = template->upval_names[i];
         }
 
-        RET_IF_LTZ(runtime_call_action_slice(runtime, stack_type, template->action_slices));
+        RET_IF_NZ(runtime_call_action_slice(runtime, stack_type, template->action_slices));
 
         runtime->var_env = var_env;
         runtime->upval_env = upval_env;
@@ -274,7 +274,7 @@ int runtime_run(struct runtime_t *runtime){
 
         if(runtime->verbosity >= 1 || debug){printf("\nRUNNING ACTION: "); print_action(runtime->code_stack->action); printf("\n");}
 
-        RET_IF_LTZ(runtime_step(runtime));
+        RET_IF_NZ(runtime_step(runtime));
 
         if(debug){
             if(show_nametable)prettyprint_nametable(runtime->nametable);
@@ -377,7 +377,7 @@ int runtime_step(struct runtime_t *runtime){
 
             runtime_inc_action(runtime);
             CASE_ACTION_PUSH(value0);
-            RET_IF_LTZ(runtime_call(runtime, RUNTIME_STACK_TYPE_LAMBDA, GET_VALUE_LAMBDA(value1)));
+            RET_IF_NZ(runtime_call(runtime, RUNTIME_STACK_TYPE_LAMBDA, GET_VALUE_LAMBDA(value1)));
             goto dont_inc_action;
         } case ACTION_MKLAMBDA: {
             struct lambda_template_t *template = GET_ACTION_DATA(action, struct lambda_template_t *);
@@ -523,13 +523,13 @@ int runtime_step(struct runtime_t *runtime){
             detach_value(value0);
 
             runtime_inc_action(runtime);
-            RET_IF_LTZ(runtime_call_action_slice(runtime, RUNTIME_STACK_TYPE_THENELSE, action_slice));
+            RET_IF_NZ(runtime_call_action_slice(runtime, RUNTIME_STACK_TYPE_THENELSE, action_slice));
             goto dont_inc_action;
         } case ACTION_IMPORT: {
             struct import_stack_node_t *node = GET_ACTION_DATA(action, struct import_stack_node_t *);
 
             runtime_inc_action(runtime);
-            RET_IF_LTZ(runtime_call_global_action_slice(runtime, node->action_slices, node->var_env));
+            RET_IF_NZ(runtime_call_global_action_slice(runtime, node->action_slices, node->var_env));
             goto dont_inc_action;
         } case ACTION_PRINT: {
             CASE_ACTION_POP(value0);

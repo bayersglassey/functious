@@ -765,11 +765,11 @@ int functious_compiler_push_action(struct functious_compiler_t *compiler, char a
         compiler->current_action_block = new_action_block;
         compiler->current_action = new_action_block->actions;
 
-        RET_IF_LTZ(code_stack_push_action_slice(code_stack, compiler->current_action, 0));
+        RET_IF_NZ(code_stack_push_action_slice(code_stack, compiler->current_action, 0));
         force_push_action_slice = false;
     }
 
-    if(force_push_action_slice || code_stack->current_action_slice == NULL)RET_IF_LTZ(code_stack_push_action_slice(code_stack, compiler->current_action, 0));
+    if(force_push_action_slice || code_stack->current_action_slice == NULL)RET_IF_NZ(code_stack_push_action_slice(code_stack, compiler->current_action, 0));
     code_stack->current_action_slice->actions_len += action_size;
 
     *compiler->current_action = action;

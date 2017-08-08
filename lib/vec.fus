@@ -51,13 +51,13 @@ Y [=all [=xs
 
 # VEC:
 
-Y [=Vec [=v1 v1
+Y [=Vec [=v1_data $
 
-    v1 =.data
+    v1_data =.data
 
-    [-> Vec (map [-] @ v1 @) @] =.neg
-    [=v2 Vec (map [>> ++] @ (zip v2 .data v1 << @) @) @] =.add
-    [=v2 Vec (map [>> --] @ (zip v2 .data v1 << @) @) @] =.sub
+    [-> Vec (map [-] @ v1_data @) @] =.neg
+    [=v2 Vec (map [>> ++] @ (zip v2 .data v1_data << @) @) @] =.add
+    [=v2 Vec (map [>> --] @ (zip v2 .data v1_data << @) @) @] =.sub
 
     [=n Vec
         repeat [
@@ -70,10 +70,10 @@ Y [=Vec [=v1 v1
             (b d ++) 2 =.'
             (c)      3 =.'
         ] n << @
-        v1 @
+        v1_data @
     @] =R
 
-    [=v2 all (map [>> ==] @ (zip v2 .data v1 << @) @) @] =.eq
+    [=v2 all (map [>> ==] @ (zip v2 .data v1_data << @) @) @] =.eq
 
 ]] @ =Vec
 

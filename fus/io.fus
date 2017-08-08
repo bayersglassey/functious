@@ -48,16 +48,16 @@ line_io_syscall `putline @ =putline
 
 # IMPLEMENTED WITH LISTS:
 
-[=type [=line [=continuation
-    type
-    line
-    continuation
-']]] =line_io_syscall
+[=type [=line [=continuation '
+    type =,,
+    line =,,
+    continuation =,,
+]]] =line_io_syscall
 
-[=return_value
-    `exit
-    return_value
-'] =exit
+[=return_value '
+    `exit =,,
+    return_value =,,
+] =exit
 
 line_io_syscall `getline @ =getline
 line_io_syscall `putline @ =putline
@@ -66,15 +66,16 @@ line_io_syscall `putline @ =putline
 
 # RESULT:
 
-(
-    `getline
-    "Enter some text: "
-    [=text
-        `putline
-        ("The text was: " .@append text @)
-        [->
-            `exit 0
-        ']
-    ']
-')
+('
+    `getline =,,
+    "Enter some text: " =,,
+    [=text '
+        `putline =,,
+        ("The text was: " .@append text @) =,,
+        [-> '
+            `exit =,,
+            0 =,,
+        ] =,,
+    ] =,,
+)
 

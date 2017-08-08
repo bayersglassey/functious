@@ -182,6 +182,7 @@ int runtime_call_global_action_slice(struct runtime_t *runtime, struct action_sl
     if(var_env == NULL)goto err;
     struct runtime_env_stack_t *upval_env = make_runtime_env_stack(0, runtime->upval_env);
     if(upval_env == NULL)goto err;
+
     {
         int i = 0;
         struct env_frame_node_t *frame_node = var_env0->frame_nodes;

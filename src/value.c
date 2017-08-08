@@ -280,7 +280,7 @@ int obj_eq(const obj_t *obj0, const obj_t *obj1){
             items1++;
         }
     }
-    return -1;
+    return 1;
 }
 
 
@@ -344,7 +344,7 @@ int arr_eq(const arr_t *arr0, const arr_t *arr1){
         values0++;
         values1++;
     }
-    return -1;
+    return 1;
 }
 
 

@@ -553,6 +553,17 @@ struct nametable_node_t *nametable_get(struct nametable_t *table, const char *na
         int debug;
         int verbosity;
     };
+
+#   define COMPILER_EXIT_CODE_OK                      0
+#   define COMPILER_EXIT_CODE_WRONG_CLOSING_TOKEN     1
+#   define COMPILER_EXIT_CODE_STACK_SIZES_DONT_MATCH  2
+#   define COMPILER_EXIT_CODE_STACK_SIZE_NOT_ONE      3
+#   define COMPILER_EXIT_CODE_MALFORMED_SYM           4
+#   define COMPILER_EXIT_CODE_MALFORMED_INT           5
+#   define COMPILER_EXIT_CODE_MALFORMED_NAME          6
+#   define COMPILER_EXIT_CODE_MALFORMED_STR           7
+#   define COMPILER_EXIT_CODE_COULDNT_FIND_VARIABLE   8
+#   define COMPILER_EXIT_CODES                        9
 #endif
 
 struct functious_compiler_t *make_functious_compiler(){
@@ -714,6 +725,33 @@ char *parse_str(const char *code, int code_len){
     }
     *s = '\0';
     return s0;
+}
+
+void functious_compiler_print_exit_code(struct functious_compiler_t *compiler, int exit_code){
+    switch(exit_code){
+        case -1:
+            printf("MEMORY_ERROR\n"); break;
+        case COMPILER_EXIT_CODE_OK:
+            printf("OK\n"); break;
+        case COMPILER_EXIT_CODE_WRONG_CLOSING_TOKEN:
+            printf("WRONG_CLOSING_TOKEN\n"); break;
+        case COMPILER_EXIT_CODE_STACK_SIZES_DONT_MATCH:
+            printf("STACK_SIZES_DONT_MATCH\n"); break;
+        case COMPILER_EXIT_CODE_STACK_SIZE_NOT_ONE:
+            printf("STACK_SIZE_NOT_ONE\n"); break;
+        case COMPILER_EXIT_CODE_MALFORMED_SYM:
+            printf("MALFORMED_SYM\n"); break;
+        case COMPILER_EXIT_CODE_MALFORMED_INT:
+            printf("MALFORMED_INT\n"); break;
+        case COMPILER_EXIT_CODE_MALFORMED_NAME:
+            printf("MALFORMED_NAME\n"); break;
+        case COMPILER_EXIT_CODE_MALFORMED_STR:
+            printf("MALFORMED_STR\n"); break;
+        case COMPILER_EXIT_CODE_COULDNT_FIND_VARIABLE:
+            printf("COULDNT_FIND_VARIABLE\n"); break;
+        default:
+            fprintf(stderr, "ERROR: Unrecognized exit code: %i\n", exit_code); break;
+    }
 }
 
 int functious_compiler_push_action(struct functious_compiler_t *compiler, char action, bool force_push_action_slice){

@@ -134,6 +134,7 @@ int compile_file(struct functious_compiler_t *compiler, const char *fname){
     e = functious_compiler_compile(compiler, f_buffer, fname);
     if(e){
         fprintf(stderr, "Could not compile file: %s\n", fname);
+        functious_compiler_print_exit_code(compiler, e);
         return e;
     }
     if(compiler->verbosity > 0)printf("Compiled file: %s\n", fname);
@@ -175,6 +176,7 @@ int compile_stream(struct functious_compiler_t *compiler, FILE *stream){
     e = functious_compiler_compile(compiler, f_buffer, "[stream]");
     if(e){
         fprintf(stderr, "Could not compile from stream\n");
+        functious_compiler_print_exit_code(compiler, e);
         return e;
     }
     if(compiler->verbosity > 0)printf("Compiled from stream\n");
@@ -237,6 +239,7 @@ int main(int argc, char *argv[]){
                                 e = functious_compiler_compile(compiler, arg, "[source string]");
                                 if(e){
                                     fprintf(stderr, "Could not compile source string #%i\n", n_source_strings);
+                                    functious_compiler_print_exit_code(compiler, e);
                                     exit(e);
                                 }
                                 if(compiler->verbosity > 0)printf("Compiled source string #%i\n", n_source_strings);

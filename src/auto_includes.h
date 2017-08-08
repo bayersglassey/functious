@@ -304,6 +304,16 @@ struct functious_compiler_t {
         int debug;
         int verbosity;
     };
+#   define COMPILER_EXIT_CODE_OK                      0
+#   define COMPILER_EXIT_CODE_WRONG_CLOSING_TOKEN     1
+#   define COMPILER_EXIT_CODE_STACK_SIZES_DONT_MATCH  2
+#   define COMPILER_EXIT_CODE_STACK_SIZE_NOT_ONE      3
+#   define COMPILER_EXIT_CODE_MALFORMED_SYM           4
+#   define COMPILER_EXIT_CODE_MALFORMED_INT           5
+#   define COMPILER_EXIT_CODE_MALFORMED_NAME          6
+#   define COMPILER_EXIT_CODE_MALFORMED_STR           7
+#   define COMPILER_EXIT_CODE_COULDNT_FIND_VARIABLE   8
+#   define COMPILER_EXIT_CODES                        9
 struct functious_compiler_t *make_functious_compiler();
 int functious_compiler_new_global_env(struct functious_compiler_t *compiler);
 void functious_compiler_load_code(struct functious_compiler_t *compiler,const char *code);
@@ -311,6 +321,7 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
 int parse_int(const char *code,int code_len,int *e);
 int check_name(const char *code,int code_len);
 char *parse_str(const char *code,int code_len);
+void functious_compiler_print_exit_code(struct functious_compiler_t *compiler,int exit_code);
 int functious_compiler_push_action(struct functious_compiler_t *compiler,char action,bool force_push_action_slice);
 int functious_compiler_compile(struct functious_compiler_t *compiler,const char *code,const char *fname);
 void print_version();

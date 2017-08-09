@@ -1,33 +1,37 @@
 
+[=f [=x [=z f x %dup @ @ z @]] %dup @] =Y
+
 
 ' 1 =,, 2 =,, 3 =,, =xs
 ' 4 =,, 5 =,, 6 =,, =ys
 
 
 
-[, =state0 , =cond , =step , =final ->
+[%dup %print , =state0 , =cond , =step , =final ->
     Y [=loop [=state
         cond state @ ?
             loop step state @ @
         :
             final state @
         ;
-    ]] state0 @
+    ]] @ state0 @
 ] =loop
 
-[=x [=n loop '
-    ' n << =,,
-    [>> %nip 0 >] =,,
-    [>> =i x =,, i -- <<]
-    [] =,,
-@]] =repeat
+[=x [=n
+    n %print
+    loop '
+        (' n <<) =,,
+        [>> %nip 0 >] =,,
+        [>> =i x =,, i 1 -- <<] =,,
+        [] =,,
+    @
+]] =repeat
 
 repeat "Hallo" @ 3 @ # array of 3 "Hallo"
 
 
 
 
-[=f [=x [=z f x x @ z @]] %dup @] =Y
 
 Y [=arr_copy [, =from_arr , =to_arr , =from_i , =to_i , =n ->
     n 0 > ?

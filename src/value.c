@@ -320,6 +320,10 @@ char *arr_get(struct arr_t *arr, int i){
     return arr->values[i];
 }
 
+int arr_len(struct arr_t *arr){
+    return arr->n_values;
+}
+
 int arr_set(struct arr_t *arr, int i, char *value){
     if(i < 0 || i >= arr->n_values)return -1;
     char *old_value = arr->values[i];

@@ -584,7 +584,21 @@ int runtime_step(struct runtime_t *runtime){
             CASE_ACTION_MKVALUE(value);
             break;
         //} case ACTION_PUSHARRFRONT: {
-        //} case ACTION_POPARRFRONT: {
+        /*
+        } case ACTION_POPARRFRONT: {
+            CASE_ACTION_GET(value0);
+            if(!(VALUE_IS_ARR(value0))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+
+            struct arr_t *arr = GET_VALUE_ARR(value0);
+            if(arr_len(arr) < 1){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+
+            char *value = arr_get(arr, 0);
+            runtime->stack->value = value;
+
+            detach_value(value0);
+            attach_value(value);
+            break;
+        */
         } case ACTION_PUSHARRBACK: {
             CASE_ACTION_POP(value0);
             CASE_ACTION_GET(value1);

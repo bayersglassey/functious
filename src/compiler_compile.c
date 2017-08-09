@@ -56,6 +56,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             break;
         }
 
+        // BUILTINS
         {
             // "@" "==" "$" etc
             // "%true" "%print" "%is_int" etc
@@ -66,6 +67,13 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             }
         }
 
+        // SHORTCUTS
+        if(CMP_TOKEN(token, 2, "->")){
+            ADD_ACTION(ACTION_DROP);
+            goto show_debug;
+        }
+
+        // IMPORTS
         if(token.code[0] == '~'){
             char *filename = strndup(token.code+1, token.code_len-1);
             struct import_stack_node_t *node = import_stack_add(filename, compiler->import_stack);

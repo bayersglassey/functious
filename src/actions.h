@@ -3,7 +3,7 @@
 
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", "Void", \
-    "SetProp", "GetProp", "GetProp2", "SetVar", "GetVar", "GetUpval", \
+    "SetProp", "GetProp2", "GetProp", "SetVar", "GetVar", "GetUpval", \
     "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", "Import", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
@@ -18,7 +18,7 @@
 
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", BUILTIN "err", BUILTIN "true", BUILTIN "false", BUILTIN "void", \
-    "=.", ".", "..", "=", "", "", \
+    "=.", "..", ".", "=", "", "", \
     BUILTIN "dup", BUILTIN "drop", BUILTIN "swap", BUILTIN "nip", BUILTIN "tuck", BUILTIN "over", "", "", \
     \
     BUILTIN "print", BUILTIN "printstack", BUILTIN "printvars", BUILTIN "printupvals", BUILTIN "breakpoint", BUILTIN "assert", \
@@ -33,7 +33,7 @@
 
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, 1, \
-    -1, 0, 1, -1, 1, 1, \
+    -1, 1, 0, -1, 1, 1, \
     1, -1, 0, -1, 1, 1, 0, 1, \
     \
     -1, 0, 0, 0, 0, -1, \
@@ -59,8 +59,8 @@
         ACTION_VOID,
 
         ACTION_SETPROP,     // =.x
-        ACTION_GETPROP,     // .x
         ACTION_GETPROP2,    // ..x
+        ACTION_GETPROP,     // .x
 
         ACTION_SETVAR,      // =x
         ACTION_GETVAR,      // x
@@ -132,5 +132,5 @@
 #endif
 
 #define SYMACTION_RANGE_START (ACTION_SETPROP)
-#define SYMACTION_RANGE_END   (ACTION_GETPROP2 + 1)
+#define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
 

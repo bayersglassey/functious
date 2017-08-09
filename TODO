@@ -8,6 +8,8 @@ ACTUALLY TODO:
  - Improve directory structure
  - Finish arithmetic?
  - Add bigints?
+ - Add UTF-8? Anyway, finish str type
+ - Get rid of push/pop ops for arr type? Back to '(1 2 3) =(=z =y =z) etc
 
  - Importing a file which imports another file crashes w/ core dump?
    fusi -c "~lib/list.fus" # imports lib/Y.fus and crashes
@@ -16,6 +18,8 @@ ACTUALLY TODO:
  - Better error handling! Right now:
     "ERROR: At Action Assert: Failed assertion"
    (no line number or anything)
+
+ - Add license to start of various source files eh
 
 
 Aug 7

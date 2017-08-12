@@ -22,7 +22,7 @@
     BUILTIN "dup", BUILTIN "drop", BUILTIN "swap", BUILTIN "nip", BUILTIN "tuck", BUILTIN "over", "", "", \
     \
     BUILTIN "print", BUILTIN "printstack", BUILTIN "printvars", BUILTIN "printupvals", BUILTIN "breakpoint", BUILTIN "assert", \
-    "$", "'", "=,", ",", "=,,", ",,", "<<", ">>", \
+    "$", "'", BUILTIN "arr_fpush", BUILTIN "arr_fpop", BUILTIN "arr_bpush", BUILTIN "arr_bpop", "=,,", ",,", \
     "=.'", ".'", "..'", BUILTIN "len", \
     \
     "==", "!=", "<", "<=", ">=", ">", \

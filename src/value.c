@@ -555,7 +555,7 @@ void repr_pair(int depth, const struct pair_t *pair){
         repr_value(new_depth, pair->tos);
         print_separator(depth);
     }
-    print_tabs(depth); printf("<<)");
+    print_tabs(depth); printf("=,,)");
 }
 void print_obj(const struct obj_t *obj){
     printf("Obj");

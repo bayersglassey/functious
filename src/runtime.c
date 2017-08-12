@@ -579,12 +579,12 @@ int runtime_step(struct runtime_t *runtime){
             char *value = make_value_obj(0);
             CASE_ACTION_MKVALUE(value);
             break;
+        /*
         } case ACTION_MKARR: {
             char *value = make_value_arr(0);
             CASE_ACTION_MKVALUE(value);
             break;
-        //} case ACTION_PUSHARRFRONT: {
-        /*
+        } case ACTION_PUSHARRFRONT: {
         } case ACTION_POPARRFRONT: {
             CASE_ACTION_GET(value0);
             if(!(VALUE_IS_ARR(value0))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
@@ -598,7 +598,6 @@ int runtime_step(struct runtime_t *runtime){
             detach_value(value0);
             attach_value(value);
             break;
-        */
         } case ACTION_PUSHARRBACK: {
             CASE_ACTION_POP(value0);
             CASE_ACTION_GET(value1);
@@ -615,7 +614,8 @@ int runtime_step(struct runtime_t *runtime){
             runtime->stack->value = new_value;
 
             break;
-        //} case ACTION_POPARRBACK: {
+        } case ACTION_POPARRBACK: {
+        */
         } case ACTION_MKPAIR: {
             CASE_ACTION_POP(value0);
             CASE_ACTION_POP(value1);
@@ -786,8 +786,6 @@ int runtime_step(struct runtime_t *runtime){
         }
 
         //case ACTION_REC: {
-        //case ACTION_FUNCTIOUS: {
-        //case ACTION_VERSION: {
 
         default: {
             err_msg = "Action not implemented";

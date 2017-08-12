@@ -39,13 +39,13 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", "Import", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
-    "MakeObj", "MakeArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "MakePair", "BreakPair", \
+    "MakeObj", "MakeArray", "EnterArrayFront", "EnterArrayBack", "MakePair", "BreakPair", \
     "SetArray", "GetArray", "GetArray2", "ArrayLength", \
     \
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
     "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsArray", \
-    "IsPair", "IsBool", "IsErr", "Rec", "Functious", "Version" \
+    "IsPair", "IsBool", "IsErr", "Rec" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", BUILTIN "err", BUILTIN "true", BUILTIN "false", BUILTIN "void", \
@@ -53,13 +53,13 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     BUILTIN "dup", BUILTIN "drop", BUILTIN "swap", BUILTIN "nip", BUILTIN "tuck", BUILTIN "over", "", "", \
     \
     BUILTIN "print", BUILTIN "printstack", BUILTIN "printvars", BUILTIN "printupvals", BUILTIN "breakpoint", BUILTIN "assert", \
-    "$", "'", BUILTIN "arr_fpush", BUILTIN "arr_fpop", BUILTIN "arr_bpush", BUILTIN "arr_bpop", "=,,", ",,", \
+    "$", "", "", "", "=,,", ",,", \
     "=.'", ".'", "..'", BUILTIN "len", \
     \
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
     BUILTIN "is_int", BUILTIN "is_str", BUILTIN "is_sym", BUILTIN "is_lambda", BUILTIN "is_obj", BUILTIN "is_arr", \
-    BUILTIN "is_pair", BUILTIN "is_bool", BUILTIN "is_err", BUILTIN "is_void", BUILTIN "rec", BUILTIN "functious", BUILTIN "version" \
+    BUILTIN "is_pair", BUILTIN "is_bool", BUILTIN "is_err", BUILTIN "is_void", BUILTIN "rec" \
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, 1, \
@@ -67,13 +67,13 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     1, -1, 0, -1, 1, 1, 0, 1, \
     \
     -1, 0, 0, 0, 0, -1, \
-    1, 1, -1, 1, -1, 1, -1, 1, \
+    1, 0, 0, 0, -1, 1, \
     -2, -1, 0, 0, \
     \
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
     0, 0, 0, 0, 0, 0, \
-    0, 0, 0, 0, 1, 0, 0 \
+    0, 0, 0, 0, 1 \
 };
 enum action_e {
         ACTION_NONE,
@@ -111,17 +111,15 @@ enum action_e {
         ACTION_BREAKPOINT,
         ACTION_ASSERT,
 
-        ACTION_MKOBJ,        // $
-        ACTION_MKARR,        // '
-        ACTION_PUSHARRFRONT, // =,
-        ACTION_POPARRFRONT,  // ,
-        ACTION_PUSHARRBACK,  // =,,
-        ACTION_POPARRBACK,   // ,,
-        ACTION_MKPAIR,       // <<
-        ACTION_BRKPAIR,      // >>
-        ACTION_SETARR,       // =.'
-        ACTION_GETARR,       // .'
-        ACTION_GETARR2,      // ..'
+        ACTION_MKOBJ,         // $
+        ACTION_MKARR,         //  '(...)
+        ACTION_FEARR,         // <<(...)
+        ACTION_BEARR,         // >>(...)
+        ACTION_MKPAIR,        // =,,
+        ACTION_BRKPAIR,       //  ,,
+        ACTION_SETARR,        // =.'
+        ACTION_GETARR,        //  .'
+        ACTION_GETARR2,       // ..'
         ACTION_LEN,
 
         ACTION_EQ,           // ==
@@ -153,8 +151,6 @@ enum action_e {
         ACTION_IS_BOOL,
         ACTION_IS_ERR,
         ACTION_REC,
-        ACTION_FUNCTIOUS,
-        ACTION_VERSION,
         ACTIONS
     };
 typedef enum action_e action_e;
@@ -197,6 +193,9 @@ struct env_node_t {
 #   define LOCAL_STACK_TYPE_BRACE    3
 #   define LOCAL_STACK_TYPE_THEN     4
 #   define LOCAL_STACK_TYPE_ELSE     5
+#   define LOCAL_STACK_TYPE_MKARR    6
+#   define LOCAL_STACK_TYPE_FEARR    7
+#   define LOCAL_STACK_TYPE_BEARR    8
 typedef struct local_stack_node_t local_stack_node_t;
 struct local_stack_node_t {
         // Forms a linked list representing the local stacks of each scope.

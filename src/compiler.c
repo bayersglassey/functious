@@ -117,6 +117,9 @@ void print_lambda_template(const struct lambda_template_t *template){
 #   define LOCAL_STACK_TYPE_BRACE    3
 #   define LOCAL_STACK_TYPE_THEN     4
 #   define LOCAL_STACK_TYPE_ELSE     5
+#   define LOCAL_STACK_TYPE_MKARR    6
+#   define LOCAL_STACK_TYPE_FEARR    7
+#   define LOCAL_STACK_TYPE_BEARR    8
     struct local_stack_node_t {
         // Forms a linked list representing the local stacks of each scope.
         // E.g. after compiling "[x y z", compiler->local_stack->size will be 3,

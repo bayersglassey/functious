@@ -1,18 +1,32 @@
 
+# Arrays:
+#     '( 1  2  3) =xs
+# xs >>( 4  5  6) =xs
+# xs <<(=x =y =z) =xs
+# xs %len 0 == %assert
+
+# Pairs:
+# x y =,, =p
+# p ,, =y =x
+
+
 # UTILS:
 
 [=f [=x [=z f x x @ @ z @]] %dup @] =Y
 
-Y [=product [=xs xs %len 0 == ? 1 : product xs {=x} @ x ** ;]] @ =product
+Y [=product [=xs xs %len 0 == ? 1 : product xs <<(=x) @ x ** ;]] @ =product
 
-[>> =n =x
-    Y [=repeat [>> =xs =n
-        n 0 == ? xs :
-            xs {x} =xs
-            n 1 -- =n
-            repeat n xs << @
+# foldl '(1 [,, **]) @ =product
+
+[,, =n =x
+    Y [=repeat [,, =xs =n
+        n 0 <= ? xs :
+            repeat
+                n 1 --
+                xs >>(x)
+            =,, @
         ;
-    ]] @ n ' << @
+    ]] @ n '() =,, @
 ] =repeat
 
 
@@ -24,9 +38,9 @@ Y [=product [=xs xs %len 0 == ? 1 : product xs {=x} @ x ** ;]] @ =product
 
 
 # new:
-[>> =dims =default
+[<<(=default =dims) ->
     product dims @ =size
-    repeat default size << @ =data
+    repeat default size =,, @ =data
     ($
         dims =.dims
         size =.size
@@ -37,14 +51,14 @@ Y [=product [=xs xs %len 0 == ? 1 : product xs {=x} @ x ** ;]] @ =product
 
 
 # get:
-[>> =index =self
-    index %is_stack ?
+[<<(=self =index) ->
+    index %is_arr ?
         # calculate the integer index by repeatedly multiplying
         # the index's entries for each dimension
     :
         # index should already be an int
     ;
-    self .data index %get
+    self .data index .'
 ]
 
 
@@ -61,11 +75,11 @@ Y [=product [=xs xs %len 0 == ? 1 : product xs {=x} @ x ** ;]] @ =product
 
 # TESTS:
 
-Array .new 0 '{2 3} << @ =array
+Array .new '(0 '(2 3)) @ =array
 
-Array .get array '{0 0} << @ 0 == %assert
+Array .get '(array '(0 0)) @ 0 == %assert
 
-Array .set array '{1 2} 10 << << @ =array
+Array .set '(array '(1 2) 10) @ =array
 
 
 # return the library:

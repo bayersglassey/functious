@@ -1,18 +1,24 @@
 
+# Arrays:
+#     '( 1  2  3) =xs
+# xs >>( 4  5  6) =xs
+# xs <<(=x =y =z) =xs
+# xs %len 0 == %assert
+
+# Pairs:
+# x y =,, =p
+# p ,, =y =x
+
+
 [=f [=x [=z f x %dup @ @ z @]] %dup @] =Y
 
 
-'  1 =,,  2 =,,  3 =,,  4 =,,  5 =,, =xs
-' 10 =,, 20 =,, 30 =,, 40 =,, 50 =,, =ys
+'(1  2  3  4  5 ) =xs
+'(10 20 30 40 50) =ys
 
 
 
-[
-    %dup 0 .' =state0
-    %dup 1 .' =cond
-    %dup 2 .' =step
-    %dup 3 .' =final
-    ->
+[<<(=state0 =cond =step =final) ->
     Y [=loop [=state
         cond state @ ?
             loop step state @ @
@@ -23,48 +29,35 @@
 ] =loop
 
 [=x [=n
-    loop '
-        (' n <<) =,,
-        [>> %nip 0 >] =,,
-        [>> =i x =,, i 1 -- <<] =,,
-        [>> %drop] =,,
-    @
+    loop '(
+        '() n =,,
+        [,, %nip 0 >]
+        [,, =i >>(x) i 1 -- =,,]
+        [,, %drop]
+    ) @
 ]] =repeat
 
 repeat "Hallo" @ 3 @ # array of 3 "Hallo"
 
 
 
-
-
 Y [=arr_copy [
-    %dup 0 .' =from_arr
-    %dup 1 .' =to_arr
-    %dup 2 .' =from_i
-    %dup 3 .' =to_i
-    %dup 4 .' =n
-    ->
+    <<(=from_arr =to_arr =from_i =to_i =n) ->
     n 0 > ?
         to_arr (from_arr from_i .') to_i =.' =to_arr
-        arr_copy '
-            from_arr =,, to_arr =,, from_i 1 ++ =,, to_i 1 ++ =,, n 1 -- =,,
-        @
+        arr_copy '(
+            from_arr to_arr (from_i 1 ++) (to_i 1 ++) (n 1 --)
+        ) @
     :
         to_arr
     ;
 ]] @ =arr_copy
 
-arr_copy '
-    xs =,,
-    ys =,,
-    1 =,,
-    2 =,,
-    2 =,,
-@
+arr_copy '(xs ys 1 2 2) @
 
-[=args loop '
-    args =,,
-    [.n 0 >] =,,
+[=args loop '(
+    args
+    [.n 0 >]
     [
         ..to_arr
             %over =args
@@ -73,14 +66,8 @@ arr_copy '
             ) args .to_i =.'
         =.to_arr
         ..n 1 -- =.n
-    ] =,,
-    [.to_arr] =,,
-@] =arr_copy
+    ]
+    [.to_arr]
+) @] =arr_copy
 
-arr_copy '
-    xs =,,
-    ys =,,
-    1 =,,
-    2 =,,
-    2 =,,
-@
+arr_copy '(xs ys 1 2 2) @

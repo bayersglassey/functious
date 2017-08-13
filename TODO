@@ -22,6 +22,19 @@ ACTUALLY TODO:
  - Add license to start of various source files eh
 
 
+Aug 12
+------
+
+CALL/RET/MKARR/ETC:
+
+Let's change things somewhat: let's have an explicit ACTION_RET,
+which can be different for various "calling" actions.
+For instance, APPLY uses RET.
+THENELSE uses RET as well?..
+Array construction looks like: CALL ... MKARR
+Finally, does MKARR have an integer argument, or is there a stack of stacks?
+
+
 Aug 7
 -----
 

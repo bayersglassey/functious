@@ -22,6 +22,8 @@ ACTUALLY TODO:
  - Add license to start of various source files eh
 
 
+
+
 Aug 12
 ------
 
@@ -33,6 +35,43 @@ For instance, APPLY uses RET.
 THENELSE uses RET as well?..
 Array construction looks like: CALL ... MKARR
 Finally, does MKARR have an integer argument, or is there a stack of stacks?
+
+This affects repr_action():
+If CALL, it needs to check last action in action_slice chain. If MKARR,
+it should display as '(...) otherwise (...) or w/e...
+HMMMMMM
+
+...OR: currently runtime_something_t stores current action slice,
+but we could get it to store sth else too.
+But then it wouldnt support free tail calls
+although i guess it doesnt now, either?
+or actually, tail calls would be ACTION_TAILCALL and replace ACTION_RET,
+right? They'd have nothing to do with MKARR.
+
+Ok, let's try it that way: get rid of CALL/RET, and have runtime_callstack
+or w/e have a type, which is e.g. LAMBDA or MKARR.
+
+...oh, actually we already had such a thing!
+  RUNTIME_STACK_TYPE_*
+...we just need to add RUNTIME_STACK_TYPE_MKARR and check for it at the
+top of runtime_check().
+
+Ok we need to make a tiny struct:
+    struct mkarr_info_t {
+        action_slice_t *action_slices;
+        int size;
+    };
+So that it can be the action_data...
+
+Is "size" all we need? No min/max?
+What is it we're storing, conceptually?
+    '(-> 1 2 3 ->) # min: -1, max: 2, size: 1
+ - MKARR requires min == 0. That can be checked @ compile-time and not stored.
+ - The ENTER actions require min == len of arr. So min needs to be calculatd
+   @ compile-time, stored, and compared @ runtime with len of arr.
+ - size needs to be stored, so we know how many stack elements to pop off when
+   "returning" (and add to the array).
+ - We only need "max" if we move to a C-array based stack model.
 
 
 Aug 7

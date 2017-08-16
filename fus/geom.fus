@@ -1,0 +1,65 @@
+
+[
+    %dup .sq =sq
+    %dup .tri =tri
+    %dup .side =side
+    -> ($
+        # side:
+        Vec .mul '(
+            '(2 3 0 -2)
+            side
+        ) @ =.side
+
+        # sq:
+        '(
+            '(
+                sq
+                tri '(1 0 0 0) =.pos 1 =.rot
+                tri '(1 0 0 1) =.pos 3 =.rot
+                tri '(0 0 0 1) =.pos
+                ...
+            ) =quarter
+            '(quarter quarter 3 =.rot quarter 6 =.rot quarter 9 =.rot)
+        ) =.sq
+
+        # tri:
+        '(
+            # ...
+        ) =.tri
+    )
+] =curvy
+
+
+
+Y [=render [self [=item item .type
+
+    # the following applies one transformation to another,
+    # where a transformation is an object with the keys:
+    # '(`pos `rot `flip)
+    Vec .apply self @ item @ =self
+
+    type `union == ?
+        flatten
+            map
+            (render self @) @
+            (item .items) @
+        @
+    :
+        '(
+            SDL .put_image '(
+                Vec .render_xy
+                    self .pos
+                @
+                item .image
+                self .color
+            ) @
+        )
+    ;
+
+]]] @ ($
+    # initial values on 'self'
+    '(0 0 0 0) =.pos
+    0 =.rot 0 =.flip
+    '(0 0 0) =.color
+) @ =render
+

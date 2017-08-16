@@ -4,43 +4,43 @@
 [=f [=x [=z f (x x @) @ z @]] %dup @] =Y
 
 [=map [=f [=xs
-    Y [=map [>> =i =xs
+    Y [=map [,, =i =xs
         xs %len 0 == ? xs :
             xs i ..' f /@ i =.'
             i 1 --
-            << map /@
+            =,, map /@
         ;
     ]] @
-    (xs xs %len 1 -- <<)
+    (xs xs %len 1 -- =,,)
     @
 ]] =map
 
-[>> =xs =ys
-    Y [=zip [>> =i =ys
+[,, =xs =ys
+    Y [=zip [,, =i =ys
         i 0 < ? ys :
-            ys i ..' xs i .' << i =.'
+            ys i ..' xs i .' =,, i =.'
             i 1 --
-            << zip /@
+            =,, zip /@
         ;
     ]] @
-    (ys ys %len 1 -- <<)
+    (ys ys %len 1 -- =,,)
     @
 ] =zip
 
-[>> =n =f [=xs
-    Y [=repeat [>> =n =x
+[,, =n =f [=xs
+    Y [=repeat [,, =n =x
         n 0 <= ? x :
             f x @
             n 1 --
-            << repeat /@
+            =,, repeat /@
         ;
     ]] @
-    xs n << @
+    xs n =,, @
 ]] =repeat
 
 Y [=all [=xs
     xs %len 0 == ? %true :
-        xs , =x =xs
+        xs >>(=x) =xs
         x %not ? %false :
             all xs @
         ;
@@ -56,40 +56,39 @@ Y [=Vec [=v1_data $
     v1_data =.data
 
     [-> Vec (map [-] @ v1_data @) @] =.neg
-    [=v2 Vec (map [>> ++] @ (zip v2 .data v1_data << @) @) @] =.add
-    [=v2 Vec (map [>> --] @ (zip v2 .data v1_data << @) @) @] =.sub
+    [=v2 Vec (map [,, ++] @ (zip v2 .data v1_data =,, @) @) @] =.add
+    [=v2 Vec (map [,, --] @ (zip v2 .data v1_data =,, @) @) @] =.sub
 
     [=n Vec
         repeat [
-            0 ..' =a
-            1 ..' =b
-            2 ..' =c
-            3 ..' =d
-            (d -)    0 =.'
-            (a)      1 =.'
-            (b d ++) 2 =.'
-            (c)      3 =.'
-        ] n << @
+            <<(=d =c =b =a)
+            >>(
+                (d -)
+                (a)
+                (b d ++)
+                (c)
+            )
+        ] n =,, @
         v1_data @
     @] =R
 
-    [=v2 all (map [>> ==] @ (zip v2 .data v1_data << @) @) @] =.eq
+    [=v2 all (map [,, ==] @ (zip v2 .data v1_data =,, @) @) @] =.eq
 
 ]] @ =Vec
 
 
 # UNIT VECTORS:
 
-A = Vec (' 1 =,, 0 =,, 0 =,, 0 =,,) @
-B = Vec (' 0 =,, 1 =,, 0 =,, 0 =,,) @
-C = Vec (' 0 =,, 0 =,, 1 =,, 0 =,,) @
-D = Vec (' 0 =,, 0 =,, 0 =,, 1 =,,) @
+Vec '(1 0 0 0) @ =A
+Vec '(0 1 0 0) @ =B
+Vec '(0 0 1 0) @ =C
+Vec '(0 0 0 1) @ =D
 
 
 # TESTS:
 
 A .add B @ =AB
-AB .data (' 1 =,, 1 =,, 0 =,, 0 =,,) == %assert
+AB .data '(1 1 0 0) == %assert
 
 A .R 3 @ .R 3 @ .eq A @ %assert
 

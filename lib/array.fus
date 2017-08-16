@@ -16,31 +16,47 @@
 
 Y [=product [=xs xs %len 0 == ? 1 : product xs <<(=x) @ x ** ;]] @ =product
 
-# foldl '(1 [,, **]) @ =product
 
-[,, =n =x
-    Y [=repeat [,, =xs =n
-        n 0 <= ? xs :
-            repeat
-                n 1 --
-                xs >>(x)
-            =,, @
+# in this implementation, the loop "leaks" stack space:
+[<<(=state0 =step) -> [=xs
+    Y [=foldl [=xs
+        xs %len 0 == ? state0 :
+            step (foldl (xs <<(=x)) @ x =,,) @
         ;
-    ]] @ n '() =,, @
-] =repeat
+    ]] @ xs @
+]] =foldl
+
+# this implementation is longer, but avoids space leak by indexing into array:
+[<<(=state0 =step) -> [=xs
+    xs %len =xs_len
+    Y [=foldl [,, =i =state
+        i xs_len >= ? state :
+            foldl (
+                step (state xs i .' =,,) @
+                i 1 ++
+            =,,) @
+        ;
+    ]] @ (state0 0 =,,) @
+]] =foldl
+
+foldl '(0 [,, ++]) @ =sum
+
+foldl '(1 [,, **]) @ =product
 
 
 
 # ARRAY:
 
 `Array__array =array_sym
-[.type array_sym ==] =is_array
+[.type =type
+    type %is_err ? %false : type array_sym == ;
+] =is_array
 
 
 # new:
 [<<(=default =dims) ->
     product dims @ =size
-    repeat default size =,, @ =data
+    default size %repeat =data
     ($
         dims =.dims
         size =.size
@@ -50,16 +66,37 @@ Y [=product [=xs xs %len 0 == ? 1 : product xs <<(=x) @ x ** ;]] @ =product
 ] =new
 
 
+# get_index:
+[<<(=self =indices) ->
+    # calculate the integer index by repeatedly multiplying
+    # the index's entries for each dimension
+    foldl '(
+        0
+        [,, =index ,, =dims_v =indices_v
+            index dims_v ** indices_v ++
+        ]
+    ) @ (zip indices self .dims =,,) @
+] =get_index
+
 # get:
 [<<(=self =index) ->
     index %is_arr ?
-        # calculate the integer index by repeatedly multiplying
-        # the index's entries for each dimension
+        get_index '(self index) =index
     :
         # index should already be an int
     ;
     self .data index .'
-]
+] =get
+
+# get:
+[<<(=self =index =value) ->
+    index %is_arr ?
+        get_index '(self index) =index
+    :
+        # index should already be an int
+    ;
+    self .data value index =.'
+] =set
 
 
 # Array:
@@ -68,6 +105,7 @@ Y [=product [=xs xs %len 0 == ? 1 : product xs <<(=x) @ x ** ;]] @ =product
     is_array =.is_array
     new =.new
     get =.get
+    get_index =.get_index
     set =.set
 
 ) =Array

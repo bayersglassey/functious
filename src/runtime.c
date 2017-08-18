@@ -478,7 +478,7 @@ int runtime_step(struct runtime_t *runtime){
             attach_value(prop_value);
             runtime->stack->value = prop_value;
             break;
-        // } case ACTION_GETPROP2: {
+        // } case ACTION_POPPROP: {
         } case ACTION_SETVAR: {
             CASE_ACTION_POP(value0);
             int offset = GET_ACTION_DATA(action, int);
@@ -688,7 +688,7 @@ int runtime_step(struct runtime_t *runtime){
             attach_value(value);
             runtime->stack->value = value;
             break;
-        //} case ACTION_GETARR2: {
+        //} case ACTION_POPARR: {
         } case ACTION_LEN: {
             CASE_ACTION_POP(value0);
 

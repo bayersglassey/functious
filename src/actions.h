@@ -3,12 +3,12 @@
 
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", "Void", \
-    "SetProp", "GetProp2", "GetProp", "SetVar", "GetVar", "GetUpval", \
+    "SetProp", "PopProp", "GetProp", "SetVar", "GetVar", "GetUpval", \
     "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", "Import", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
     "MakeObj", "MakeArray", "EnterArrayFront", "EnterArrayBack", "MakePair", "BreakPair", \
-    "SetArray", "GetArray", "GetArray2", "ArrayLength", \
+    "SetArray", "GetArray", "PopArray", "ArrayLength", \
     \
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
@@ -59,7 +59,7 @@
         ACTION_VOID,
 
         ACTION_SETPROP,     // =.x
-        ACTION_GETPROP2,    // ..x
+        ACTION_POPPROP,     // ..x
         ACTION_GETPROP,     // .x
 
         ACTION_SETVAR,      // =x
@@ -91,7 +91,7 @@
         ACTION_BRKPAIR,       //  ,,
         ACTION_SETARR,        // =.'
         ACTION_GETARR,        //  .'
-        ACTION_GETARR2,       // ..'
+        ACTION_POPARR,        // ..'
         ACTION_LEN,
 
         ACTION_EQ,           // ==

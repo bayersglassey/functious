@@ -251,7 +251,7 @@ void prettyprint_action_slices_core(const struct action_slice_t *action_slice, i
                 printf("MKLAMBDA\n");
                 prettyprint_action_slices_core(template->action_slices, new_depth, n_actions, actions_size);
             }else if(*action == ACTION_MKARR){
-                struct action_slice_t *action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);
+                struct action_slice_t *action_slices = GET_ACTION_DATA(action, struct action_slice_t *);
                 int new_depth = depth + 1;
 
                 printf("          : ");

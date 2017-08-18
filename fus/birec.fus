@@ -1,0 +1,20 @@
+
+[%dup @] =rec
+
+rec [=fg $
+
+    [=n (n 0 <=) ? "" :
+        (rec fg @ .g) (n 1 --) @
+        "F"
+        %append
+    ;] =.f
+
+    [=n (n 0 <=) ? "" :
+        (rec fg @ .f) (n 1 --) @
+        "G"
+        %append
+    ;] =.g
+
+] @ =fg
+
+fg .f 3 @ # "FGF"

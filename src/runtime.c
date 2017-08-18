@@ -25,6 +25,9 @@
 #   define RUNTIME_STACK_TYPE_GLOBAL    0
 #   define RUNTIME_STACK_TYPE_LAMBDA    1
 #   define RUNTIME_STACK_TYPE_THENELSE  2
+#   define RUNTIME_STACK_TYPE_MKARR     3
+#   define RUNTIME_STACK_TYPE_FEARR     4
+#   define RUNTIME_STACK_TYPE_BEARR     5
     struct runtime_code_stack_t {
         int type;
         const struct action_slice_t *action_slices;
@@ -319,8 +322,27 @@ int runtime_step(struct runtime_t *runtime){
 
         if(code_stack->action_slices == NULL){
             if(code_stack->type == RUNTIME_STACK_TYPE_LAMBDA){
+                // I think this should probably happen for all stack types...
+                // the fact that we currently allow "chaining" of global stacks
+                // is an artifact of us trying to allow weird command-line
+                // combinations of file loading and argv stuff.
                 runtime->var_env = pop_runtime_env_stack(runtime->var_env);
                 runtime->upval_env = pop_runtime_env_stack(runtime->upval_env);
+            }
+
+            if(code_stack->type == RUNTIME_STACK_TYPE_MKARR){
+                // Basically we want to use the macros from step() here,
+                // to POP and PUSH values etc.
+                // Also, it looks like we want runtime->stack->mkarr_size
+                // or something?.. HMMMM
+                // OR DO WE WANT ACTION_RET, ACTION_MKARR ETC? *siiigh*
+                // --AH:
+                // Each call stack can have a pointer to the action which
+                // generated it (except maybe STACK_TYPE_GLOBAL).
+                // In fact, this action pointer would replace the "type".
+                // .......this is the way to go, dude. <--- ***
+            }else if(code_stack->type == RUNTIME_STACK_TYPE_FEARR){
+            }else if(code_stack->type == RUNTIME_STACK_TYPE_BEARR){
             }
 
             code_stack = code_stack->next;

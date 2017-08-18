@@ -115,6 +115,8 @@ size_t get_action_size(char action){
         return 1 + sizeof(struct lambda_template_t *);
     }else if(action == ACTION_THENELSE){
         return 1 + sizeof(struct action_slice_t *) * 2;
+    }else if(action == ACTION_MKARR){
+        return 1 + sizeof(struct action_slice_t *) + sizeof(int);
     }else if(is_varaction(action)){
         return 1 + sizeof(int);
     }else if(is_nameaction(action)){
@@ -139,6 +141,10 @@ void print_action(const char *action){
     }else if(*action == ACTION_MKLAMBDA){
         printf(" ");
         print_lambda_template(GET_ACTION_DATA(action, struct lambda_template_t *));
+    }else if(*action == ACTION_MKARR){
+        printf(" (%i)", GET_ACTION_DATA(action, int));
+        printf(" ");
+        print_action_slice(GET_ACTION_DATA(action, struct action_slice_t *));
     }else if(*action == ACTION_THENELSE){
         struct action_slice_t **thenelse_action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);
         printf(" then=(");
@@ -244,6 +250,14 @@ void prettyprint_action_slices_core(const struct action_slice_t *action_slice, i
                 for(int i=0; i<new_depth; i++)printf("  ");
                 printf("MKLAMBDA\n");
                 prettyprint_action_slices_core(template->action_slices, new_depth, n_actions, actions_size);
+            }else if(*action == ACTION_MKARR){
+                struct action_slice_t *action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);
+                int new_depth = depth + 1;
+
+                printf("          : ");
+                for(int i=0; i<new_depth; i++)printf("  ");
+                printf("MKARR\n");
+                prettyprint_action_slices_core(action_slices, new_depth, n_actions, actions_size);
             }else if(*action == ACTION_THENELSE){
                 struct action_slice_t **thenelse_action_slices = &GET_ACTION_DATA(action, struct action_slice_t *);
                 int new_depth = depth + 1;

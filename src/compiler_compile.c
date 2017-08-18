@@ -153,23 +153,60 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(new_local_stack == NULL)return -1;
             compiler->local_stack = new_local_stack;
             goto show_debug;
-        }else if(CMP_TOKEN(token, 1, ")")){
-            if(compiler->local_stack->type != LOCAL_STACK_TYPE_PAREN){LOCAL_STACK_ERROR(")", "Wrong closing token", COMPILER_EXIT_CODE_WRONG_CLOSING_TOKEN);}
-            else if(compiler->local_stack->size != 1){LOCAL_STACK_ERROR(")", "Stack size != 1", COMPILER_EXIT_CODE_STACK_SIZE_NOT_ONE);}
-            compiler->local_stack = pop_local_stack(compiler->local_stack);
-            local_stack_add_size(compiler->local_stack, 1);
+        }else if(CMP_TOKEN(token, 2, "'(")){
+            struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_MKARR, compiler->local_stack);
+            if(new_local_stack == NULL)return -1;
+            struct code_stack_node_t *new_code_stack = make_code_stack_node(compiler->code_stack);
+            if(new_code_stack == NULL)return -1;
+
+            compiler->local_stack = new_local_stack;
+            compiler->code_stack = new_code_stack;
             goto show_debug;
+        }else if(CMP_TOKEN(token, 3, "<<(")){
+            struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_FEARR, compiler->local_stack);
+            if(new_local_stack == NULL)return -1;
+            compiler->local_stack = new_local_stack;
+            goto show_debug;
+        }else if(CMP_TOKEN(token, 3, ">>(")){
+            struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BEARR, compiler->local_stack);
+            if(new_local_stack == NULL)return -1;
+            compiler->local_stack = new_local_stack;
+            goto show_debug;
+        }else if(CMP_TOKEN(token, 1, ")")){
+            if(compiler->local_stack->type == LOCAL_STACK_TYPE_PAREN){
+                if(compiler->local_stack->size != 1){LOCAL_STACK_ERROR(")", "Stack size != 1", COMPILER_EXIT_CODE_STACK_SIZE_NOT_ONE);}
+                compiler->local_stack = pop_local_stack(compiler->local_stack);
+                local_stack_add_size(compiler->local_stack, 1);
+                goto show_debug;
+            }else if(compiler->local_stack->type == LOCAL_STACK_TYPE_MKARR){
+                int size = compiler->local_stack->size;
+                struct action_slice_t *action_slices = compiler->code_stack->action_slices;
+
+                compiler->local_stack = pop_local_stack(compiler->local_stack);
+                compiler->code_stack = pop_code_stack(compiler->code_stack);
+                local_stack_add_size(compiler->local_stack, 1);
+
+                ADD_ACTION_FORCE_PUSH_ACTION_SLICE(ACTION_MKARR);
+                GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_MKARR), struct action_slice_t *) = action_slices;
+                GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_MKARR), int) = size;
+
+                goto show_debug;
+            }else{LOCAL_STACK_ERROR(")", "Wrong closing token", COMPILER_EXIT_CODE_WRONG_CLOSING_TOKEN);}
         }
 
         // BRACES
         if(CMP_TOKEN(token, 1, "{")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BRACE, compiler->local_stack);
             if(new_local_stack == NULL)return -1;
+            // struct env_node_t *new_var_env = make_env_node(compiler->var_env);
+            // if(new_var_env == NULL)return -1;
             compiler->local_stack = new_local_stack;
+            // compiler->var_env = new_var_env;
             goto show_debug;
         }else if(CMP_TOKEN(token, 1, "}")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACE){LOCAL_STACK_ERROR("}", "Wrong closing token", COMPILER_EXIT_CODE_WRONG_CLOSING_TOKEN);}
             compiler->local_stack = pop_local_stack(compiler->local_stack);
+            // compiler->var_env = pop_env_node(compiler->var_env);
             goto show_debug;
         }
 

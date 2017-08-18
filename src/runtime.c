@@ -22,14 +22,15 @@
         struct runtime_env_stack_t *next;
     };
 
-#   define RUNTIME_STACK_TYPE_GLOBAL    0
-#   define RUNTIME_STACK_TYPE_LAMBDA    1
-#   define RUNTIME_STACK_TYPE_THENELSE  2
-#   define RUNTIME_STACK_TYPE_MKARR     3
-#   define RUNTIME_STACK_TYPE_FEARR     4
-#   define RUNTIME_STACK_TYPE_BEARR     5
     struct runtime_code_stack_t {
-        int type;
+
+        // first action -- also determines the "type" of the code stack:
+        // calling_action == NULL ---> global stack
+        // *calling_action == ACTION_APPLY ---> lambda stack
+        // *calling_action == ACTION_MKARR ---> mkarr stack
+        // ...etc
+        const const char *calling_action;
+
         const struct action_slice_t *action_slices;
         const char *action;
         struct runtime_code_stack_t *next;
@@ -65,10 +66,10 @@ err:
     // free values, stack
     return NULL;
 }
-struct runtime_code_stack_t *make_runtime_code_stack(int type, const struct action_slice_t *action_slices, struct runtime_code_stack_t *next){
+struct runtime_code_stack_t *make_runtime_code_stack(const char *calling_action, const struct action_slice_t *action_slices, struct runtime_code_stack_t *next){
     struct runtime_code_stack_t *stack = malloc(sizeof(*stack));
     if(stack == NULL)return NULL;
-    stack->type = type;
+    stack->calling_action = calling_action;
     stack->action_slices = action_slices;
     stack->action = (action_slices == NULL)? NULL: action_slices->actions;
     stack->next = next;
@@ -179,7 +180,7 @@ err:
 
 int runtime_call_global_action_slice(struct runtime_t *runtime, struct action_slice_t *action_slices, struct env_node_t *var_env0){
 
-    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(RUNTIME_STACK_TYPE_GLOBAL, action_slices, runtime->code_stack);
+    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(NULL, action_slices, runtime->code_stack);
     if(code_stack == NULL)goto err;
     struct runtime_env_stack_t *var_env = make_runtime_env_stack(env_len(var_env0), runtime->var_env);
     if(var_env == NULL)goto err;
@@ -204,15 +205,15 @@ int runtime_call_global_action_slice(struct runtime_t *runtime, struct action_sl
 err:
     return -1;
 }
-int runtime_call_action_slice(struct runtime_t *runtime, int stack_type, struct action_slice_t *action_slice){
-    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(stack_type, action_slice, runtime->code_stack);
+int runtime_call_action_slice(struct runtime_t *runtime, const char *calling_action, struct action_slice_t *action_slice){
+    struct runtime_code_stack_t *code_stack = make_runtime_code_stack(calling_action, action_slice, runtime->code_stack);
     if(code_stack == NULL)goto err;
     runtime->code_stack = code_stack;
     return 0;
 err:
     return -1;
 }
-int runtime_call(struct runtime_t *runtime, int stack_type, struct lambda_t *lambda){
+int runtime_call(struct runtime_t *runtime, const char *calling_action, struct lambda_t *lambda){
     const struct lambda_template_t *template = lambda->template;
 
     // Check for the identity function, [], since that thing doesn't actually have any code to run
@@ -236,7 +237,7 @@ int runtime_call(struct runtime_t *runtime, int stack_type, struct lambda_t *lam
             upval_env->value_names[i] = template->upval_names[i];
         }
 
-        RET_IF_NZ(runtime_call_action_slice(runtime, stack_type, template->action_slices));
+        RET_IF_NZ(runtime_call_action_slice(runtime, calling_action, template->action_slices));
 
         runtime->var_env = var_env;
         runtime->upval_env = upval_env;
@@ -321,16 +322,11 @@ int runtime_step(struct runtime_t *runtime){
         if(code_stack == NULL)return 0;
 
         if(code_stack->action_slices == NULL){
-            if(code_stack->type == RUNTIME_STACK_TYPE_LAMBDA){
-                // I think this should probably happen for all stack types...
-                // the fact that we currently allow "chaining" of global stacks
-                // is an artifact of us trying to allow weird command-line
-                // combinations of file loading and argv stuff.
+            char calling_action = code_stack->calling_action == NULL? ACTION_NONE: *code_stack->calling_action;
+            if(calling_action == ACTION_APPLY){
                 runtime->var_env = pop_runtime_env_stack(runtime->var_env);
                 runtime->upval_env = pop_runtime_env_stack(runtime->upval_env);
-            }
-
-            if(code_stack->type == RUNTIME_STACK_TYPE_MKARR){
+            }else if(calling_action == ACTION_MKARR){
                 // Basically we want to use the macros from step() here,
                 // to POP and PUSH values etc.
                 // Also, it looks like we want runtime->stack->mkarr_size
@@ -341,8 +337,8 @@ int runtime_step(struct runtime_t *runtime){
                 // generated it (except maybe STACK_TYPE_GLOBAL).
                 // In fact, this action pointer would replace the "type".
                 // .......this is the way to go, dude. <--- ***
-            }else if(code_stack->type == RUNTIME_STACK_TYPE_FEARR){
-            }else if(code_stack->type == RUNTIME_STACK_TYPE_BEARR){
+            }else if(calling_action == ACTION_FEARR){
+            }else if(calling_action == ACTION_BEARR){
             }
 
             code_stack = code_stack->next;
@@ -399,7 +395,7 @@ int runtime_step(struct runtime_t *runtime){
 
             runtime_inc_action(runtime);
             CASE_ACTION_PUSH(value0);
-            RET_IF_NZ(runtime_call(runtime, RUNTIME_STACK_TYPE_LAMBDA, GET_VALUE_LAMBDA(value1)));
+            RET_IF_NZ(runtime_call(runtime, action, GET_VALUE_LAMBDA(value1)));
             goto dont_inc_action;
         } case ACTION_MKLAMBDA: {
             struct lambda_template_t *template = GET_ACTION_DATA(action, struct lambda_template_t *);
@@ -545,7 +541,7 @@ int runtime_step(struct runtime_t *runtime){
             detach_value(value0);
 
             runtime_inc_action(runtime);
-            RET_IF_NZ(runtime_call_action_slice(runtime, RUNTIME_STACK_TYPE_THENELSE, action_slice));
+            RET_IF_NZ(runtime_call_action_slice(runtime, action, action_slice));
             goto dont_inc_action;
         } case ACTION_IMPORT: {
             struct import_stack_node_t *node = GET_ACTION_DATA(action, struct import_stack_node_t *);

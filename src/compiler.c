@@ -625,10 +625,13 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
     int code_len = 0;
     char c;
 
+    // COMMENT_TOKENS == 1: each comment becomes a token
+    // COMMENT_TOKENS == 0: comments are thrown away entirely
     #define COMMENT_TOKENS 1
 
-    /* eat whitespace and comments */
     while(1){
+
+        /* eat whitespace */
         while(c = *code, c != '\0' && isspace(c)){
             if(c == '\n'){
                 compiler->code_row = code+1;
@@ -636,10 +639,13 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
             }
             code++;
         }
+
         c = *code;
         #if COMMENT_TOKENS
+            /* anything that's not whitespace becomes a token */
             break;
         #else
+            /* treat comments like just more whitespace */
             if(c == '#'){
                 while(c = *code, c != '\0' && c != '\n')code++;
             }else{
@@ -650,6 +656,9 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
 
     c = code[code_len];
     if(c == '\0'){
+        // End of string: do nothing.
+        // In other words, calling get_token() when the input is empty
+        // generates empty tokens of length 0.
     }
     #if COMMENT_TOKENS
         else if(c == '#'){
@@ -657,6 +666,7 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
         }
     #endif
     else if(c == '"'){
+        /* parse string literal */
         code_len++;
         while(1){
             if(code[code_len] == '\\'){
@@ -668,10 +678,26 @@ struct token_t functious_compiler_get_token(struct functious_compiler_t *compile
             if(code[code_len] == '"'){code_len++; break;}
             code_len++;
         }
-    }else if(strchr("()[]{}", c) != NULL){
-        code_len++;
     }else{
-        while(c = code[code_len], c != '\0' && isgraph(c) && strchr("()[]{}", c) == NULL)code_len++;
+        // close parens can start a token
+        if(strchr(")]}", c) != NULL)code_len++;
+
+        while(1){
+            c = code[code_len];
+            if(c == '\0')break;
+            if(!isgraph(c))break;
+
+            // close parens end a token, and are not included in it
+            if(strchr(")]}", c) != NULL)break;
+
+            // open parens are included in token, but also end it
+            if(strchr("([{", c) != NULL){
+                code_len++;
+                break;
+            }
+
+            code_len++;
+        }
     }
 
     compiler->code = code + code_len;

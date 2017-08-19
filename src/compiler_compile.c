@@ -162,16 +162,6 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             compiler->local_stack = new_local_stack;
             compiler->code_stack = new_code_stack;
             goto show_debug;
-        }else if(CMP_TOKEN(token, 3, "<<(")){
-            struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_FEARR, compiler->local_stack);
-            if(new_local_stack == NULL)return -1;
-            compiler->local_stack = new_local_stack;
-            goto show_debug;
-        }else if(CMP_TOKEN(token, 3, ">>(")){
-            struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BEARR, compiler->local_stack);
-            if(new_local_stack == NULL)return -1;
-            compiler->local_stack = new_local_stack;
-            goto show_debug;
         }else if(CMP_TOKEN(token, 1, ")")){
             if(compiler->local_stack->type == LOCAL_STACK_TYPE_PAREN){
                 if(compiler->local_stack->size != 1){LOCAL_STACK_ERROR(")", "Stack size != 1", COMPILER_EXIT_CODE_STACK_SIZE_NOT_ONE);}
@@ -179,6 +169,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 local_stack_add_size(compiler->local_stack, 1);
                 goto show_debug;
             }else if(compiler->local_stack->type == LOCAL_STACK_TYPE_MKARR){
+                int min_size = compiler->local_stack->min_size;
+                int max_size = compiler->local_stack->max_size;
                 int size = compiler->local_stack->size;
                 struct action_slice_t *action_slices = compiler->code_stack->action_slices;
 
@@ -187,8 +179,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 local_stack_add_size(compiler->local_stack, 1);
 
                 ADD_ACTION_FORCE_PUSH_ACTION_SLICE(ACTION_MKARR);
-                GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_MKARR), struct action_slice_t *) = action_slices;
-                GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_MKARR), int) = size;
+                struct arr_action_data_t *data = &GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_MKARR), struct arr_action_data_t);
+                init_arr_action_data(data, min_size, max_size, size, action_slices);
 
                 goto show_debug;
             }else{LOCAL_STACK_ERROR(")", "Wrong closing token", COMPILER_EXIT_CODE_WRONG_CLOSING_TOKEN);}

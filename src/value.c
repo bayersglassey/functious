@@ -584,14 +584,14 @@ void print_arr(const struct arr_t *arr){
 }
 void repr_arr(int depth, const struct arr_t *arr){
     int new_depth = get_new_depth(depth);
-    print_tabs(depth); printf("('");
+    print_tabs(depth); printf("'(");
+    print_break(depth);
 
     int n_values = arr->n_values;
     for(int i = 0; i < n_values; i++){
         char *value = arr->values[i];
-        print_separator(new_depth);
+        if(i != 0)print_separator(new_depth);
         repr_value(new_depth, value);
-        printf(" =,,");
     }
 
     print_break(depth);

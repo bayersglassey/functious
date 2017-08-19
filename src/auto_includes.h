@@ -156,6 +156,15 @@ enum action_e {
 typedef enum action_e action_e;
 #define SYMACTION_RANGE_START (ACTION_SETPROP)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
+typedef struct arr_action_data_t arr_action_data_t;
+struct arr_action_data_t {
+        int min_size;
+        int max_size;
+        int size;
+        struct action_slice_t *action_slices;
+    };
+void init_arr_action_data(struct arr_action_data_t *data,int min_size,int max_size,int size,struct action_slice_t *action_slices);
+struct arr_action_data_t *make_arr_action_data(int min_size,int max_size,int size,struct action_slice_t *action_slices);
 typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {
         struct action_slice_t *action_slices;

@@ -315,43 +315,6 @@ int runtime_step(struct runtime_t *runtime){
     const char *err_msg = "";
     struct runtime_code_stack_t *code_stack = runtime->code_stack;
 
-    while(1){
-
-        // CALLER CAN NOT DETECT THIS UNTIL THEY RUN US AND WE DO THIS NO-OP,
-        // LEAVING RUNTIME->CODE_STACK NULL.
-        if(code_stack == NULL)return 0;
-
-        if(code_stack->action_slices == NULL){
-            char calling_action = code_stack->calling_action == NULL? ACTION_NONE: *code_stack->calling_action;
-            if(calling_action == ACTION_APPLY){
-                runtime->var_env = pop_runtime_env_stack(runtime->var_env);
-                runtime->upval_env = pop_runtime_env_stack(runtime->upval_env);
-            }else if(calling_action == ACTION_MKARR){
-                // Basically we want to use the macros from step() here,
-                // to POP and PUSH values etc.
-                // Also, it looks like we want runtime->stack->mkarr_size
-                // or something?.. HMMMM
-                // OR DO WE WANT ACTION_RET, ACTION_MKARR ETC? *siiigh*
-                // --AH:
-                // Each call stack can have a pointer to the action which
-                // generated it (except maybe STACK_TYPE_GLOBAL).
-                // In fact, this action pointer would replace the "type".
-                // .......this is the way to go, dude. <--- ***
-            }else if(calling_action == ACTION_FEARR){
-            }else if(calling_action == ACTION_BEARR){
-            }
-
-            code_stack = code_stack->next;
-            runtime->code_stack = code_stack;
-        }else{
-            break;
-        }
-    }
-
-    const char *action = code_stack->action;
-    if(action == NULL){err_msg = "NULL action"; goto err;}
-    // size_t action_size = get_action_size(*action);
-
     #define CASE_ACTION_MKVALUE(value) { \
         if((value) == NULL){err_msg = "Could not allocate memory for value"; goto err;} \
         struct runtime_stack_t *new_stack = make_runtime_stack((value), runtime->stack); \
@@ -382,6 +345,48 @@ int runtime_step(struct runtime_t *runtime){
     #define CASE_ACTION_POP(value_var) \
         CASE_ACTION_GET(value_var); \
         runtime->stack = pop_runtime_stack(runtime->stack);
+
+    while(1){
+
+        // CALLER CAN NOT DETECT THIS UNTIL THEY RUN US AND WE DO THIS NO-OP,
+        // LEAVING RUNTIME->CODE_STACK NULL.
+        if(code_stack == NULL)return 0;
+
+        if(code_stack->action_slices == NULL){
+            const char *calling_action = code_stack->calling_action;
+            if(calling_action == NULL){
+                // do nothing. Just makes sure we don't deref the pointer.
+            }else if(*calling_action == ACTION_APPLY){
+                runtime->var_env = pop_runtime_env_stack(runtime->var_env);
+                runtime->upval_env = pop_runtime_env_stack(runtime->upval_env);
+            }else if(*calling_action == ACTION_MKARR){
+                struct arr_action_data_t *data = &GET_ACTION_DATA(calling_action, struct arr_action_data_t);
+
+                char *value = make_value_arr(data->size);
+                if(value == NULL){err_msg="Could not allocate memory for value"; goto err;}
+
+                struct arr_t *arr = GET_VALUE_ARR(value);
+                for(int i = data->size - 1; i >= 0; i--){
+                    char *stack_value = runtime->stack->value;
+                    arr->values[i] = stack_value;
+                    attach_value(stack_value);
+                    runtime->stack = pop_runtime_stack(runtime->stack);
+                }
+                CASE_ACTION_PUSH(value);
+            }else if(*calling_action == ACTION_FEARR){
+            }else if(*calling_action == ACTION_BEARR){
+            }
+
+            code_stack = code_stack->next;
+            runtime->code_stack = code_stack;
+        }else{
+            break;
+        }
+    }
+
+    const char *action = code_stack->action;
+    if(action == NULL){err_msg = "NULL action"; goto err;}
+    // size_t action_size = get_action_size(*action);
 
     switch(*action){
 
@@ -597,11 +602,15 @@ int runtime_step(struct runtime_t *runtime){
             char *value = make_value_obj(0);
             CASE_ACTION_MKVALUE(value);
             break;
-        /*
         } case ACTION_MKARR: {
-            char *value = make_value_arr(0);
-            CASE_ACTION_MKVALUE(value);
-            break;
+            struct arr_action_data_t *data = &GET_ACTION_DATA(action, struct arr_action_data_t);
+
+            runtime_inc_action(runtime);
+            RET_IF_NZ(runtime_call_action_slice(runtime, action, data->action_slices));
+            goto dont_inc_action;
+        /*
+        } case ACTION_FEARR: {
+        } case ACTION_BEARR: {
         } case ACTION_PUSHARRFRONT: {
         } case ACTION_POPARRFRONT: {
             CASE_ACTION_GET(value0);

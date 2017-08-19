@@ -4,6 +4,34 @@
 #include "util/string_utils.h"
 
 
+/*******************
+ * ARR_ACTION_DATA *
+ *******************/
+
+#if INTERFACE
+    struct arr_action_data_t {
+        int min_size;
+        int max_size;
+        int size;
+        struct action_slice_t *action_slices;
+    };
+#endif
+
+void init_arr_action_data(struct arr_action_data_t *data, int min_size, int max_size, int size, struct action_slice_t *action_slices){
+    data->min_size = min_size;
+    data->max_size = max_size;
+    data->size = size;
+    data->action_slices = action_slices;
+}
+
+struct arr_action_data_t *make_arr_action_data(int min_size, int max_size, int size, struct action_slice_t *action_slices){
+    struct arr_action_data_t *data = malloc(sizeof(*data));
+    if(data == NULL)return NULL;
+    init_arr_action_data(data, min_size, max_size, size, action_slices);
+    return data;
+}
+
+
 
 /*******************
  * LAMBDA_TEMPLATE *

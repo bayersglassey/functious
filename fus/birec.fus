@@ -1,5 +1,9 @@
 
+# RECURSION WITH VALUES:
+
 [%dup @] =rec
+
+rec [=fac [=n (n = <=) ? 1 : n (rec fac @ n 1 -- @) * ;]] @ =fac
 
 rec [=fg $
 
@@ -18,3 +22,17 @@ rec [=fg $
 ] @ =fg
 
 fg .f 3 @ # "FGF"
+
+
+
+# WITH MACROS:
+
+&fac[=n (n 0 <=) ? 1 : n (&fac n 1 -- @) * ;]
+
+
+&f; &g;
+&f[=n (n 0 <=) ? "" : "F" (&g n 1 -- @) %append ;]
+&g[=n (n 0 <=) ? "" : "G" (&f n 1 -- @) %append ;]
+
+$f 3 @ # "FGF"
+

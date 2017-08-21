@@ -16,35 +16,35 @@
 
     # Start of get defn:
     [=self [=name
-        Y [=search [>> =i =entries
+        Y [=search [,, =i =entries
             (i 0 <) ?
                 ,err
             :
                 entries i .'
-                >> =entry_name =entry_value
+                ,, =entry_name =entry_value
                 (entry_name name ==) ? entry_value
-                : search (entries i 1 -- <<) @ ;
+                : search (entries i 1 -- =,,) @ ;
             ;
-        ]] @ (self .entries %dup %len 1 -- <<) @
+        ]] @ (self .entries %dup %len 1 -- =,,) @
     ]] =.get
 
     # Start of set defn:
     [=self [=name [=value
-        (value name <<) =new_entry
-        Y [=replace [>> =i =entries
+        (value name =,,) =new_entry
+        Y [=replace [,, =i =entries
             (i 0 <) ?
                 ' new_entry =,,
             :
                 entries i .'
-                >> =entry_name =entry_value
+                ,, =entry_name =entry_value
                 (entry_name name ==) ?
                     entries new_entry i =.'
                 :
-                    replace (entries i 1 -- <<) @
+                    replace (entries i 1 -- =,,) @
                 ;
             ;
         ]] @
-        (self .entries %dup %len <<) @
+        (self .entries %dup %len =,,) @
         self / =.entries
     ]]] =.set
 
@@ -75,10 +75,10 @@ Dict .get d @ `a @ %is_err %assert
 # [=f [=x [=z (f (x % @) @) z @]] % @] =Y
 # [=f [=z (f ,rec @) z @]] =Y
 
-# [=cond [cond ? {>> =x >> =y .} (y x ') : ;]] =swapif
-# [=cond [cond ? >> / >> / . ' : ;]] =swapif
+# [=cond [cond ? {,, =x ,, =y .} (y x ') : ;]] =swapif
+# [=cond [cond ? ,, / ,, / . ' : ;]] =swapif
 
-# (swapif cond @ (x y ') @) {>> =x >> =y .}
+# (swapif cond @ (x y ') @) {,, =x ,, =y .}
 # x y {cond ? / : ;} =y =x
 
 # &swapif{cond ? / : ;}
@@ -88,6 +88,6 @@ Dict .get d @ `a @ %is_err %assert
 # 1 2 &add
 
 # &pair{(,reach ,reach ')}  # &pair{=x =y (x y ')}
-# &unpair{>> / >> / . /}
+# &unpair{,, / ,, / . /}
 # x y &pair =p
 # p &unpair =x =y

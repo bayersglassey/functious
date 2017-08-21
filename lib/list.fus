@@ -9,7 +9,7 @@
 
 
 [nil_sym ==] =is_nil
-[>> %nip list_sym ==] =is_list
+[,, %nip list_sym ==] =is_list
 
 
 # nil:
@@ -18,13 +18,13 @@ nil_sym =nil
 # push:
 [=x
     # typecheck:
-    x >> =x_tos =x_nos
+    x ,, =x_tos =x_nos
     is_nil x_nos @
     is_list x_nos @
     || %assert
 
     # ok, build a cons cell:
-    x list_sym <<
+    x list_sym =,,
 ] =push
 
 # pop:
@@ -32,7 +32,7 @@ nil_sym =nil
     # typecheck:
     is_list x @ %assert
 
-    x >>
+    x ,,
     %drop # should be list_sym
 ] =pop
 
@@ -47,66 +47,66 @@ Y [=len [=xs
 ]] @ =len
 
 # eq:
-Y [=eq [>> =xs =ys
+Y [=eq [,, =xs =ys
     is_nil xs @ ?
         is_nil ys @
     :
-        xs >> =x =xs
-        ys >> =y =ys
+        xs ,, =x =xs
+        ys ,, =y =ys
         x y != ?
             %false
         :
-            eq xs ys << @
+            eq xs ys =,, @
         ;
     ;
 ]] @ =eq
 
 # get:
-Y [=get [>> =n =xs
+Y [=get [,, =n =xs
     # typecheck:
     n 0 >= %assert
 
     n 0 == ?
-        pop xs @ >> %nip
+        pop xs @ ,, %nip
     :
-        pop xs @ >> %drop =xs
+        pop xs @ ,, %drop =xs
         n 1 -- =n
-        get xs n << @
+        get xs n =,, @
     ;
 ]] @ =get
 
 # set:
-Y [=set [>> >> =value =n =xs
+Y [=set [,, ,, =value =n =xs
     # typecheck:
     n 0 >= %assert
 
     n 0 == ?
         push
             pop xs @
-            >> %drop value <<
+            ,, %drop value =,,
         @
     :
         # confusing! use variables plz
         push
-            pop xs @ >> %swap
-                set %swap n 1 -- value << << @
-            %swap <<
+            pop xs @ ,, %swap
+                set %swap n 1 -- value =,, =,, @
+            %swap =,,
         @
     ;
 ]] @ =set
 
 #reverse:
 [=xs
-    Y [=reverse [=args args >> =xs =ys
+    Y [=reverse [=args args ,, =xs =ys
         is_nil xs @ ?
             ys
         :
-            xs >> =x =xs
-            ys x << =ys
-            reverse ys xs << @
+            xs ,, =x =xs
+            ys x =,, =ys
+            reverse ys xs =,, @
         ;
     ]] @ =reverse
-    reverse nil xs << @
+    reverse nil xs =,, @
 ] =reverse
 
 
@@ -136,24 +136,24 @@ Y [=set [>> >> =value =n =xs
 # TESTS #
 #########
 
-List .eq List .nil List .nil << @ %assert
+List .eq List .nil List .nil =,, @ %assert
 
 List .nil =l
-List .push l `z << @ =l
-List .push l `y << @ =l
-List .push l `x << @ =l
+List .push l `z =,, @ =l
+List .push l `y =,, @ =l
+List .push l `x =,, @ =l
 
-List .get l 0 << @ `x == %assert
-List .get l 1 << @ `y == %assert
-List .get l 2 << @ `z == %assert
+List .get l 0 =,, @ `x == %assert
+List .get l 1 =,, @ `y == %assert
+List .get l 2 =,, @ `z == %assert
 
-List .set l 1 `yy << << @ =l
-List .push l "start" << @ =l
+List .set l 1 `yy =,, =,, @ =l
+List .push l "start" =,, @ =l
 
-List .get l 0 << @ "start" == %assert
-List .get l 1 << @ `x == %assert
-List .get l 2 << @ `yy == %assert
-List .get l 3 << @ `z == %assert
+List .get l 0 =,, @ "start" == %assert
+List .get l 1 =,, @ `x == %assert
+List .get l 2 =,, @ `yy == %assert
+List .get l 3 =,, @ `z == %assert
 
 
 # We're returning the List library:

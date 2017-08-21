@@ -1,9 +1,9 @@
 
 [+] =pos
 [-] =neg
-[>> //] =div
-[>> %%] =mod
-[=p (div p @) (mod p @) <<] =divmod
+[,, //] =div
+[,, %%] =mod
+[=p (div p @) (mod p @) =,,] =divmod
 
 
 (1 2 ++) 3 == %assert
@@ -18,23 +18,23 @@
 
     "Pairs-style test!" %print
 
-    [=f [>> >> >> =a =b =c =d
+    [=f [,, ,, ,, =a =b =c =d
         f d @
         f c @
         f b @
         f a @
-        << << <<
+        =,, =,, =,,
     ]] =apply4
 
     [=p
         p
-        p >> - <<
-        p >> %swap - %swap <<
-        p >> - %swap - %swap <<
-        << << <<
+        p ,, - =,,
+        p ,, %swap - %swap =,,
+        p ,, - %swap - %swap =,,
+        =,, =,, =,,
     ] =negs
 
-    negs 7 3 << @ =pp
+    negs 7 3 =,, @ =pp
 
     pp %print
     apply4 divmod @ pp @ %print
@@ -47,11 +47,11 @@
     "Arrays-style test!" %print
 
     [=f [=xs
-        (xs xs %len <<) (
-            Y [=loop [>> =n =xs
+        (xs xs %len =,,) (
+            Y [=loop [,, =n =xs
                 n 0 <= ? xs :
                     xs n ..' f /@ n =..' =xs
-                    (n 1 -- xs <<) loop /@
+                    (n 1 -- xs =,,) loop /@
                 ;
             ]] @
         ) /@
@@ -59,12 +59,12 @@
 
     [=p '
         p =,,
-        (p >> - <<) =,,
-        (p >> %swap - %swap) << =,,
-        (p >> - %swap - %swap) << =,,
+        (p ,, - =,,) =,,
+        (p ,, %swap - %swap) =,, =,,
+        (p ,, - %swap - %swap) =,, =,,
     ] =negs
 
-    negs 7 3 << @ =pp
+    negs 7 3 =,, @ =pp
 
     pp %print
     map divmod @ pp @ %print

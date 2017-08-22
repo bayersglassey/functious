@@ -24,6 +24,33 @@ ACTUALLY TODO:
 
 
 
+Aug 21
+------
+
+Arr Actions:
+
+Ok, we've got BEARR working when you push.
+But what about pop?
+We need runtime_step() of ACTION_BEARR to look @ min_size, and if negative,
+move that many values from the array onto the stack, right?
+And that also means that when exiting from the BEARR, we shouldn't just move
+data->size values from stack to array... we should move
+(data->size + data->min_size) values, *if* min_size was negative.
+
+
+Constants:
+
+&x;
+&x:(1 2 ++)
+&x  # 3
+
+Each compiler_t has an array of constants (stored as action_slices).
+Each runtime_t has a similar array, populated once when the runtime is
+constructed, by evaluating those of the compiler from which it is generated.
+There is an ACTION_CONST which has an index (pointer, whatever) into the
+runtime's array of constants, and just pushes it.
+
+
 Aug 12
 ------
 

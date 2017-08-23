@@ -1,0 +1,26 @@
+INT
+
+Simplest example:
+
+    0
+
+Assertions:
+
+    int1 + %is_int
+    int1 - %is_int
+
+    int1 int2 ++ %is_int
+    int1 int2 -- %is_int
+
+    int2 0 != ?
+        int1 int2 // %is_int
+        int1 int2 %% %is_int
+    :
+        int1 int2 // %is_err
+        int1 int2 %% %is_err
+    ;
+
+    int1 int2 <  %is_bool
+    int1 int2 <= %is_bool
+    int1 int2 >  %is_bool
+    int1 int2 >= %is_bool

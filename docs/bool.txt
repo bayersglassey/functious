@@ -1,0 +1,13 @@
+BOOL
+
+Possible values:
+
+    %true
+    %false
+
+Assertions:
+
+    bool1 ! %is_bool
+
+    bool1 bool2 && %is_bool
+    bool1 bool2 || %is_bool

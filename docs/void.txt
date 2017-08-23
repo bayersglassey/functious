@@ -1,0 +1,11 @@
+VOID
+
+Simplest example:
+
+    %void
+
+Assertions:
+
+    %void %void ==
+
+

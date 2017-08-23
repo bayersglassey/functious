@@ -1,0 +1,46 @@
+ARR
+
+Simplest example:
+
+    '
+
+Assertions:
+
+    arr1 %len 0 >=
+
+    arr1 x =<< %is_arr
+    arr1 x =>> %is_arr
+
+    arr1 %len 0 > ?
+        arr1 << %is_err ! %swap %is_arr &&
+        arr1 >> %is_err ! %swap %is_arr &&
+    :
+        arr1 << %is_err %swap %is_err
+        arr1 >> %is_err %swap %is_err
+    ;
+
+    (i 0 >=) (i arr1 %len <) && ?
+        arr1 i .' %is_err !
+        arr1 x i =.' %is_arr
+    :
+        arr1 i .' %is_err
+        arr1 x i =.' %is_err
+    ;
+
+Implementing "repeat":
+
+    [=x [=n
+        Y [=repeat [=n [=xs
+            n 0 > ?
+                repeat (n 1 --) @ (xs x >>) @
+            :
+                n 0 == ?
+                    xs
+                :
+                    %err
+                ;
+            ;
+        ]]] @ n @ ' @
+    ]] =repeat
+
+

@@ -1,0 +1,61 @@
+
+
+
+[=f [=x [=z f x %dup @ @ z @]] %dup @] =Y
+
+
+(' 1  =>> 2  =>> 3  =>> 4  =>> 5  =>>) =xs
+(' 10 =>> 20 =>> 30 =>> 40 =>> 50 =>>) =ys
+
+
+[=args
+    Y [=loop [=state
+        args .cond state @ ?
+            loop args .step state @ @
+        :
+            args .final state @
+        ;
+    ]] @ args .state0 @
+] =loop
+
+[=x [=n
+    loop ($
+        ($  ' =.xs  n =.n) =.state0
+        [.n 0 >] =.cond
+        [%dup .xs x =>> =.xs  %dup .n 1 -- =.n] =.step
+        [.xs] =.final
+    ) @
+]] =repeat
+
+"Hallo" =s
+(repeat s @ 3 @) (' s =>> s =>> s =>>) == %assert
+
+
+
+Y [=arr_copy [=args
+    args .n 0 > ?
+        args
+            %dup .to_arr
+                (args .from_arr args .from_i .')
+                (args .to_i)
+                =.'
+            =.to_arr
+            %dup .from_i 1 ++ =.from_i
+            %dup .to_i 1 ++ =.to_i
+            %dup .n 1 -- =.n
+        =args
+        arr_copy args @
+    :
+        args .to_arr
+    ;
+]] @ =arr_copy
+
+arr_copy ($
+    xs =.from_arr
+    ys =.to_arr
+    1 =.from_i
+    2 =.to_i
+    2 =.n
+) @
+(' 10 =>> 20 =>> 2 =>> 3 =>> 50 =>>) == %assert
+

@@ -1,39 +1,29 @@
 
-# Arrays:
-#     '( 1  2  3) =xs
-# xs >>( 4  5  6) =xs
-# xs <<(=x =y =z) =xs
-# xs %len 0 == %assert
-
-# Pairs:
-# x y =,, =p
-# p ,, =y =x
 
 
 [=f [=x [=z f x %dup @ @ z @]] %dup @] =Y
 
 
-'(1  2  3  4  5 ) =xs
-'(10 20 30 40 50) =ys
+(' 1  =>> 2  =>> 3  =>> 4  =>> 5  =>>) =xs
+(' 10 =>> 20 =>> 30 =>> 40 =>> 50 =>>) =ys
 
 
-
-[<<(=state0 =cond =step =final) ->
+[=args
     Y [=loop [=state
-        cond state @ ?
-            loop step state @ @
+        args .cond state @ ?
+            loop args .step state @ @
         :
-            final state @
+            args .final state @
         ;
-    ]] @ state0 @
+    ]] @ args .state0 @
 ] =loop
 
 [=x [=n
-    loop '(
-        '() n =,,
-        [,, %nip 0 >]
-        [,, =i >>(x) i 1 -- =,,]
-        [,, %drop]
+    loop ($
+        ($  ' =.xs  n =.n) =.state0
+        [.n 0 >] =.cond
+        [%dup .xs x =>> =.xs  %dup .n 1 -- =.n] =.step
+        [.xs] =.final
     ) @
 ]] =repeat
 
@@ -41,33 +31,29 @@ repeat "Hallo" @ 3 @ # array of 3 "Hallo"
 
 
 
-Y [=arr_copy [
-    <<(=from_arr =to_arr =from_i =to_i =n) ->
-    n 0 > ?
-        to_arr (from_arr from_i .') to_i =.' =to_arr
-        arr_copy '(
-            from_arr to_arr (from_i 1 ++) (to_i 1 ++) (n 1 --)
-        ) @
+Y [=arr_copy [=args
+    args .n 0 > ?
+        args
+            %dup .to_arr
+                (args .from_arr args .from_i .')
+                (args .to_i)
+                =.'
+            =.to_arr
+            %dup .from_i 1 ++ =.from_i
+            %dup .to_i 1 ++ =.to_i
+            %dup .n 1 -- =.n
+        =args
+        arr_copy args @
     :
-        to_arr
+        args .to_arr
     ;
 ]] @ =arr_copy
 
-arr_copy '(xs ys 1 2 2) @
+arr_copy ($
+    xs =.from_arr
+    ys =.to_arr
+    1 =.from_i
+    2 =.to_i
+    2 =.n
+) @
 
-[=args loop '(
-    args
-    [.n 0 >]
-    [
-        ..to_arr
-            %over =args
-            (
-                args .from_arr args .from_i .'
-            ) args .to_i =.'
-        =.to_arr
-        ..n 1 -- =.n
-    ]
-    [.to_arr]
-) @] =arr_copy
-
-arr_copy '(xs ys 1 2 2) @

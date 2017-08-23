@@ -27,7 +27,7 @@
         // first action -- also determines the "type" of the code stack:
         // calling_action == NULL ---> global stack
         // *calling_action == ACTION_APPLY ---> lambda stack
-        // *calling_action == ACTION_MKARR ---> mkarr stack
+        // *calling_action == ACTION_EMKARR ---> emkarr stack
         // ...etc
         const const char *calling_action;
 
@@ -359,7 +359,7 @@ int runtime_step(struct runtime_t *runtime){
             }else if(*calling_action == ACTION_APPLY){
                 runtime->var_env = pop_runtime_env_stack(runtime->var_env);
                 runtime->upval_env = pop_runtime_env_stack(runtime->upval_env);
-            }else if(*calling_action == ACTION_MKARR){
+            }else if(*calling_action == ACTION_EMKARR){
                 struct arr_action_data_t *data = &GET_ACTION_DATA(calling_action, struct arr_action_data_t);
 
                 char *value = make_value_arr(data->size);
@@ -373,8 +373,30 @@ int runtime_step(struct runtime_t *runtime){
                     runtime->stack = pop_runtime_stack(runtime->stack);
                 }
                 CASE_ACTION_PUSH(value);
-            }else if(*calling_action == ACTION_FEARR){
-            }else if(*calling_action == ACTION_BEARR){
+            }else if(*calling_action == ACTION_FEARR || *calling_action == ACTION_BEARR){
+                struct arr_action_data_t *data = &GET_ACTION_DATA(calling_action, struct arr_action_data_t);
+
+                printf("FEARR OR BEARR! 2\n");
+                printf("min: %i, size: %i, max: %i\n", data->min_size, data->size, data->max_size);
+
+                // !!! The following should be packaged up in a function somewhere...
+                // get_runtime_stack() or sth...
+                struct runtime_stack_t *stack = runtime->stack;
+                for(int i = 0; i < data->size; i++)stack = stack->next;
+
+                struct arr_t *arr = GET_VALUE_ARR(stack->value);
+                int old_size = arr_len(arr);
+
+                int add_size = data->size;
+                if(data->min_size < 0)add_size += data->min_size;
+
+                if(arr_resize(arr, old_size + add_size, false) < 0){err_msg="Could not resize array"; goto err;}
+                for(int i = add_size - 1; i >= 0; i--){
+                    char *stack_value = runtime->stack->value;
+                    arr->values[old_size + i] = stack_value;
+                    attach_value(stack_value);
+                    runtime->stack = pop_runtime_stack(runtime->stack);
+                }
             }
 
             code_stack = code_stack->next;
@@ -603,29 +625,46 @@ int runtime_step(struct runtime_t *runtime){
             CASE_ACTION_MKVALUE(value);
             break;
         } case ACTION_MKARR: {
+            char *value = make_value_arr(0);
+            CASE_ACTION_MKVALUE(value);
+            break;
+        } case ACTION_EMKARR: {
+            printf("EMKARR!\n");
             struct arr_action_data_t *data = &GET_ACTION_DATA(action, struct arr_action_data_t);
 
             runtime_inc_action(runtime);
             RET_IF_NZ(runtime_call_action_slice(runtime, action, data->action_slices));
             goto dont_inc_action;
-        /*
-        } case ACTION_FEARR: {
-        } case ACTION_BEARR: {
-        } case ACTION_PUSHARRFRONT: {
-        } case ACTION_POPARRFRONT: {
+        } case ACTION_FEARR: case ACTION_BEARR: {
+            printf("FEARR OR BEARR!\n");
             CASE_ACTION_GET(value0);
             if(!(VALUE_IS_ARR(value0))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
 
             struct arr_t *arr = GET_VALUE_ARR(value0);
-            if(arr_len(arr) < 1){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+            int arr_size = arr_len(arr);
+            struct arr_action_data_t *data = &GET_ACTION_DATA(action, struct arr_action_data_t);
 
-            char *value = arr_get(arr, 0);
-            runtime->stack->value = value;
+            printf("min: %i, size: %i, max: %i\n", data->min_size, data->size, data->max_size);
 
-            detach_value(value0);
-            attach_value(value);
-            break;
-        } case ACTION_PUSHARRBACK: {
+            if(data->min_size < 0){
+                if(*action == ACTION_FEARR){
+                    for(int i = data->min_size + 1; i <= 0; i++){
+                        printf("FEARR I: %i\n", i);
+                        CASE_ACTION_PUSH(arr->values[-i]);
+                    }
+                }else if(*action == ACTION_BEARR){
+                    for(int i = data->min_size + 1; i <= 0; i++){
+                        printf("BEARR I: %i\n", i);
+                        CASE_ACTION_PUSH(arr->values[arr_size + i]);
+                    }
+                }
+            }
+
+            runtime_inc_action(runtime);
+            RET_IF_NZ(runtime_call_action_slice(runtime, action, data->action_slices));
+            goto dont_inc_action;
+        } case ACTION_FPUSHARR: case ACTION_BPUSHARR: {
+
             CASE_ACTION_POP(value0);
             CASE_ACTION_GET(value1);
 
@@ -635,14 +674,49 @@ int runtime_step(struct runtime_t *runtime){
             if(new_value == NULL){err_msg = "Could not allocate memory for copied value"; goto err;}
 
             struct arr_t *arr = GET_VALUE_ARR(new_value);
-            if(arr_resize(arr, arr->n_values+1) < 0){err_msg = "Could not allocate memory for resizing array"; goto err;}
-            if(arr_set(arr, arr->n_values-1, value0) < 0){err_msg = "Could not allocate memory for setting value"; goto err;}
+
+            bool shift = true;
+            int set_pos = 0;
+            if(*action == ACTION_BPUSHARR){
+                shift = false;
+                set_pos = arr->n_values;
+            }
+
+            if(arr_resize(arr, arr->n_values+1, shift) < 0){err_msg = "Could not allocate memory for resizing array"; goto err;}
+            if(arr_set(arr, set_pos, value0)){err_msg = "Index out of bounds while setting array value"; goto err;}
 
             runtime->stack->value = new_value;
 
             break;
-        } case ACTION_POPARRBACK: {
-        */
+        } case ACTION_FPOPARR: case ACTION_BPOPARR: {
+            // right now: front assumed
+
+            CASE_ACTION_GET(value0);
+            if(!(VALUE_IS_ARR(value0))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); CASE_ACTION_PUSH_ERR(); break;}
+
+            struct arr_t *arr = GET_VALUE_ARR(value0);
+            if(arr_len(arr) < 1){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); CASE_ACTION_PUSH_ERR(); break;}
+
+            char *new_value = copy_value(value0);
+            if(new_value == NULL){err_msg = "Could not allocate memory for copied value"; goto err;}
+
+            arr = GET_VALUE_ARR(new_value);
+
+            bool shift = true;
+            int get_pos = 0;
+            if(*action == ACTION_BPOPARR){
+                shift = false;
+                get_pos = arr->n_values - 1;
+            }
+
+            char *value = arr_get(arr, get_pos);
+            if(arr_resize(arr, arr->n_values-1, shift) < 0){err_msg = "Could not allocate memory for resizing array"; goto err;}
+
+            runtime->stack->value = new_value;
+            CASE_ACTION_PUSH(value);
+
+            attach_value(value);
+            break;
         } case ACTION_MKPAIR: {
             CASE_ACTION_POP(value0);
             CASE_ACTION_POP(value1);

@@ -295,7 +295,16 @@ int obj_eq(const obj_t *obj0, const obj_t *obj1){
     };
 #endif
 
-int arr_resize(struct arr_t *arr, int n_values){
+int arr_resize(struct arr_t *arr, int n_values, bool shift){
+    int diff = n_values - arr->n_values;
+
+    if(shift && diff < 0){
+        printf("SHIFT BY %i\n", diff);
+        for(int i = 0; i < arr->n_values + diff; i++){
+            arr->values[i] = arr->values[i - diff];
+        }
+    }
+
     if(n_values == 0)arr->values = NULL;
     else{
         char **values = realloc(arr->values, sizeof(*arr->values) * n_values);
@@ -306,13 +315,20 @@ int arr_resize(struct arr_t *arr, int n_values){
         arr->values = values;
     }
     arr->n_values = n_values;
+
+    if(shift && diff > 0){
+        for(int i = arr->n_values - 1; i >= diff; i--){
+            arr->values[i] = arr->values[i - diff];
+        }
+    }
+
     return 0;
 }
 
 int init_arr(struct arr_t *arr, int n_values){
     arr->values = NULL;
     arr->n_values = 0;
-    return arr_resize(arr, n_values);
+    return arr_resize(arr, n_values, false);
 }
 
 char *arr_get(struct arr_t *arr, int i){

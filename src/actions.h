@@ -7,8 +7,8 @@
     "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", "Import", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
-    "MakeObj", "MakeArray", "EnterArrayFront", "EnterArrayBack", "MakePair", "BreakPair", \
-    "SetArray", "GetArray", "PopArray", "ArrayLength", \
+    "MakeObj", "MakeArray", "EnterMakeArray", "EnterArrayFront", "EnterArrayBack", "MakePair", "BreakPair", \
+    "SetArray", "GetArray", "PopArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "ArrayLength", \
     \
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
@@ -22,8 +22,8 @@
     BUILTIN "dup", BUILTIN "drop", BUILTIN "swap", BUILTIN "nip", BUILTIN "tuck", BUILTIN "over", "", "", \
     \
     BUILTIN "print", BUILTIN "printstack", BUILTIN "printvars", BUILTIN "printupvals", BUILTIN "breakpoint", BUILTIN "assert", \
-    "$", "", "", "", "=,,", ",,", \
-    "=.'", ".'", "..'", BUILTIN "len", \
+    "$", "'", "", "", "", "=,,", ",,", \
+    "=.'", ".'", "..'", "=<<", "<<", "=>>", ">>", BUILTIN "len", \
     \
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
@@ -37,8 +37,8 @@
     1, -1, 0, -1, 1, 1, 0, 1, \
     \
     -1, 0, 0, 0, 0, -1, \
-    1, 0, 0, 0, -1, 1, \
-    -2, -1, 0, 0, \
+    1, 1, 0, 0, 0, -1, 1, \
+    -2, -1, 0, -1, 1, -1, 1, 0, \
     \
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
@@ -84,7 +84,8 @@
         ACTION_ASSERT,
 
         ACTION_MKOBJ,         // $
-        ACTION_MKARR,         //  '(...)
+        ACTION_MKARR,         // '
+        ACTION_EMKARR,        // '(...)
         ACTION_FEARR,         // <<(...)
         ACTION_BEARR,         // >>(...)
         ACTION_MKPAIR,        // =,,
@@ -92,6 +93,10 @@
         ACTION_SETARR,        // =.'
         ACTION_GETARR,        //  .'
         ACTION_POPARR,        // ..'
+        ACTION_FPUSHARR,      // =<<
+        ACTION_FPOPARR,       //  <<
+        ACTION_BPUSHARR,      // =>>
+        ACTION_BPOPARR,       //  >>
         ACTION_LEN,
 
         ACTION_EQ,           // ==

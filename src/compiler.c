@@ -17,18 +17,11 @@
     };
 #endif
 
-void init_arr_action_data(struct arr_action_data_t *data, int min_size, int max_size, int size, struct action_slice_t *action_slices){
+void init_arr_action_data(struct arr_action_data_t *data, int min_size, int size, int max_size, struct action_slice_t *action_slices){
     data->min_size = min_size;
-    data->max_size = max_size;
     data->size = size;
+    data->max_size = max_size;
     data->action_slices = action_slices;
-}
-
-struct arr_action_data_t *make_arr_action_data(int min_size, int max_size, int size, struct action_slice_t *action_slices){
-    struct arr_action_data_t *data = malloc(sizeof(*data));
-    if(data == NULL)return NULL;
-    init_arr_action_data(data, min_size, max_size, size, action_slices);
-    return data;
 }
 
 
@@ -145,7 +138,7 @@ void print_lambda_template(const struct lambda_template_t *template){
 #   define LOCAL_STACK_TYPE_BRACE    3
 #   define LOCAL_STACK_TYPE_THEN     4
 #   define LOCAL_STACK_TYPE_ELSE     5
-#   define LOCAL_STACK_TYPE_MKARR    6
+#   define LOCAL_STACK_TYPE_EMKARR   6
 #   define LOCAL_STACK_TYPE_FEARR    7
 #   define LOCAL_STACK_TYPE_BEARR    8
     struct local_stack_node_t {
@@ -224,13 +217,13 @@ struct import_stack_node_t *make_import_stack_node(const char *filename, struct 
     return node;
 }
 
-void local_stack_set_size(struct local_stack_node_t *node, size_t new_size){
+void local_stack_set_size(struct local_stack_node_t *node, int new_size){
     node->size = new_size;
     if(new_size < node->min_size)node->min_size = new_size;
     if(new_size > node->max_size)node->max_size = new_size;
 }
-void local_stack_add_size(struct local_stack_node_t *node, size_t size){
-    size_t new_size = node->size += size;
+void local_stack_add_size(struct local_stack_node_t *node, int size){
+    int new_size = node->size + size;
     local_stack_set_size(node, new_size);
 }
 

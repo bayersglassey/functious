@@ -23,6 +23,7 @@ char get_action_from_code(const char *code,int code_len);
 char get_nameaction_from_code(const char *code,int code_len,char *ret_action,int *ret_prefix_len);
 bool is_nameaction(char action);
 bool is_varaction(char action);
+bool is_arraction(char action);
 size_t get_action_size(char action);
 void print_action(const char *action);
 typedef struct name_entry_t name_entry_t;
@@ -39,8 +40,8 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", "Import", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
-    "MakeObj", "MakeArray", "EnterArrayFront", "EnterArrayBack", "MakePair", "BreakPair", \
-    "SetArray", "GetArray", "PopArray", "ArrayLength", \
+    "MakeObj", "MakeArray", "EnterMakeArray", "EnterArrayFront", "EnterArrayBack", "MakePair", "BreakPair", \
+    "SetArray", "GetArray", "PopArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "ArrayLength", \
     \
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
@@ -53,8 +54,8 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     BUILTIN "dup", BUILTIN "drop", BUILTIN "swap", BUILTIN "nip", BUILTIN "tuck", BUILTIN "over", "", "", \
     \
     BUILTIN "print", BUILTIN "printstack", BUILTIN "printvars", BUILTIN "printupvals", BUILTIN "breakpoint", BUILTIN "assert", \
-    "$", "", "", "", "=,,", ",,", \
-    "=.'", ".'", "..'", BUILTIN "len", \
+    "$", "'", "", "", "", "=,,", ",,", \
+    "=.'", ".'", "..'", "=<<", "<<", "=>>", ">>", BUILTIN "len", \
     \
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
@@ -67,8 +68,8 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     1, -1, 0, -1, 1, 1, 0, 1, \
     \
     -1, 0, 0, 0, 0, -1, \
-    1, 0, 0, 0, -1, 1, \
-    -2, -1, 0, 0, \
+    1, 1, 0, 0, 0, -1, 1, \
+    -2, -1, 0, -1, 1, -1, 1, 0, \
     \
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
@@ -112,7 +113,8 @@ enum action_e {
         ACTION_ASSERT,
 
         ACTION_MKOBJ,         // $
-        ACTION_MKARR,         //  '(...)
+        ACTION_MKARR,         // '
+        ACTION_EMKARR,        // '(...)
         ACTION_FEARR,         // <<(...)
         ACTION_BEARR,         // >>(...)
         ACTION_MKPAIR,        // =,,
@@ -120,6 +122,10 @@ enum action_e {
         ACTION_SETARR,        // =.'
         ACTION_GETARR,        //  .'
         ACTION_POPARR,        // ..'
+        ACTION_FPUSHARR,      // =<<
+        ACTION_FPOPARR,       //  <<
+        ACTION_BPUSHARR,      // =>>
+        ACTION_BPOPARR,       //  >>
         ACTION_LEN,
 
         ACTION_EQ,           // ==
@@ -163,8 +169,7 @@ struct arr_action_data_t {
         int size;
         struct action_slice_t *action_slices;
     };
-void init_arr_action_data(struct arr_action_data_t *data,int min_size,int max_size,int size,struct action_slice_t *action_slices);
-struct arr_action_data_t *make_arr_action_data(int min_size,int max_size,int size,struct action_slice_t *action_slices);
+void init_arr_action_data(struct arr_action_data_t *data,int min_size,int size,int max_size,struct action_slice_t *action_slices);
 typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {
         struct action_slice_t *action_slices;
@@ -202,7 +207,7 @@ struct env_node_t {
 #   define LOCAL_STACK_TYPE_BRACE    3
 #   define LOCAL_STACK_TYPE_THEN     4
 #   define LOCAL_STACK_TYPE_ELSE     5
-#   define LOCAL_STACK_TYPE_MKARR    6
+#   define LOCAL_STACK_TYPE_EMKARR   6
 #   define LOCAL_STACK_TYPE_FEARR    7
 #   define LOCAL_STACK_TYPE_BEARR    8
 typedef struct local_stack_node_t local_stack_node_t;
@@ -243,8 +248,8 @@ struct env_node_t *make_env_node(struct env_node_t *next);
 struct local_stack_node_t *make_local_stack_node(int type,struct local_stack_node_t *next);
 struct code_stack_node_t *make_code_stack_node(struct code_stack_node_t *next);
 struct import_stack_node_t *make_import_stack_node(const char *filename,struct import_stack_node_t *next);
-void local_stack_set_size(struct local_stack_node_t *node,size_t new_size);
-void local_stack_add_size(struct local_stack_node_t *node,size_t size);
+void local_stack_set_size(struct local_stack_node_t *node,int new_size);
+void local_stack_add_size(struct local_stack_node_t *node,int size);
 int code_stack_push_action_slice(struct code_stack_node_t *code_stack,char *action,size_t action_size);
 int env_len(struct env_node_t *node);
 struct env_node_t *pop_env_node(struct env_node_t *node);
@@ -357,7 +362,7 @@ struct runtime_code_stack_t {
         // first action -- also determines the "type" of the code stack:
         // calling_action == NULL ---> global stack
         // *calling_action == ACTION_APPLY ---> lambda stack
-        // *calling_action == ACTION_MKARR ---> mkarr stack
+        // *calling_action == ACTION_EMKARR ---> emkarr stack
         // ...etc
         const const char *calling_action;
 
@@ -501,7 +506,7 @@ int init_obj(struct obj_t *obj,int n_items);
 char *obj_get(struct obj_t *obj,const struct name_entry_t *name);
 int obj_set(struct obj_t *obj,const struct name_entry_t *name,char *value);
 int obj_eq(const obj_t *obj0,const obj_t *obj1);
-int arr_resize(struct arr_t *arr,int n_values);
+int arr_resize(struct arr_t *arr,int n_values,bool shift);
 int init_arr(struct arr_t *arr,int n_values);
 char *arr_get(struct arr_t *arr,int i);
 int arr_len(struct arr_t *arr);

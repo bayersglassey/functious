@@ -1,15 +1,15 @@
 
 ' ' == %assert
 
-(' << %is_err %swap %is_err &&) %assert
-(' >> %is_err %swap %is_err &&) %assert
+' <<   %is_err %assert   %is_err %assert
+' >>   %is_err %assert   %is_err %assert
 
 
 
 (' 10 =>> 20 =>> 30 =>>) =xs
 
-(xs << %nip) 10 == %assert
-(xs >> %nip) 30 == %assert
+xs <<   10 == %assert   %is_arr %assert
+xs >>   30 == %assert   %is_arr %assert
 
 (xs) (' 10 =>> 20 =>> 30 =>>) == %assert
 (xs) (' 30 =<< 20 =<< 10 =<<) == %assert

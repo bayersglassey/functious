@@ -299,7 +299,6 @@ int arr_resize(struct arr_t *arr, int n_values, bool shift){
     int diff = n_values - arr->n_values;
 
     if(shift && diff < 0){
-        printf("SHIFT BY %i\n", diff);
         for(int i = 0; i < arr->n_values + diff; i++){
             arr->values[i] = arr->values[i - diff];
         }
@@ -601,7 +600,6 @@ void print_arr(const struct arr_t *arr){
 void repr_arr(int depth, const struct arr_t *arr){
     int new_depth = get_new_depth(depth);
     print_tabs(depth); printf("('");
-    print_break(depth);
 
     int n_values = arr->n_values;
     for(int i = 0; i < n_values; i++){

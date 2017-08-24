@@ -175,6 +175,9 @@ Vec (' 0 =>> 0 =>> 0 =>> 1 =>>) @ =D
 
 (A .add B @ .data) (' 1 =>> 1 =>> 0 =>> 0 =>>) == %assert
 
+(A .R  1 @) .eq B @ %assert
+(B .R -1 @) .eq A @ %assert
+
 (A .neg %void @) .eq (A .R 6 @) @ %assert
 (A .R 3 @ .R 3 @) .eq (A .R 6 @) @ %assert
 (A .R -6 @) .eq (A .R 6 @) @ %assert

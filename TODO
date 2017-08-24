@@ -1,6 +1,8 @@
     
 ACTUALLY TODO:
 
+ - "1 ( 2" compiles and runs. The result is... "1 2". Ummmm.
+
  - Negative stack size should be compiler error. "++", "%drop", etc.
 
  - Get runtime stack to use arr type?

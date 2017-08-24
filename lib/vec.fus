@@ -1,94 +1,177 @@
 
-# FUNCTIONAL UTILS:
+#####################
+# FUNCTIONAL UTILS: #
+#####################
+
+
+##############################################################################
+# Y:
 
 [=f [=x [=z f (x x @) @ z @]] %dup @] =Y
 
-[=map [=f [=xs
-    Y [=map [,, =i =xs
-        xs %len 0 == ? xs :
-            xs i ..' f /@ i =.'
-            i 1 --
-            =,, map /@
-        ;
-    ]] @
-    (xs xs %len 1 -- =,,)
-    @
+
+##############################################################################
+# Pair:
+
+($
+    [=x [=y (' x =>> y =>>)]] =.new
+    [0 .'] =.fst
+    [1 .'] =.snd
+) =Pair
+
+# test:
+(Pair .new 1 @ 2 @)
+    %dup Pair .fst %swap @ 1 == %assert
+    %dup Pair .snd %swap @ 2 == %assert
+->
+
+##############################################################################
+# map:
+
+[=f [=xs
+    Y [=map [=i [=xs
+        i 0 >= ?
+            map (i 1 --) @
+                xs
+                    f (xs i .') @
+                i =.'
+            @
+        : xs ;
+    ]]] @ (xs %len 1 --) @ xs @
 ]] =map
 
-[,, =xs =ys
-    Y [=zip [,, =i =ys
-        i 0 < ? ys :
-            ys i ..' xs i .' =,, i =.'
-            i 1 --
-            =,, zip /@
-        ;
-    ]] @
-    (ys ys %len 1 -- =,,)
-    @
+# test:
+(map [-] @ (' 1 =>> 2 =>> 3 =>>) @) (' -1 =>> -2 =>> -3 =>>) == %assert
+
+
+##############################################################################
+# Zip:
+
+[=pair
+    Pair .fst pair @ =xs
+    Pair .snd pair @ =ys
+    Y [=zip [=i [=ys
+        i 0 >= ?
+            zip (i 1 --) @
+                ys
+                    Pair .new (xs i .') @ (ys i .') @
+                i =.'
+            @
+        : ys ;
+    ]]] @ (ys %len 1 --) @ ys @
 ] =zip
 
-[,, =n =f [=xs
-    Y [=repeat [,, =n =x
-        n 0 <= ? x :
-            f x @
-            n 1 --
-            =,, repeat /@
+# test:
+(zip Pair .new
+    ('  1  =>>  2  =>>  3  =>>) @
+    (' "A" =>> "B" =>> "C" =>>) @
+@) ('
+    (Pair .new 1 @ "A" @) =>>
+    (Pair .new 2 @ "B" @) =>>
+    (Pair .new 3 @ "C" @) =>>
+) == %assert
+
+##############################################################################
+# repeat:
+
+[=n [=f [=x0
+    Y [=repeat [=n [=x
+        n 0 > ?
+            repeat
+                n 1 --
+            @
+                f x @
+            @
+        :
+            n 0 == ? x : %err ;
         ;
-    ]] @
-    xs n =,, @
-]] =repeat
+    ]]] @ n @ x0 @
+]]] =repeat
+
+# test:
+(
+    [=base [=exp
+        repeat exp @ [base **] @ 1 @
+    ]] =pow
+    (pow 2 @ 3 @) 8 ==
+) %assert
+
+
+##############################################################################
+# all:
 
 Y [=all [=xs
     xs %len 0 == ? %true :
-        xs >>(=x) =xs
-        x %not ? %false :
+        xs >> =x =xs
+        x ! ? %false :
             all xs @
         ;
     ;
 ]] @ =all
 
+# test:
+(all ' @) %assert
+(all (' %true =>> %true =>>) @) %assert
+(all (' %true =>> %false =>>) @) ! %assert
 
 
-# VEC:
+##############################################################################
+# Vec:
+
+[-] =neg
+[=pair (Pair .fst pair @) (Pair .snd pair @) ++] =add
+[=pair (Pair .fst pair @) (Pair .snd pair @) --] =sub
+[=pair (Pair .fst pair @) (Pair .snd pair @) ==] =eq
 
 Y [=Vec [=v1_data $
 
     v1_data =.data
 
     [-> Vec (map [-] @ v1_data @) @] =.neg
-    [=v2 Vec (map [,, ++] @ (zip v2 .data v1_data =,, @) @) @] =.add
-    [=v2 Vec (map [,, --] @ (zip v2 .data v1_data =,, @) @) @] =.sub
+    [=v2 Vec
+        map add @
+            zip (Pair .new v2 .data @ v1_data @) @
+        @
+    @] =.add
+    [=v2 Vec
+        map sub @
+            zip (Pair .new v2 .data @ v1_data @) @
+        @
+    @] =.sub
+
+    [=v2 all
+        map eq @
+            zip (Pair .new v2 .data @ v1_data @) @
+        @
+    @] =.eq
 
     [=n Vec
-        repeat [
-            <<(=d =c =b =a)
-            >>(
-                (d -)
-                (a)
-                (b d ++)
-                (c)
-            )
-        ] n =,, @
-        v1_data @
-    @] =R
-
-    [=v2 all (map [,, ==] @ (zip v2 .data v1_data =,, @) @) @] =.eq
+        repeat (n 12 %%) @ [
+            << =a << =b << =c << =d
+            (d -)    =>>
+            (a)      =>>
+            (b d ++) =>>
+            (c)      =>>
+        ] @ v1_data @
+    @] =.R
 
 ]] @ =Vec
 
 
+
 # UNIT VECTORS:
 
-Vec '(1 0 0 0) @ =A
-Vec '(0 1 0 0) @ =B
-Vec '(0 0 1 0) @ =C
-Vec '(0 0 0 1) @ =D
+Vec (' 1 =>> 0 =>> 0 =>> 0 =>>) @ =A
+Vec (' 0 =>> 1 =>> 0 =>> 0 =>>) @ =B
+Vec (' 0 =>> 0 =>> 1 =>> 0 =>>) @ =C
+Vec (' 0 =>> 0 =>> 0 =>> 1 =>>) @ =D
 
 
 # TESTS:
 
-A .add B @ =AB
-AB .data '(1 1 0 0) == %assert
+(A .add B @ .data) (' 1 =>> 1 =>> 0 =>> 0 =>>) == %assert
 
-A .R 3 @ .R 3 @ .eq A @ %assert
+(A .neg %void @) .eq (A .R 6 @) @ %assert
+(A .R 3 @ .R 3 @) .eq (A .R 6 @) @ %assert
+(A .R -6 @) .eq (A .R 6 @) @ %assert
 

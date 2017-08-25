@@ -46,7 +46,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
     "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsArray", \
-    "IsPair", "IsBool", "IsErr", "Rec" \
+    "IsPair", "IsBool", "IsErr", "IsVoid", "Rec", "SourceInfo" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", BUILTIN "err", BUILTIN "true", BUILTIN "false", BUILTIN "void", \
@@ -60,7 +60,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
     BUILTIN "is_int", BUILTIN "is_str", BUILTIN "is_sym", BUILTIN "is_lambda", BUILTIN "is_obj", BUILTIN "is_arr", \
-    BUILTIN "is_pair", BUILTIN "is_bool", BUILTIN "is_err", BUILTIN "is_void", BUILTIN "rec" \
+    BUILTIN "is_pair", BUILTIN "is_bool", BUILTIN "is_err", BUILTIN "is_void", BUILTIN "rec", "" \
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, 1, \
@@ -74,7 +74,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
     0, 0, 0, 0, 0, 0, \
-    0, 0, 0, 0, 1 \
+    0, 0, 0, 0, 1, 0 \
 };
 enum action_e {
         ACTION_NONE,
@@ -156,7 +156,9 @@ enum action_e {
         ACTION_IS_PAIR,
         ACTION_IS_BOOL,
         ACTION_IS_ERR,
+        ACTION_IS_VOID,
         ACTION_REC,
+        ACTION_SRCINFO,
         ACTIONS
     };
 typedef enum action_e action_e;
@@ -326,7 +328,8 @@ struct functious_compiler_t {
 #   define COMPILER_EXIT_CODE_MALFORMED_NAME          6
 #   define COMPILER_EXIT_CODE_MALFORMED_STR           7
 #   define COMPILER_EXIT_CODE_COULDNT_FIND_VARIABLE   8
-#   define COMPILER_EXIT_CODES                        9
+#   define COMPILER_EXIT_CODE_BLOCK_NOT_CLOSED        9
+#   define COMPILER_EXIT_CODES                       10
 struct functious_compiler_t *make_functious_compiler();
 int functious_compiler_new_global_env(struct functious_compiler_t *compiler);
 void functious_compiler_load_code(struct functious_compiler_t *compiler,const char *code);
@@ -382,6 +385,7 @@ void prettyprint_runtime_code_stack(struct runtime_code_stack_t *stack);
 void repr_runtime_stack(int depth,struct runtime_stack_t *stack);
 typedef struct runtime_t runtime_t;
 struct runtime_t {
+        int code_row_i;
         int debug;
         int verbosity;
         const struct nametable_t *nametable;

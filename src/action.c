@@ -119,6 +119,8 @@ size_t get_action_size(char action){
         return 1 + sizeof(struct lambda_template_t *);
     }else if(action == ACTION_THENELSE){
         return 1 + sizeof(struct action_slice_t *) * 2;
+    }else if(action == ACTION_SRCINFO){
+        return 1 + sizeof(int) * 1; // code_row_i
     }else if(is_arraction(action)){
         return 1 + sizeof(struct arr_action_data_t);
     }else if(is_varaction(action)){

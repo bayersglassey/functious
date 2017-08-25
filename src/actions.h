@@ -13,7 +13,7 @@
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
     "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsArray", \
-    "IsPair", "IsBool", "IsErr", "Rec" \
+    "IsPair", "IsBool", "IsErr", "IsVoid", "Rec", "SourceInfo" \
 };
 
 #define ACTION_KEYWORDS { \
@@ -28,7 +28,7 @@
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
     BUILTIN "is_int", BUILTIN "is_str", BUILTIN "is_sym", BUILTIN "is_lambda", BUILTIN "is_obj", BUILTIN "is_arr", \
-    BUILTIN "is_pair", BUILTIN "is_bool", BUILTIN "is_err", BUILTIN "is_void", BUILTIN "rec" \
+    BUILTIN "is_pair", BUILTIN "is_bool", BUILTIN "is_err", BUILTIN "is_void", BUILTIN "rec", "" \
 };
 
 #define ACTION_STACK_EFFECTS { \
@@ -43,7 +43,7 @@
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
     0, 0, 0, 0, 0, 0, \
-    0, 0, 0, 0, 1 \
+    0, 0, 0, 0, 1, 0 \
 };
 
 #if INTERFACE
@@ -127,7 +127,9 @@
         ACTION_IS_PAIR,
         ACTION_IS_BOOL,
         ACTION_IS_ERR,
+        ACTION_IS_VOID,
         ACTION_REC,
+        ACTION_SRCINFO,
         ACTIONS
     };
 #endif

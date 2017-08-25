@@ -23,6 +23,12 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         ADD_ACTION(action); \
         GET_ACTION_DATA(compiler->current_action - get_action_size((action)), struct name_entry_t *) = &(node)->name; \
     }
+    #define ADD_ACTION_SRCINFO() { \
+        const int action = ACTION_SRCINFO; \
+        ADD_ACTION(action); \
+        int *data = &GET_ACTION_DATA(compiler->current_action - get_action_size((action)), int); \
+        data[0] = compiler->code_row_i; \
+    }
     #define ADD_VARACTION(action, var_i) { \
         ADD_ACTION(action); \
         GET_ACTION_DATA(compiler->current_action - get_action_size((action)), int) = (var_i); \
@@ -98,6 +104,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             compiler->local_stack = new_local_stack;
             compiler->code_stack = new_code_stack;
 
+            ADD_ACTION_SRCINFO();
+
             goto show_debug;
         }else if(CMP_TOKEN(token, 1, ":")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_THEN){LOCAL_STACK_ERROR("ELSE", "Wrong closing token", COMPILER_EXIT_CODE_WRONG_CLOSING_TOKEN);}
@@ -109,6 +117,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
 
             compiler->local_stack = new_local_stack;
             compiler->code_stack = new_code_stack;
+
+            ADD_ACTION_SRCINFO();
 
             goto show_debug;
         }else if(CMP_TOKEN(token, 1, ";")){
@@ -155,6 +165,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             \
             compiler->local_stack = new_local_stack; \
             compiler->code_stack = new_code_stack; \
+            \
+            ADD_ACTION_SRCINFO(); \
         }
 
         #define ARR_ACTION_CLOSE(arr_action) { \
@@ -177,6 +189,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_PAREN, compiler->local_stack);
             if(new_local_stack == NULL)return -1;
             compiler->local_stack = new_local_stack;
+            ADD_ACTION_SRCINFO();
             goto show_debug;
         }else if(CMP_TOKEN(token, 2, "'(")){
             ARR_ACTION_OPEN(LOCAL_STACK_TYPE_EMKARR);
@@ -213,6 +226,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             // if(new_var_env == NULL)return -1;
             compiler->local_stack = new_local_stack;
             // compiler->var_env = new_var_env;
+            ADD_ACTION_SRCINFO();
             goto show_debug;
         }else if(CMP_TOKEN(token, 1, "}")){
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACE){LOCAL_STACK_ERROR("}", "Wrong closing token", COMPILER_EXIT_CODE_WRONG_CLOSING_TOKEN);}
@@ -237,6 +251,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             compiler->code_stack = new_code_stack;
             compiler->var_env = new_var_env;
             compiler->upval_env = new_upval_env;
+
+            ADD_ACTION_SRCINFO();
 
             goto show_debug;
         }else if(CMP_TOKEN(token, 1, "]")){

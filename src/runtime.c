@@ -146,6 +146,7 @@ void repr_runtime_stack(int depth, struct runtime_stack_t *stack){
 
 #if INTERFACE
     struct runtime_t {
+        int code_row_i;
         int debug;
         int verbosity;
         const struct nametable_t *nametable;
@@ -161,6 +162,7 @@ struct runtime_t *make_runtime(const struct nametable_t *nametable, struct actio
     struct runtime_t *runtime = malloc(sizeof(*runtime));
     if(runtime == NULL)goto err;
 
+    runtime->code_row_i = 0;
     runtime->code_stack = NULL;
     runtime->var_env = NULL;
     runtime->upval_env = NULL;
@@ -884,6 +886,15 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_IS_ERR: {
             CASE_ACTION_IS(VALUE_TYPE_ERR);
             break;
+        } case ACTION_IS_VOID: {
+            CASE_ACTION_IS(VALUE_TYPE_VOID);
+            break;
+        }
+
+        case ACTION_SRCINFO: {
+            int *data = &GET_ACTION_DATA(action, int);
+            runtime->code_row_i = data[0];
+            break;
         }
 
         //case ACTION_REC: {
@@ -899,7 +910,7 @@ int runtime_step(struct runtime_t *runtime){
 dont_inc_action:
     return 0;
 err:
-    printf("ERROR: At ");
+    printf("ERROR: In block starting row %i, at action ", runtime->code_row_i + 1);
     print_action(action);
     printf(": %s\n", err_msg);
     return -1;

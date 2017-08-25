@@ -108,6 +108,10 @@ bool is_arraction(char action){
     return action == ACTION_EMKARR || action == ACTION_FEARR || action == ACTION_BEARR;
 }
 
+bool action_is_visible(char action){
+    return action != ACTION_SRCINFO;
+}
+
 size_t get_action_size(char action){
     if(action == ACTION_LITERAL){
         return 1 + sizeof(char *);
@@ -244,8 +248,10 @@ void repr_action_slice(int depth, const struct name_entry_t **var_names, const s
         for(int i=0; i < action_slice->actions_len;){
             const char *action = actions + i;
             size_t action_size = get_action_size(*action);
-            if(first)first=false;
-            else print_separator(depth);
+            if(action_is_visible(*action)){
+                if(first)first=false;
+                else print_separator(depth);
+            }
             repr_action(depth, var_names, upval_names, action);
             i += action_size;
         }

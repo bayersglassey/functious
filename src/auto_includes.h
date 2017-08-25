@@ -24,6 +24,7 @@ char get_nameaction_from_code(const char *code,int code_len,char *ret_action,int
 bool is_nameaction(char action);
 bool is_varaction(char action);
 bool is_arraction(char action);
+bool action_is_visible(char action);
 size_t get_action_size(char action);
 void print_action(const char *action);
 typedef struct name_entry_t name_entry_t;

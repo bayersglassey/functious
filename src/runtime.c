@@ -927,6 +927,7 @@ int runtime_step(struct runtime_t *runtime){
 
             char *new_s = malloc(len + 1);
             if(new_s == NULL){err_msg="Could not allocate memory for string"; goto err;}
+            new_s[len] = '\0';
             for(int i = 0; i < len; i++){
                 char *value_int = arr->values[i];
                 if(!VALUE_IS_INT(value_int) || GET_VALUE_INT(value_int)->i == 0){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}

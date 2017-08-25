@@ -154,6 +154,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             thenelse_action_slices[0] = then_action_slices;
             thenelse_action_slices[1] = else_action_slices;
 
+            ADD_ACTION_SRCINFO();
+
             goto show_debug;
         }
 
@@ -182,6 +184,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             ADD_ACTION_FORCE_PUSH_ACTION_SLICE(arr_action); \
             struct arr_action_data_t *data = &GET_ACTION_DATA(compiler->current_action - get_action_size(arr_action), struct arr_action_data_t); \
             init_arr_action_data(data, min_size, size, max_size, action_slices); \
+            \
+            ADD_ACTION_SRCINFO(); \
         }
 
         // PARENS
@@ -205,6 +209,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 if(compiler->local_stack->size != 1){LOCAL_STACK_ERROR(")", "Stack size != 1", COMPILER_EXIT_CODE_STACK_SIZE_NOT_ONE);}
                 compiler->local_stack = pop_local_stack(compiler->local_stack);
                 local_stack_add_size(compiler->local_stack, 1);
+                ADD_ACTION_SRCINFO();
                 goto show_debug;
             }else if(compiler->local_stack->type == LOCAL_STACK_TYPE_EMKARR){
                 ARR_ACTION_CLOSE(ACTION_EMKARR);
@@ -232,6 +237,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_BRACE){LOCAL_STACK_ERROR("}", "Wrong closing token", COMPILER_EXIT_CODE_WRONG_CLOSING_TOKEN);}
             compiler->local_stack = pop_local_stack(compiler->local_stack);
             // compiler->var_env = pop_env_node(compiler->var_env);
+            ADD_ACTION_SRCINFO();
             goto show_debug;
         }
 
@@ -335,6 +341,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             char *new_action = compiler->current_action - new_action_size;
             GET_ACTION_DATA(new_action, struct lambda_template_t *) = template;
             //RET_IF_NZ(code_stack_push_action_slice(compiler->code_stack, new_action, new_action_size));
+
+            ADD_ACTION_SRCINFO();
 
             goto show_debug;
         }

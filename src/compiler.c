@@ -587,7 +587,8 @@ struct nametable_node_t *nametable_get(struct nametable_t *table, const char *na
 #   define COMPILER_EXIT_CODE_MALFORMED_NAME          6
 #   define COMPILER_EXIT_CODE_MALFORMED_STR           7
 #   define COMPILER_EXIT_CODE_COULDNT_FIND_VARIABLE   8
-#   define COMPILER_EXIT_CODES                        9
+#   define COMPILER_EXIT_CODE_BLOCK_NOT_CLOSED        9
+#   define COMPILER_EXIT_CODES                       10
 #endif
 
 struct functious_compiler_t *make_functious_compiler(){
@@ -799,6 +800,8 @@ void functious_compiler_print_exit_code(struct functious_compiler_t *compiler, i
             printf("MALFORMED_STR\n"); break;
         case COMPILER_EXIT_CODE_COULDNT_FIND_VARIABLE:
             printf("COULDNT_FIND_VARIABLE\n"); break;
+        case COMPILER_EXIT_CODE_BLOCK_NOT_CLOSED:
+            printf("CODE_BLOCK_NOT_CLOSED\n"); break;
         default:
             fprintf(stderr, "ERROR: Unrecognized exit code: %i\n", exit_code); break;
     }

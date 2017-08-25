@@ -1,0 +1,39 @@
+
+65  =_A
+90  =_Z
+97  =_a
+122 =_z
+
+[=f [=x [=z f x x @ @ z @]] %dup @] =Y
+
+[=f [=xs
+    Y [=map [=i [=xs
+        i 0 >= ?
+            map (i 1 --) @
+                xs
+                    f (xs i .') @
+                i =.'
+            @
+    : xs ;
+    ]]] @ (xs %len 1 --) @ xs @
+]] =map
+
+[=f [=s map f @ s %str2arr @ %arr2str]] =strmap
+
+
+[=c (c _A >=) (c _Z <=) &&] =cisupper
+[=c (c _a >=) (c _z <=) &&] =cislower
+
+[=c cisupper c @ ? c (_A _a --) -- : c ;] =ctolower
+[=c cislower c @ ? c (_A _a --) ++ : c ;] =ctoupper
+
+
+strmap cislower @ =islower
+strmap cisupper @ =isupper
+
+strmap ctolower @ =tolower
+strmap ctoupper @ =toupper
+
+
+(tolower "Asd" @) "asd" == %assert
+(toupper "Asd" @) "ASD" == %assert

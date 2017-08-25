@@ -46,7 +46,9 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
     "IsInt", "IsStr", "IsSym", "IsLambda", "IsObj", "IsArray", \
-    "IsPair", "IsBool", "IsErr", "IsVoid", "Rec", "SourceInfo" \
+    "IsPair", "IsBool", "IsErr", "IsVoid", "Rec", "SourceInfo", \
+    \
+    "Str2Arr", "Arr2Str" \
 };
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", BUILTIN "err", BUILTIN "true", BUILTIN "false", BUILTIN "void", \
@@ -60,7 +62,9 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
     BUILTIN "is_int", BUILTIN "is_str", BUILTIN "is_sym", BUILTIN "is_lambda", BUILTIN "is_obj", BUILTIN "is_arr", \
-    BUILTIN "is_pair", BUILTIN "is_bool", BUILTIN "is_err", BUILTIN "is_void", BUILTIN "rec", "" \
+    BUILTIN "is_pair", BUILTIN "is_bool", BUILTIN "is_err", BUILTIN "is_void", BUILTIN "rec", "", \
+    \
+    BUILTIN "str2arr", BUILTIN "arr2str" \
 };
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, 1, \
@@ -74,7 +78,9 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
     0, 0, 0, 0, 0, 0, \
-    0, 0, 0, 0, 1, 0 \
+    0, 0, 0, 0, 1, 0, \
+    \
+    0, 0 \
 };
 enum action_e {
         ACTION_NONE,
@@ -159,6 +165,10 @@ enum action_e {
         ACTION_IS_VOID,
         ACTION_REC,
         ACTION_SRCINFO,
+
+        ACTION_STR2ARR,
+        ACTION_ARR2STR,
+
         ACTIONS
     };
 typedef enum action_e action_e;
@@ -533,6 +543,7 @@ int int_mul(const int_t *ii0,const int_t *ii1);
 int int_div(const int_t *ii0,const int_t *ii1);
 int int_mod(const int_t *ii0,const int_t *ii1);
 int int_pow(const int_t *ii0,const int_t *ii1);
+int str_len(const str_t *ss);
 int str_eq(const str_t *ss0,const str_t *ss1);
 char *make_value_void();
 char *make_value_err();

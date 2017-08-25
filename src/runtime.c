@@ -899,6 +899,48 @@ int runtime_step(struct runtime_t *runtime){
 
         //case ACTION_REC: {
 
+        case ACTION_STR2ARR: {
+            CASE_ACTION_GET(value0);
+
+            if(!VALUE_IS_STR(value0)){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+            struct str_t *str = GET_VALUE_STR(value0);
+            int len = str_len(str);
+
+            char *new_value = make_value_arr(len);
+            if(new_value == NULL){err_msg="Could not allocate memory for value"; goto err;}
+            struct arr_t *new_arr = GET_VALUE_ARR(new_value);
+            for(int i = 0; i < len; i++){
+                int c_as_i = (int)(str->s[i]);
+                char *new_int = make_value_int(c_as_i);
+                if(new_int == NULL){err_msg="Could not allocate memory for value"; goto err;}
+                new_arr->values[i] = new_int;
+            }
+
+            runtime->stack->value = new_value;
+            break;
+        } case ACTION_ARR2STR: {
+            CASE_ACTION_GET(value0);
+
+            if(!VALUE_IS_ARR(value0)){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+            struct arr_t *arr = GET_VALUE_ARR(value0);
+            int len = arr_len(arr);
+
+            char *new_s = malloc(len + 1);
+            if(new_s == NULL){err_msg="Could not allocate memory for string"; goto err;}
+            for(int i = 0; i < len; i++){
+                char *value_int = arr->values[i];
+                if(!VALUE_IS_INT(value_int) || GET_VALUE_INT(value_int)->i == 0){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+                char i_as_c = (char)(GET_VALUE_INT(value_int)->i);
+                new_s[i] = i_as_c;
+            }
+
+            char *new_value = make_value_str(new_s);
+            if(new_value == NULL){err_msg="Could not allocate memory for value"; goto err;}
+
+            runtime->stack->value = new_value;
+            break;
+        }
+
         default: {
             err_msg = "Action not implemented";
             goto err;

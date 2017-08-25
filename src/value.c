@@ -410,6 +410,9 @@ int int_pow(const int_t *ii0, const int_t *ii1){return INT_POW(ii0->i, ii1->i);}
     };
 #endif
 
+int str_len(const str_t *ss){
+    return strlen(ss->s);
+}
 
 int str_eq(const str_t *ss0, const str_t *ss1){
     return strcmp(ss0->s, ss1->s) == 0;

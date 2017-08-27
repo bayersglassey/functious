@@ -1,8 +1,0 @@
-
-"STRING"
-
-"abc" "abc" == # %true
-"abc" "ABC" == # %false
-
-"quote\"mark"
-"new\nline"

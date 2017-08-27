@@ -57,7 +57,7 @@
         ACTION_NONE,
         ACTION_APPLY,       // @
         ACTION_MKLAMBDA,    // [...]
-        ACTION_LITERAL,     // 123 "abc" [...]
+        ACTION_LITERAL,     // 123 "abc" `x
         ACTION_COMMENT,     // # comment
         ACTION_ERR,
         ACTION_TRUE,

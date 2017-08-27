@@ -8,6 +8,6 @@ Assertions:
 
     [] x @ x ==
 
-    [] [] !=  # IS THIS REALLY INESCAPABLE? OR [] [] %is_err ???
+    [] [] !=  # IS THIS REALLY INESCAPABLE? OR [] [] %is_err ??? -- I believe the latter.
 
 

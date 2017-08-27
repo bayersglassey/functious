@@ -1,0 +1,10 @@
+STR
+
+Simplest example:
+
+    ""
+
+Assertions:
+
+    str1 %str2arr %arr2str str1 == %assert
+

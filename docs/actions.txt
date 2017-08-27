@@ -1,0 +1,102 @@
+
+GENERAL:
+
+stack
+    %dup
+    %drop # ->
+    %swap
+    %over
+    %nip
+    %tuck
+
+debug
+    %print
+    %printstack
+    %printvars
+    %printupvals
+    %breakpoint
+    %assert
+
+other
+    x
+    =x
+    ~import.fus
+    ()
+    {}
+
+
+BY TYPE:
+
+void
+    %void
+    %is_void
+
+bool
+    %is_bool
+    %true
+    %false
+    !
+    &&
+    ||
+    ==
+    !=
+    ?:;
+
+int
+    %is_int
+    0
+    +
+    -
+    ++
+    --
+    **
+    //
+    %%
+    ^^ # ???
+    ==
+    !=
+    <
+    <=
+    >
+    >=
+
+err
+    %is_err
+    %err
+
+sym
+    %is_sym
+    `x
+    ==
+    !=
+
+obj
+    %is_obj
+    $
+    .x
+    =.x
+
+arr
+    %is_arr
+    %len
+    %repeat
+    %concat
+    '
+    .'
+    =.'
+    <<
+    =<<
+    >>
+    =>>
+
+lambda
+    %is_lambda
+    []
+    @
+
+str
+    %is_str
+    %str2arr
+    %arr2str
+    ""
+

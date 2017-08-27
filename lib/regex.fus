@@ -1,5 +1,7 @@
 
-# regexes are functions from streams to arrs of objs with keys .regex and .stream.
+# streams are objs storing an arr and start/end offsets into it.
+
+# regexes are functions from streams to arrs of regex/stream pairs.
 
 # "nodes" are functions from regexes to regexes.
 # (They're like a "disconnected" regex, missing its "next" pointer.)
@@ -9,6 +11,7 @@
 
 ($
     [=arr ($ arr =.arr 0 =.start arr %len =.end)] =.new
+    [=stream stream .end stream .start --] =.len
     [=stream stream .arr stream .start .'] =.head
     [=stream stream (stream .start 1 ++) =.start] =.tail
 ) =Stream
@@ -17,34 +20,37 @@
 [=stream sym_success] =success
 
 [=c [=next [=stream
-    Stream .head stream @ c == ?
-        Stream .tail stream @ =stream
-        ' ($ next =.node stream =.stream) =>>
-    :
-        '
+    Stream .len stream @ 0 <= ? ' :
+        Stream .head stream @ c != ? ' :
+            Stream .tail stream @ =stream
+            ' ($ next =.regex stream =.stream) =>>
+        ;
     ;
 ]]] =exact
 
+[=nodes [=next [=stream
+    flatten
+        map [=node
+            node next @ stream @
+        ] @ nodes @
+    @
+]]] =choice
+
 [=node1 [=node2 [=next
-    node1 next @ =node1
-    node2 next @ =node2
+    node1 next @ =regex1
+    node2 next @ =regex2
     [=stream
-        Stream .tail stream @ =stream
-        ('
-            ($ node1 =.node stream =.stream) =>>
-            ($ node1 =.node stream =.stream) =>>
-        )
+        regex1 stream @
+        regex2 stream @
+        %concat
     ]
 ]]] =split
 
 [=node1 [=next
     node1 next @ =regex1
     Y [=regex1_star [=stream
-        Stream .tail stream @ =stream
-        ('
-            ($ regex1 =.regex stream =.stream) =>>
-            ($ regex1_star =.regex stream =.stream) =>>
-        )
+        regex1 stream @
+        ($ regex1_star =.regex stream =.stream) =>>
     ]] @
 ]] =star
 
@@ -61,7 +67,7 @@
         new_state %len 0 == ?
             %false
         :
-            any new_state @ success_marker @ ?
+            any [success_marker ==] @ new_state @ ?
                 %true
             :
                 loop new_state @
@@ -71,8 +77,10 @@
 ]] =run
 
 ($
+    seq =.seq
     exact =.exact
     split =.split
+    choice =.choice
     star =.star
     run =.run
 ) =Regex
@@ -89,6 +97,11 @@ exact A @
             success
         @
     @
+@ =r
+seq '
+    exact A @ =>>
+    exact B @ =>>
+    exact C @ =>>
 @ =r
 run r @ "abc" @ %assert
 run r @ "abx" @ ! %assert
@@ -108,6 +121,16 @@ exact A @
             success
         @
     @
+@ =r
+seq '
+    exact A @ =>
+    choice '
+        exact B @
+        exact C @
+    @ =>>
+    star
+        exact A @
+    @ =>>
 @ =r
 run r @ "ab" @ %assert
 run r @ "ac" @ %assert

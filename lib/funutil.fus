@@ -1,0 +1,171 @@
+
+#####################
+# FUNCTIONAL UTILS: #
+#####################
+
+
+##############################################################################
+# Y:
+
+[=f [=x [=z f (x %dup @) @ z @]] %dup @] =Y
+
+
+##############################################################################
+# Pair:
+
+($
+    [=x [=y (' x =>> y =>>)]] =.new
+    [0 .'] =.fst
+    [1 .'] =.snd
+) =Pair
+
+# test:
+(Pair .new 1 @ 2 @)
+    %dup Pair .fst %swap @ 1 == %assert
+    %dup Pair .snd %swap @ 2 == %assert
+->
+
+##############################################################################
+# map:
+
+[=f [=xs
+    Y [=map [=i [=xs
+        i 0 >= ?
+            map (i 1 --) @
+                xs
+                    f (xs i .') @
+                i =.'
+            @
+        : xs ;
+    ]]] @ (xs %len 1 --) @ xs @
+]] =map
+
+# test:
+(map [-] @ (' 1 =>> 2 =>> 3 =>>) @) (' -1 =>> -2 =>> -3 =>>) == %assert
+
+
+##############################################################################
+# foldl, sum, product, flatten:
+
+[=state0 [=step [=xs
+    xs %len =xs_len
+    Y [=foldl [=i [=state
+        i xs_len >= ? state :
+            foldl (i 1 ++) @
+                step state @ (xs i .') @
+            @
+        ;
+    ]]] @ 0 @ state0 @
+]]] =foldl
+
+[=state0 [=step [=xs
+    xs %len =xs_len
+    Y [=foldl [=i [=state
+        i 0 < ? state :
+            foldl (i 1 --) @
+                step state @ (xs i .') @
+            @
+    ;
+    ]]] @ (xs_len 1 --) @ state0 @
+]]] =foldr
+
+foldl 0 @ [=x [x ++]] @ =sum
+foldl 1 @ [=x [x **]] @ =product
+foldl ' @ [=x [x %swap %concat]] @ =flatten
+
+# tests:
+sum (' 1 =>> 2 =>>) @ 3 == %assert
+product (' 1 =>> 2 =>>) @ 2 == %assert
+flatten ('
+    (' 1 =>> 2 =>>) =>>
+    (' 3 =>>) =>>
+    (' 4 =>> 5 =>>) =>>
+    (') =>>
+) @ (' 1 =>> 2 =>> 3 =>> 4 =>> 5 =>>) == %assert
+
+
+##############################################################################
+# zip:
+
+[=pair
+    Pair .fst pair @ =xs
+    Pair .snd pair @ =ys
+    Y [=zip [=i [=ys
+        i 0 >= ?
+            zip (i 1 --) @
+                ys
+                    Pair .new (xs i .') @ (ys i .') @
+                i =.'
+            @
+        : ys ;
+    ]]] @ (ys %len 1 --) @ ys @
+] =zip
+
+# test:
+(zip Pair .new
+    ('  1  =>>  2  =>>  3  =>>) @
+    (' "A" =>> "B" =>> "C" =>>) @
+@) ('
+    (Pair .new 1 @ "A" @) =>>
+    (Pair .new 2 @ "B" @) =>>
+    (Pair .new 3 @ "C" @) =>>
+) == %assert
+
+##############################################################################
+# repeat:
+
+[=n [=f [=x0
+    Y [=repeat [=n [=x
+        n 0 > ?
+            repeat
+                n 1 --
+            @
+                f x @
+            @
+        :
+            n 0 == ? x : %err ;
+        ;
+    ]]] @ n @ x0 @
+]]] =repeat
+
+# test:
+(
+    [=base [=exp
+        repeat exp @ [base **] @ 1 @
+    ]] =pow
+    (pow 2 @ 3 @) 8 ==
+) %assert
+
+
+##############################################################################
+# all, any:
+
+Y [=all [=xs
+    xs %len 0 == ? %true :
+        xs >> =x =xs
+        x ! ? %false :
+            all xs @
+        ;
+    ;
+]] @ =all
+
+Y [=any [=xs
+    xs %len 0 == ? %false :
+        xs >> =x =xs
+        x ? %true :
+            any xs @
+        ;
+    ;
+]] @ =any
+
+# test:
+(all ' @) %assert
+(all (' %true =>> %true =>>) @) %assert
+(all (' %true =>> %false =>>) @) ! %assert
+(all (' %false =>> %false =>>) @) ! %assert
+(any ' @) ! %assert
+(any (' %true =>> %true =>>) @) %assert
+(any (' %true =>> %false =>>) @) %assert
+(any (' %false =>> %false =>>) @) ! %assert
+
+

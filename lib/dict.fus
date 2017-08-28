@@ -18,7 +18,7 @@
     [=self [=name
         Y [=search [,, =i =entries
             (i 0 <) ?
-                ,err
+                %err
             :
                 entries i .'
                 ,, =entry_name =entry_value
@@ -45,7 +45,7 @@
             ;
         ]] @
         (self .entries %dup %len =,,) @
-        self / =.entries
+        self %swap =.entries
     ]]] =.set
 
 ) =Dict

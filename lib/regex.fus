@@ -7,7 +7,93 @@
 # (They're like a "disconnected" regex, missing its "next" pointer.)
 
 
+
+#####################
+# FUNCTIONAL UTILS: #
+#####################
+
+##############################################################################
+# Y:
+
 [=f [=x [=z f (x %dup @) @ z @]] %dup @] =Y
+
+
+##############################################################################
+# map:
+
+[=f [=xs
+    Y [=map [=i [=xs
+        i 0 >= ?
+            map (i 1 --) @
+                xs
+                    f (xs i .') @
+                i =.'
+            @
+    : xs ;
+    ]]] @ (xs %len 1 --) @ xs @
+]] =map
+
+# test:
+(map [-] @ (' 1 =>> 2 =>> 3 =>>) @) (' -1 =>> -2 =>> -3 =>>) == %assert
+
+
+##############################################################################
+# foldl, sum, product, flatten:
+
+[=state0 [=step [=xs
+    xs %len =xs_len
+    Y [=foldl [=i [=state
+        i xs_len >= ? state :
+            foldl (i 1 ++) @
+                step state @ (xs i .') @
+            @
+        ;
+    ]]] @ 0 @ state0 @
+]]] =foldl
+
+[=state0 [=step [=xs
+    xs %len =xs_len
+    Y [=foldl [=i [=state
+        i 0 < ? state :
+            foldl (i 1 --) @
+                step state @ (xs i .') @
+            @
+        ;
+    ]]] @ (xs_len 1 --) @ state0 @
+]]] =foldr
+
+foldl 0 @ [=x [x ++]] @ =sum
+foldl 1 @ [=x [x **]] @ =product
+foldl ' @ [=x [x %swap %concat]] @ =flatten
+
+##############################################################################
+# any:
+
+Y [=any [=xs
+    xs %len 0 == ? %false :
+        xs >> =x =xs
+        x ? %true :
+            any xs @
+        ;
+    ;
+]] @ =any
+
+# test:
+(any ' @) ! %assert
+(any (' %true =>> %true =>>) @) %assert
+(any (' %true =>> %false =>>) @) %assert
+(any (' %false =>> %false =>>) @) ! %assert
+
+
+##############################################################################
+#
+#
+#
+#
+#
+
+
+
 
 ($
     [=arr ($ arr =.arr 0 =.start arr %len =.end)] =.new
@@ -27,6 +113,14 @@
         ;
     ;
 ]]] =exact
+
+[=nodes [=next [=stream
+    flatten
+        foldr next @
+            [=node [=next node next @]]
+        @ nodes @
+    @
+]]] =seq
 
 [=nodes [=next [=stream
     flatten
@@ -54,7 +148,7 @@
     ]] @
 ]] =star
 
-[=regex [=stream
+[=node (node success @) =regex [=stream
     (' ($ regex =.regex stream =.stream) =>>) =state0
     Y [=loop [=state
         flatten
@@ -67,7 +161,7 @@
         new_state %len 0 == ?
             %false
         :
-            any [success_marker ==] @ new_state @ ?
+            any [sym_success ==] @ new_state @ ?
                 %true
             :
                 loop new_state @
@@ -97,16 +191,16 @@ exact A @
             success
         @
     @
-@ =r
+@ =r1
 seq '
     exact A @ =>>
     exact B @ =>>
     exact C @ =>>
-@ =r
-run r @ "abc" @ %assert
-run r @ "abx" @ ! %assert
-run r @ "xbc" @ ! %assert
-run r @ "" @ ! %assert
+@ =r10
+#run r1 @ "abc" @ %assert
+#run r1 @ "abx" @ ! %assert
+#run r1 @ "xbc" @ ! %assert
+#run r1 @ "" @ ! %assert
 
 # "a(b|c)a*"
 exact A @
@@ -121,23 +215,23 @@ exact A @
             success
         @
     @
-@ =r
+@ =r2
 seq '
-    exact A @ =>
+    exact A @ =>>
     choice '
-        exact B @
-        exact C @
+        exact B @ =>>
+        exact C @ =>>
     @ =>>
     star
         exact A @
     @ =>>
-@ =r
-run r @ "ab" @ %assert
-run r @ "ac" @ %assert
-run r @ "aba" @ %assert
-run r @ "abaa" @ %assert
-run r @ "xb" @ ! %assert
-run r @ "" @ ! %assert
+@ =r20
+#run r2 @ "ab" @ %assert
+#run r2 @ "ac" @ %assert
+#run r2 @ "aba" @ %assert
+#run r2 @ "abaa" @ %assert
+#run r2 @ "xb" @ ! %assert
+#run r2 @ "" @ ! %assert
 
 # return the library:
 Regex

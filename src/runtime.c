@@ -783,6 +783,17 @@ int runtime_step(struct runtime_t *runtime){
             char *value = make_value_int(arr->n_values);
             CASE_ACTION_MKVALUE(value);
             break;
+        } case ACTION_CONCAT: {
+            CASE_ACTION_POP(value0);
+            CASE_ACTION_GET(value1);
+
+            if(!VALUE_IS_ARR(value0) || !VALUE_IS_ARR(value1)){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+
+            struct arr_t *arr0 = GET_VALUE_ARR(value0);
+            struct arr_t *arr1 = GET_VALUE_ARR(value1);
+            copy_value(value1);
+            arr_concat(arr1, arr0);
+            break;
         }
 
         #define CASE_ACTION_UNOP(op, T0, t1) { \

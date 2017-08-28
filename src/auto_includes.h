@@ -42,7 +42,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
     "MakeObj", "MakeArray", "EnterMakeArray", "EnterArrayFront", "EnterArrayBack", "MakePair", "BreakPair", \
-    "SetArray", "GetArray", "PopArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "ArrayLength", \
+    "SetArray", "GetArray", "PopArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "ArrayLength", "Concatenate", \
     \
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
@@ -58,7 +58,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     \
     BUILTIN "print", BUILTIN "printstack", BUILTIN "printvars", BUILTIN "printupvals", BUILTIN "breakpoint", BUILTIN "assert", \
     "$", "'", "", "", "", "=,,", ",,", \
-    "=.'", ".'", "..'", "=<<", "<<", "=>>", ">>", BUILTIN "len", \
+    "=.'", ".'", "..'", "=<<", "<<", "=>>", ">>", BUILTIN "len", BUILTIN "concat", \
     \
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
@@ -74,7 +74,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     \
     -1, 0, 0, 0, 0, -1, \
     1, 1, 0, 0, 0, -1, 1, \
-    -2, -1, 0, -1, 1, -1, 1, 0, \
+    -2, -1, 0, -1, 1, -1, 1, 0, -1, \
     \
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
@@ -87,7 +87,7 @@ enum action_e {
         ACTION_NONE,
         ACTION_APPLY,       // @
         ACTION_MKLAMBDA,    // [...]
-        ACTION_LITERAL,     // 123 "abc" [...]
+        ACTION_LITERAL,     // 123 "abc" `x
         ACTION_COMMENT,     // # comment
         ACTION_ERR,
         ACTION_TRUE,
@@ -134,6 +134,7 @@ enum action_e {
         ACTION_BPUSHARR,      // =>>
         ACTION_BPOPARR,       //  >>
         ACTION_LEN,
+        ACTION_CONCAT,
 
         ACTION_EQ,           // ==
         ACTION_NE,           // !=
@@ -526,6 +527,7 @@ int init_arr(struct arr_t *arr,int n_values);
 char *arr_get(struct arr_t *arr,int i);
 int arr_len(struct arr_t *arr);
 int arr_set(struct arr_t *arr,int i,char *value);
+int arr_concat(struct arr_t *arr0,struct arr_t *arr1);
 int arr_eq(const arr_t *arr0,const arr_t *arr1);
 struct bigint_t {
         // Placeholder for now

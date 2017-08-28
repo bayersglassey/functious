@@ -8,7 +8,7 @@
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
     "MakeObj", "MakeArray", "EnterMakeArray", "EnterArrayFront", "EnterArrayBack", "MakePair", "BreakPair", \
-    "SetArray", "GetArray", "PopArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "ArrayLength", \
+    "SetArray", "GetArray", "PopArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "ArrayLength", "Concatenate", \
     \
     "EQ", "NE", "LT", "LE", "GE", "GT", \
     "Pos", "Neg", "Add", "Sub", "Mul", "Div", "Mod", "Pow", "Not", "And", "Or", \
@@ -25,7 +25,7 @@
     \
     BUILTIN "print", BUILTIN "printstack", BUILTIN "printvars", BUILTIN "printupvals", BUILTIN "breakpoint", BUILTIN "assert", \
     "$", "'", "", "", "", "=,,", ",,", \
-    "=.'", ".'", "..'", "=<<", "<<", "=>>", ">>", BUILTIN "len", \
+    "=.'", ".'", "..'", "=<<", "<<", "=>>", ">>", BUILTIN "len", BUILTIN "concat", \
     \
     "==", "!=", "<", "<=", ">=", ">", \
     "+", "-", "++", "--", "**", "//", "%%", "^^", "!", "&&", "||", \
@@ -42,7 +42,7 @@
     \
     -1, 0, 0, 0, 0, -1, \
     1, 1, 0, 0, 0, -1, 1, \
-    -2, -1, 0, -1, 1, -1, 1, 0, \
+    -2, -1, 0, -1, 1, -1, 1, 0, -1, \
     \
     -1, -1, -1, -1, -1, -1, \
     0, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, \
@@ -104,6 +104,7 @@
         ACTION_BPUSHARR,      // =>>
         ACTION_BPOPARR,       //  >>
         ACTION_LEN,
+        ACTION_CONCAT,
 
         ACTION_EQ,           // ==
         ACTION_NE,           // !=

@@ -254,7 +254,7 @@ struct import_stack_node_t {
         const char *filename;
         struct action_slice_t *action_slices;
         struct env_node_t *var_env;
-        // and probably char *value for caching the result of evaluating action_slices?..
+        char *value;
         struct import_stack_node_t *next;
     };
 struct env_frame_node_t *make_env_frame_node(const struct name_entry_t *name,struct env_frame_node_t *next);

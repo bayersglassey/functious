@@ -12,86 +12,13 @@
 # FUNCTIONAL UTILS: #
 #####################
 
-##############################################################################
-# Y:
-
-[=f [=x [=z f (x %dup @) @ z @]] %dup @] =Y
-
-
-##############################################################################
-# map:
-
-[=f [=xs
-    Y [=map [=i [=xs
-        i 0 >= ?
-            map (i 1 --) @
-                xs
-                    f (xs i .') @
-                i =.'
-            @
-    : xs ;
-    ]]] @ (xs %len 1 --) @ xs @
-]] =map
-
-# test:
-(map [-] @ (' 1 =>> 2 =>> 3 =>>) @) (' -1 =>> -2 =>> -3 =>>) == %assert
-
-
-##############################################################################
-# foldl, sum, product, flatten:
-
-[=state0 [=step [=xs
-    xs %len =xs_len
-    Y [=foldl [=i [=state
-        i xs_len >= ? state :
-            foldl (i 1 ++) @
-                step state @ (xs i .') @
-            @
-        ;
-    ]]] @ 0 @ state0 @
-]]] =foldl
-
-[=state0 [=step [=xs
-    xs %len =xs_len
-    Y [=foldl [=i [=state
-        i 0 < ? state :
-            foldl (i 1 --) @
-                step state @ (xs i .') @
-            @
-        ;
-    ]]] @ (xs_len 1 --) @ state0 @
-]]] =foldr
-
-foldl 0 @ [=x [x ++]] @ =sum
-foldl 1 @ [=x [x **]] @ =product
-foldl ' @ [=x [x %swap %concat]] @ =flatten
-
-##############################################################################
-# any:
-
-Y [=any [=xs
-    xs %len 0 == ? %false :
-        xs >> =x =xs
-        x ? %true :
-            any xs @
-        ;
-    ;
-]] @ =any
-
-# test:
-(any ' @) ! %assert
-(any (' %true =>> %true =>>) @) %assert
-(any (' %true =>> %false =>>) @) %assert
-(any (' %false =>> %false =>>) @) ! %assert
-
-
-##############################################################################
-#
-#
-#
-#
-#
-
+~lib/funutil.fus
+    %dup .Y =Y
+    %dup .map =map
+    %dup .foldr =foldr
+    %dup .flatten =flatten
+    %dup .any =any
+->
 
 
 

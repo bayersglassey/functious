@@ -70,12 +70,16 @@
 ]]] =foldr
 
 foldl 0 @ [=x [x ++]] @ =sum
+foldr 0 @ [=x [x ++]] @ =sumr
 foldl 1 @ [=x [x **]] @ =product
+foldr 1 @ [=x [x **]] @ =productr
 foldl ' @ [=x [x %swap %concat]] @ =flatten
 
 # tests:
-sum (' 1 =>> 2 =>>) @ 3 == %assert
-product (' 1 =>> 2 =>>) @ 2 == %assert
+sum  (' 1 =>> 2 =>>) @ 3 == %assert
+sumr (' 1 =>> 2 =>>) @ 3 == %assert
+product  (' 1 =>> 2 =>>) @ 2 == %assert
+productr (' 1 =>> 2 =>>) @ 2 == %assert
 flatten ('
     (' 1 =>> 2 =>>) =>>
     (' 3 =>>) =>>
@@ -168,4 +172,20 @@ Y [=any [=xs
 (any (' %true =>> %false =>>) @) %assert
 (any (' %false =>> %false =>>) @) ! %assert
 
+
+# return the library:
+($
+    Y =.Y
+    Pair =.Pair
+    map =.map
+    foldl =.foldl
+    foldr =.foldr
+    sum =.sum
+    product =.product
+    flatten =.flatten
+    zip =.zip
+    repeat =.repeat
+    all =.all
+    any =.any
+)
 

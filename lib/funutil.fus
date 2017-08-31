@@ -60,9 +60,9 @@
 
 [=state0 [=step [=xs
     xs %len =xs_len
-    Y [=foldl [=i [=state
+    Y [=foldr [=i [=state
         i 0 < ? state :
-            foldl (i 1 --) @
+            foldr (i 1 --) @
                 step state @ (xs i .') @
             @
     ;

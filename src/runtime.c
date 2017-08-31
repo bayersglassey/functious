@@ -29,7 +29,7 @@
         // *calling_action == ACTION_APPLY ---> lambda stack
         // *calling_action == ACTION_EMKARR ---> emkarr stack
         // ...etc
-        const const char *calling_action;
+        const char *calling_action;
 
         const struct action_slice_t *action_slices;
         const char *action;

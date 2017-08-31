@@ -79,11 +79,7 @@
     (' ($ regex =.regex stream =.stream) =>>) =state0
     Y [=loop [=state
         flatten
-            map [
-                %dup .regex =regex
-                %dup .stream =stream
-                -> regex stream @
-            ] @ state @
+            map [=state (state .regex state .stream @)] @ state @
         @ =new_state
         new_state %len 0 == ?
             %false

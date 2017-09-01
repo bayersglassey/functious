@@ -7,6 +7,8 @@ Functious is a tiny, purely-functional language.
 Its only goal is to provide pure functions and immutable data.  
 Values and code are trivially serializable, so that programs and data structures can be examined and passed around as text.  
 It has a simple C interface with which values can be created and inspected, functions can be called, memory usage can be monitored, etc.  
+Wrapper libraries can therefore be written to hook Functious APIs which model I/O etc up to "the real thing".  
+But the language itself is severely limited by design.  
 
 At this stage in development, the focus is on stability and correctness.  
 Therefore the only available syntax is a high-level bytecode.  
@@ -19,22 +21,11 @@ for a language with a nicer syntax, compiling to the bytecode.
 I found myself trying to build large, dynamic data structures in pure C, and apply transformations to them.  
 I didn't enjoy it.  
 
-Applying pure functions to data structures would seem like a good use case for purely functional languages.  
+Applying pure functions to data structures would seem like a good use case for a purely functional language.  
 But there doesn't seem to be a widely accepted "minimalist" functional language.  
-Haskell and OCaml are the big names, but they're bulky.  
-Scheme calls itself functional, but has side-effects `<mumble>and too many parentheses sorry</mumble>`.  
-We seem to be missing a language which is like the (None, bool, int, str, dict, list, lambda) fragment of Python,
-but with serializable lambdas and no side-effects.  
-Functious wants to be that language.  
-"Serious language" is a stretch goal, but "not just a toy" is a guiding principle.  
-
-Functious only has abstract data types, such as integers, lists, objects, and pure functions.  
-Accordingly, there is no native representation for things like files, I/O, time, etc.  
-Unlike Python, it can not be extended with types written by the user in C.  
-Unlike Haskell, it does not provide hooks for calling unsafe code at runtime.  
-Every call to Functious code accepts a Functious value as its input, and returns a Functious value as its output
-(or reports a fatal error such as out-of-memory).  
-Every Functious value can be dumped to, and loaded from, a text representation: plain Functious code which will re-create the value when run.  
+The serious ones all seem quite bulky, and seem to be in competition with general-purpose imperative languages.  
+Functious, on the other hand, is meant to be embedded in a host language, with all communication
+occurring via static data structures.  
 
 
 ## Current status

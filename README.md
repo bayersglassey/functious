@@ -31,22 +31,16 @@ occurring via static data structures.
 ## Current status
 
 The bytecode is nearing completion.  
-Some few key opcodes and features are not yet implemented.  
-Errors and debugging tools are in the works, and included in the tests.  
+Some opcodes and features are not yet implemented.  
+Various debugging tools are in the works, and are covered by the tests.  
 
 The test runner is `runtests.sh`.  
-The test suite is in `/tests`, with each subdirectory representing a test.  
-For information on how tests work, see `runtests.sh --help`.  
-By default, the runner also attempts to load all `.fus` files in `/lib`.  
+
+The official language documentation will be in `/docs`, but is under construction.  
 
 In the `/lib` subdirectory are various libraries written in Functious.  
-Most of them include tests, implemented as Functious assertions at the end of the file.  
-The test suite includes all these libraries, so they stay up to date with the language.  
-They therefore may also serve somewhat as tutorials.  
-
-The official documentation is in `/docs` and this README.  
-However, these are incomplete and can go out of date.  
-Therefore, please consider the tests and libraries a reliable alternate source of documentation!  
+The test runner includes `/lib`, so the libraries are kept up to date:
+they are the best source of documentation for now!  
 
 
 ## Installation & quick start
@@ -64,4 +58,3 @@ The interpreter is called `fusi`. (If there were a compiler, it would be called 
 Simplest usage: `fusi FILE`  
 Source files have the `.fus` extension.  
 See `fusi --help` for command-line arguments.  
-Have a look at some libraries in `/lib` to get the flavour, or read the docs in `/docs`.  

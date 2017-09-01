@@ -170,7 +170,7 @@ void print_lambda_template(const struct lambda_template_t *template){
         const char *filename;
         struct action_slice_t *action_slices;
         struct env_node_t *var_env;
-        // and probably char *value for caching the result of evaluating action_slices?..
+        char *value;
         struct import_stack_node_t *next;
     };
 #endif
@@ -213,6 +213,7 @@ struct import_stack_node_t *make_import_stack_node(const char *filename, struct 
     node->filename = filename;
     node->action_slices = NULL;
     node->var_env = NULL;
+    node->value = NULL;
     node->next = next;
     return node;
 }
@@ -330,8 +331,11 @@ void prettyprint_import_stack(struct import_stack_node_t *node){
     printf("Imports:\n");
     while(node != NULL){
         printf("  \"%s\": ", node->filename);
+        printf(" code(");
         print_action_slice(node->action_slices);
-        printf("\n");
+        printf("), value(");
+        print_value(node->value);
+        printf(")\n");
         node = node->next;
     }
 }

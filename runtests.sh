@@ -1,15 +1,42 @@
 
 FUSI="./fusi"
-FUSTESTS_DIR="./fustests"
+TESTS_DIR="./tests"
+LIB_DIR="./lib"
+NOLIB=""
+NOTEST=""
+
+for opt in $@; do
+    case "$opt" in
+        -h|--help)
+            echo "Run the Functious test suite."
+            echo "By default, searches for tests in $LIB_DIR and $TESTS_DIR/*."
+            echo "A test is a .fus file."
+            echo "Options:"
+            echo ""
+            echo "  -h --help     This help message"
+            echo "     --nolib    Don't search for tests in $LIB_DIR"
+            echo "     --notest   Don't search for tests in $TESTS_DIR/*"
+            exit 0
+        ;;
+        --nolib) NOLIB="y" ;;
+        --notest) NOTEST="y" ;;
+        *)
+            echo "Unrecognized option: $opt"
+            exit 1
+        ;;
+    esac
+done
+
+TEST_DIRS=""
+if test ! $NOTEST; then TEST_DIRS="$TEST_DIRS $TESTS_DIR/*"; fi
+if test ! $NOLIB; then TEST_DIRS="$TEST_DIRS $LIB_DIR"; fi
 
 n_tests=0
 n_oks=0
 n_fails=0
 failed=""
 
-for fustest_dir in "$FUSTESTS_DIR"/*; do
-    suite=$(basename "$fustest_dir")
-    # echo "RUNNING TEST SUITE: $suite"
+for fustest_dir in $TEST_DIRS; do
 
     for fustest in "$fustest_dir"/*.fus; do
         ((n_tests++))

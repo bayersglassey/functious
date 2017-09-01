@@ -348,6 +348,17 @@ int arr_set(struct arr_t *arr, int i, char *value){
     return 0;
 }
 
+int arr_concat(struct arr_t *arr0, struct arr_t *arr1){
+    int len0 = arr_len(arr0);
+    int len1 = arr_len(arr1);
+    int new_len = len0 + len1;
+    RET_IF_NZ(arr_resize(arr0, new_len, false));
+    for(int i = 0; i < len1; i++){
+        arr0->values[len0 + i] = arr1->values[i];
+    }
+    return 0;
+}
+
 int arr_eq(const arr_t *arr0, const arr_t *arr1){
     if(arr0 == NULL || arr1 == NULL)return -1;
     if(arr0 == arr1)return 1;

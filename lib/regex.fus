@@ -7,7 +7,20 @@
 # (They're like a "disconnected" regex, missing its "next" pointer.)
 
 
-[=f [=x [=z f (x %dup @) @ z @]] %dup @] =Y
+
+#####################
+# FUNCTIONAL UTILS: #
+#####################
+
+~lib/funutil.fus
+    %dup .Y =Y
+    %dup .map =map
+    %dup .foldr =foldr
+    %dup .flatten =flatten
+    %dup .any =any
+->
+
+
 
 ($
     [=arr ($ arr =.arr 0 =.start arr %len =.end)] =.new
@@ -27,6 +40,14 @@
         ;
     ;
 ]]] =exact
+
+[=nodes [=next [=stream
+    flatten
+        foldr next @
+            [=node [=next node next @]]
+        @ nodes @
+    @
+]]] =seq
 
 [=nodes [=next [=stream
     flatten
@@ -54,20 +75,16 @@
     ]] @
 ]] =star
 
-[=regex [=stream
+[=node (node success @) =regex [=stream
     (' ($ regex =.regex stream =.stream) =>>) =state0
     Y [=loop [=state
         flatten
-            map [
-                %dup .regex =regex
-                %dup .stream =stream
-                -> regex stream @
-            ] @ state @
+            map [=state (state .regex state .stream @)] @ state @
         @ =new_state
         new_state %len 0 == ?
             %false
         :
-            any [success_marker ==] @ new_state @ ?
+            any [sym_success ==] @ new_state @ ?
                 %true
             :
                 loop new_state @
@@ -97,16 +114,16 @@ exact A @
             success
         @
     @
-@ =r
+@ =r1
 seq '
     exact A @ =>>
     exact B @ =>>
     exact C @ =>>
-@ =r
-run r @ "abc" @ %assert
-run r @ "abx" @ ! %assert
-run r @ "xbc" @ ! %assert
-run r @ "" @ ! %assert
+@ =r10
+#run r1 @ "abc" @ %assert
+#run r1 @ "abx" @ ! %assert
+#run r1 @ "xbc" @ ! %assert
+#run r1 @ "" @ ! %assert
 
 # "a(b|c)a*"
 exact A @
@@ -121,23 +138,23 @@ exact A @
             success
         @
     @
-@ =r
+@ =r2
 seq '
-    exact A @ =>
+    exact A @ =>>
     choice '
-        exact B @
-        exact C @
+        exact B @ =>>
+        exact C @ =>>
     @ =>>
     star
         exact A @
     @ =>>
-@ =r
-run r @ "ab" @ %assert
-run r @ "ac" @ %assert
-run r @ "aba" @ %assert
-run r @ "abaa" @ %assert
-run r @ "xb" @ ! %assert
-run r @ "" @ ! %assert
+@ =r20
+#run r2 @ "ab" @ %assert
+#run r2 @ "ac" @ %assert
+#run r2 @ "aba" @ %assert
+#run r2 @ "abaa" @ %assert
+#run r2 @ "xb" @ ! %assert
+#run r2 @ "" @ ! %assert
 
 # return the library:
 Regex

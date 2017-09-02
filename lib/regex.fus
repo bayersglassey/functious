@@ -8,18 +8,15 @@
 
 
 
-#####################
-# FUNCTIONAL UTILS: #
-#####################
+[=std std .require ($ "lib/funutil.fus" =.funutil) @
+[=libs libs .funutil =funutil
+funutil .Y =Y
+funutil .map =map
+funutil .foldr =foldr
+funutil .flatten =flatten
+funutil .any =any
 
-~lib/funutil.fus
-    %dup .Y =Y
-    %dup .map =map
-    %dup .foldr =foldr
-    %dup .flatten =flatten
-    %dup .any =any
-->
-
+# Instead of the above, we can just use (std .Y =Y) etc...
 
 
 ($
@@ -42,7 +39,7 @@
 ]]] =exact
 
 [=nodes [=next [=stream
-    flatten
+    flatten %dup %print
         foldr next @
             [=node [=next node next @]]
         @ nodes @
@@ -158,3 +155,5 @@ seq '
 
 # return the library:
 Regex
+
+] @]

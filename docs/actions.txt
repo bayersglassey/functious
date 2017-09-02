@@ -9,6 +9,10 @@ stack
     %nip
     %tuck
 
+vars
+    x
+    =x
+
 debug
     %print
     %printstack
@@ -18,11 +22,9 @@ debug
     %assert
 
 other
-    x
-    =x
-    ~import.fus
     ()
     {}
+    ?:;
 
 
 BY TYPE:
@@ -40,7 +42,6 @@ bool
     ||
     ==
     !=
-    ?:;
 
 int
     %is_int

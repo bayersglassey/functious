@@ -188,7 +188,6 @@ int main(int argc, char *argv[]){
     int n_source_strings = 0;
     int n_source_streams = 0;
     int n_source_files = 0;
-    int n_imports = 0;
     int arg_i = 1;
     int run = 1;
     int prettyprint = 0;
@@ -294,24 +293,9 @@ int main(int argc, char *argv[]){
     struct action_slice_t *main_action_slices = compiler->code_stack == NULL? NULL: compiler->code_stack->action_slices;
     struct env_node_t *main_var_env = compiler->var_env;
 
-    {
-        // Go through the list of import stack nodes -- which at this point should
-        // have filenames but no action_slices -- and compile them.
-        struct import_stack_node_t *node = compiler->import_stack;
-        while(node != NULL){
-            if(compiler->verbosity>0)printf("Importing file: %s\n", node->filename);
-            n_source_files++;
-            RET_IF_NZ(functious_compiler_new_global_env(compiler));
-            RET_IF_NZ(compile_file(compiler, node->filename));
-            node->action_slices = compiler->code_stack == NULL? NULL: compiler->code_stack->action_slices;
-            node->var_env = compiler->var_env;
-            node = node->next;
-        }
-    }
-
     if(compiler->verbosity > 0){
-        printf("Compiled successfully! (%i files, %i strings, %i streams, %i imports)\n",
-            n_source_files, n_source_strings, n_source_streams, n_imports
+        printf("Compiled successfully! (%i files, %i strings, %i streams)\n",
+            n_source_files, n_source_strings, n_source_streams
         );
     }
 

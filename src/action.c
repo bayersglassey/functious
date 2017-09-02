@@ -109,7 +109,7 @@ bool is_arraction(char action){
 }
 
 bool action_is_visible(char action){
-    return action != ACTION_SRCINFO;
+    return action != ACTION_SRCINFO && action != ACTION_COMMENT;
 }
 
 size_t get_action_size(char action){
@@ -117,8 +117,6 @@ size_t get_action_size(char action){
         return 1 + sizeof(char *);
     }else if(action == ACTION_COMMENT){
         return 1 + sizeof(const char *);
-    }else if(action == ACTION_IMPORT){
-        return 1 + sizeof(struct import_stack_node_t *);
     }else if(action == ACTION_MKLAMBDA){
         return 1 + sizeof(struct lambda_template_t *);
     }else if(action == ACTION_THENELSE){
@@ -145,9 +143,6 @@ void print_action(const char *action){
         print_value(GET_ACTION_DATA(action, char *));
     }else if(*action == ACTION_COMMENT){
         printf(" \"%s\"", GET_ACTION_DATA(action, const char *));
-    }else if(*action == ACTION_IMPORT){
-        struct import_stack_node_t *node = GET_ACTION_DATA(action, struct import_stack_node_t *);
-        printf(" \"%s\"", node->filename);
     }else if(*action == ACTION_MKLAMBDA){
         printf(" ");
         print_lambda_template(GET_ACTION_DATA(action, struct lambda_template_t *));
@@ -176,9 +171,6 @@ void repr_action(int depth, const struct name_entry_t **var_names, const struct 
         repr_value(depth, GET_ACTION_DATA(action, char *));
     }else if(*action == ACTION_COMMENT){
         // print_tabs(depth); printf("#%s\n", GET_ACTION_DATA(action, const char *));
-    }else if(*action == ACTION_IMPORT){
-        struct import_stack_node_t *node = GET_ACTION_DATA(action, struct import_stack_node_t *);
-        print_tabs(depth); printf("%%import %s", node->filename);
     }else if(*action == ACTION_MKLAMBDA){
         int new_depth = get_new_depth(depth);
         print_tabs(depth); printf("[");

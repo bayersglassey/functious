@@ -4,7 +4,7 @@
 #define ACTION_TITLES { \
     "None", "Apply", "MakeLambda", "Literal", "Comment", "Err", "True", "False", "Void", \
     "SetProp", "PopProp", "GetProp", "SetVar", "GetVar", "GetUpval", \
-    "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", "Import", \
+    "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
     "MakeObj", "MakeArray", "EnterMakeArray", "EnterArrayFront", "EnterArrayBack", "MakePair", "BreakPair", \
@@ -21,7 +21,7 @@
 #define ACTION_KEYWORDS { \
     "", "@", "", "", "", BUILTIN "err", BUILTIN "true", BUILTIN "false", BUILTIN "void", \
     "=.", "..", ".", "=", "", "", \
-    BUILTIN "dup", BUILTIN "drop", BUILTIN "swap", BUILTIN "nip", BUILTIN "tuck", BUILTIN "over", "", "", \
+    BUILTIN "dup", BUILTIN "drop", BUILTIN "swap", BUILTIN "nip", BUILTIN "tuck", BUILTIN "over", "", \
     \
     BUILTIN "print", BUILTIN "printstack", BUILTIN "printvars", BUILTIN "printupvals", BUILTIN "breakpoint", BUILTIN "assert", \
     "$", "'", "", "", "", "=,,", ",,", \
@@ -38,7 +38,7 @@
 #define ACTION_STACK_EFFECTS { \
     0, -1, 1, 1, 0, 1, 1, 1, 1, \
     -1, 1, 0, -1, 1, 1, \
-    1, -1, 0, -1, 1, 1, 0, 1, \
+    1, -1, 0, -1, 1, 1, 0, \
     \
     -1, 0, 0, 0, 0, -1, \
     1, 1, 0, 0, 0, -1, 1, \
@@ -80,7 +80,6 @@
         ACTION_OVER,   // x y -> x y x
 
         ACTION_THENELSE,    // ? : ;
-        ACTION_IMPORT,
 
         ACTION_PRINT,
         ACTION_PRINTSTACK,

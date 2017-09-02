@@ -572,12 +572,6 @@ int runtime_step(struct runtime_t *runtime){
             runtime_inc_action(runtime);
             RET_IF_NZ(runtime_call_action_slice(runtime, action, action_slice));
             goto dont_inc_action;
-        } case ACTION_IMPORT: {
-            struct import_stack_node_t *node = GET_ACTION_DATA(action, struct import_stack_node_t *);
-
-            runtime_inc_action(runtime);
-            RET_IF_NZ(runtime_call_global_action_slice(runtime, node->action_slices, node->var_env));
-            goto dont_inc_action;
         } case ACTION_PRINT: {
             CASE_ACTION_POP(value0);
             printf("PRINT:\n");

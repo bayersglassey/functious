@@ -79,19 +79,6 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             goto show_debug;
         }
 
-        // IMPORTS
-        if(token.code[0] == '~'){
-            char *filename = strndup(token.code+1, token.code_len-1);
-            struct import_stack_node_t *node = import_stack_add(filename, compiler->import_stack);
-            if(node == NULL){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Could not allocate memory for import stack\n"); return -1;}
-            compiler->import_stack = node;
-
-            ADD_ACTION(ACTION_IMPORT);
-            GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_IMPORT), struct import_stack_node_t *) = node;
-
-            goto show_debug;
-        }
-
         // THENELSE
         if(CMP_TOKEN(token, 1, "?")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_THEN, compiler->local_stack);

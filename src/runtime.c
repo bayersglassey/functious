@@ -495,6 +495,8 @@ int runtime_step(struct runtime_t *runtime){
         } case ACTION_GETPROP: {
             CASE_ACTION_GET(value0)
 
+            if(!(VALUE_IS_OBJ(value0))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
+
             struct name_entry_t *name = GET_ACTION_DATA(action, struct name_entry_t *);
             char *prop_value = obj_get(
                 GET_VALUE_OBJ(value0),
@@ -784,9 +786,10 @@ int runtime_step(struct runtime_t *runtime){
             if(!VALUE_IS_ARR(value0) || !VALUE_IS_ARR(value1)){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
 
             struct arr_t *arr0 = GET_VALUE_ARR(value0);
-            struct arr_t *arr1 = GET_VALUE_ARR(value1);
-            copy_value(value1);
-            arr_concat(arr1, arr0);
+            char *new_value = copy_value(value1);
+            struct arr_t *new_arr = GET_VALUE_ARR(new_value);
+            arr_concat(new_arr, arr0);
+            runtime->stack->value = new_value;
             break;
         }
 

@@ -6,54 +6,76 @@
 # "nodes" are functions from regexes to regexes.
 # (They're like a "disconnected" regex, missing its "next" pointer.)
 
+# At the moment, regexes are for "internal use" only.
+# We should probably figure out better names for everything...
+# Anyway, essentially Regex .match takes a "node" and plugs the "success"
+# regex into its "next", turning it into a proper regex.
 
 
-[=std std .require ($ "lib/funutil.fus" =.funutil) @
-[=libs libs .funutil =funutil
-funutil .Y =Y
-funutil .map =map
-funutil .foldr =foldr
-funutil .flatten =flatten
-funutil .any =any
 
-# Instead of the above, we can just use (std .Y =Y) etc...
+[=std
 
+###############################################################################
+# GET UTILITY FUNCTIONS FROM STANDARD LIBRARY
+
+std .Y =Y
+std .map =map
+std .foldr =foldr
+std .flatten =flatten
+std .any =any
+
+
+###############################################################################
+# STREAM
 
 ($
-    [=arr ($ arr =.arr 0 =.start arr %len =.end)] =.new
+    [%str2arr =arr ($ arr =.arr 0 =.start arr %len =.end)] =.new
     [=stream stream .end stream .start --] =.len
     [=stream stream .arr stream .start .'] =.head
     [=stream stream (stream .start 1 ++) =.start] =.tail
 ) =Stream
 
-`regex__success =sym_success
-[=stream sym_success] =success
 
-[=c [=next [=stream
-    Stream .len stream @ 0 <= ? ' :
-        Stream .head stream @ c != ? ' :
+###############################################################################
+# "FINAL" REGEXES
+
+`regex__success =sym_success
+
+[=stream (' sym_success =>>)] =success
+[=stream Stream .len stream @ 0 > ? (') : (' sym_success =>>) ;] =empty
+
+
+###############################################################################
+# CORE NODE-BUILDING FUNCTIONS
+
+# exact:
+[%str2arr 0 .' =c [=next [=stream
+    Stream .len stream @ 0 <= ? (') :
+        Stream .head stream @ c != ? (') :
             Stream .tail stream @ =stream
-            ' ($ next =.regex stream =.stream) =>>
+            (' ($ next =.regex stream =.stream) =>>)
         ;
     ;
 ]]] =exact
 
-[=nodes [=next [=stream
-    flatten %dup %print
-        foldr next @
-            [=node [=next node next @]]
-        @ nodes @
-    @
-]]] =seq
+# seq:
+[=nodes [=next
+    foldr next @
+        [=node [=next node next @]]
+    @ nodes @ =regex
+    [=stream
+        regex stream @
+    ]
+]] =seq
 
+# choice:
 [=nodes [=next [=stream
     flatten
-        map [=node
-            node next @ stream @
-        ] @ nodes @
+        map [next @ stream @] @ nodes @
     @
 ]]] =choice
 
+# split:
 [=node1 [=node2 [=next
     node1 next @ =regex1
     node2 next @ =regex2
@@ -64,96 +86,118 @@ funutil .any =any
     ]
 ]]] =split
 
+# star:
 [=node1 [=next
-    node1 next @ =regex1
-    Y [=regex1_star [=stream
-        regex1 stream @
-        ($ regex1_star =.regex stream =.stream) =>>
+    Y [=regex1 [=stream
+        next stream @
+        ($ node1 regex1 @ =.regex stream =.stream) =>>
     ]] @
 ]] =star
 
-[=node (node success @) =regex [=stream
-    (' ($ regex =.regex stream =.stream) =>>) =state0
-    Y [=loop [=state
-        flatten
-            map [=state (state .regex state .stream @)] @ state @
-        @ =new_state
-        new_state %len 0 == ?
-            %false
-        :
-            any [sym_success ==] @ new_state @ ?
-                %true
+
+###############################################################################
+# RUN, MATCH, FULLMATCH
+
+# run:
+[=final_regex [=node
+    (node final_regex @) =regex
+    [=str
+        Stream .new str @ =stream
+        ('
+            ($
+                regex =.regex
+                stream =.stream
+            ) =>>
+        ) =state0
+        Y [=loop [=state
+            flatten
+                map [=state (state .regex state .stream @)] @ state @
+            @ =new_state
+            new_state %len 0 == ?
+                %false
             :
-                loop new_state @
+                any (map [sym_success ==] @ new_state @) @ ?
+                    %true
+                :
+                    loop new_state @
+                ;
             ;
-        ;
-    ]] @ state0 @
+        ]] @ state0 @
+    ]
 ]] =run
 
+run success @ =match
+run empty @ =fullmatch
+
+
+###############################################################################
+# TESTS
+
+# "abc"
+[=node
+    fullmatch node @ "abc" @ %assert
+    fullmatch node @ "abx" @ ! %assert
+    fullmatch node @ "xbc" @ ! %assert
+    fullmatch node @ "" @ ! %assert
+    %true
+] =test_seq
+test_seq
+    seq '
+        exact "a" @ =>>
+        exact "b" @ =>>
+        exact "c" @ =>>
+    @
+@ %assert
+
+# "a(b|c)a*"
+[=node
+    fullmatch node @ "ab" @ %assert
+    fullmatch node @ "ac" @ %assert
+    fullmatch node @ "aba" @ %assert
+    fullmatch node @ "abaa" @ %assert
+    fullmatch node @ "xb" @ ! %assert
+    fullmatch node @ "" @ ! %assert
+    %true
+] =test_choice
+test_choice
+    seq '
+        exact "a" @ =>>
+        choice '
+            exact "b" @ =>>
+            exact "c" @ =>>
+        @ =>>
+        star
+            exact "a" @
+        @ =>>
+    @
+@ %assert
+test_choice
+    seq '
+        exact "a" @ =>>
+        split
+            exact "b" @
+        @
+            exact "c" @
+        @ =>>
+        star
+            exact "a" @
+        @ =>>
+    @
+@ %assert
+
+
+###############################################################################
+# RETURN
+
+# return the library:
 ($
     seq =.seq
     exact =.exact
     split =.split
     choice =.choice
     star =.star
-    run =.run
-) =Regex
+    match =.match
+    fullmatch =.fullmatch
+)
 
-
-"a" %str2arr 0 .' =A
-A 1 ++ =B
-B 1 ++ =C
-
-# "abc"
-exact A @
-    exact B @
-        exact C @
-            success
-        @
-    @
-@ =r1
-seq '
-    exact A @ =>>
-    exact B @ =>>
-    exact C @ =>>
-@ =r10
-#run r1 @ "abc" @ %assert
-#run r1 @ "abx" @ ! %assert
-#run r1 @ "xbc" @ ! %assert
-#run r1 @ "" @ ! %assert
-
-# "a(b|c)a*"
-exact A @
-    split
-        exact B @
-    @
-        exact C @
-    @
-        star
-            exact A @
-        @
-            success
-        @
-    @
-@ =r2
-seq '
-    exact A @ =>>
-    choice '
-        exact B @ =>>
-        exact C @ =>>
-    @ =>>
-    star
-        exact A @
-    @ =>>
-@ =r20
-#run r2 @ "ab" @ %assert
-#run r2 @ "ac" @ %assert
-#run r2 @ "aba" @ %assert
-#run r2 @ "abaa" @ %assert
-#run r2 @ "xb" @ ! %assert
-#run r2 @ "" @ ! %assert
-
-# return the library:
-Regex
-
-] @]
+]

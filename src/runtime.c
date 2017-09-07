@@ -832,8 +832,6 @@ int runtime_step(struct runtime_t *runtime){
             break;
         }
 
-        //case ACTION_REC: {
-
         case ACTION_STR2ARR: {
             CASE_ACTION_GET(value0);
 

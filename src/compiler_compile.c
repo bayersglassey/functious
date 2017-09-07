@@ -146,35 +146,6 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             goto show_debug;
         }
 
-        #define ARR_ACTION_OPEN(local_stack_type) { \
-            struct local_stack_node_t *new_local_stack = make_local_stack_node(local_stack_type, compiler->local_stack); \
-            if(new_local_stack == NULL)return -1; \
-            struct code_stack_node_t *new_code_stack = make_code_stack_node(compiler->code_stack); \
-            if(new_code_stack == NULL)return -1; \
-            \
-            compiler->local_stack = new_local_stack; \
-            compiler->code_stack = new_code_stack; \
-            \
-            ADD_ACTION_SRCINFO(); \
-        }
-
-        #define ARR_ACTION_CLOSE(arr_action) { \
-            int min_size = compiler->local_stack->min_size; \
-            int max_size = compiler->local_stack->max_size; \
-            int size = compiler->local_stack->size; \
-            struct action_slice_t *action_slices = compiler->code_stack->action_slices; \
-            \
-            compiler->local_stack = pop_local_stack(compiler->local_stack); \
-            compiler->code_stack = pop_code_stack(compiler->code_stack); \
-            local_stack_add_size(compiler->local_stack, 1); \
-            \
-            ADD_ACTION_FORCE_PUSH_ACTION_SLICE(arr_action); \
-            struct arr_action_data_t *data = &GET_ACTION_DATA(compiler->current_action - get_action_size(arr_action), struct arr_action_data_t); \
-            init_arr_action_data(data, min_size, size, max_size, action_slices); \
-            \
-            ADD_ACTION_SRCINFO(); \
-        }
-
         // PARENS
         if(CMP_TOKEN(token, 1, "(")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_PAREN, compiler->local_stack);
@@ -182,30 +153,12 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             compiler->local_stack = new_local_stack;
             ADD_ACTION_SRCINFO();
             goto show_debug;
-        }else if(CMP_TOKEN(token, 2, "'(")){
-            ARR_ACTION_OPEN(LOCAL_STACK_TYPE_EMKARR);
-            goto show_debug;
-        }else if(CMP_TOKEN(token, 3, "<<(")){
-            ARR_ACTION_OPEN(LOCAL_STACK_TYPE_FEARR);
-            goto show_debug;
-        }else if(CMP_TOKEN(token, 3, ">>(")){
-            ARR_ACTION_OPEN(LOCAL_STACK_TYPE_BEARR);
-            goto show_debug;
         }else if(CMP_TOKEN(token, 1, ")")){
             if(compiler->local_stack->type == LOCAL_STACK_TYPE_PAREN){
                 if(compiler->local_stack->size != 1){LOCAL_STACK_ERROR(")", "Stack size != 1", COMPILER_EXIT_CODE_STACK_SIZE_NOT_ONE);}
                 compiler->local_stack = pop_local_stack(compiler->local_stack);
                 local_stack_add_size(compiler->local_stack, 1);
                 ADD_ACTION_SRCINFO();
-                goto show_debug;
-            }else if(compiler->local_stack->type == LOCAL_STACK_TYPE_EMKARR){
-                ARR_ACTION_CLOSE(ACTION_EMKARR);
-                goto show_debug;
-            }else if(compiler->local_stack->type == LOCAL_STACK_TYPE_FEARR){
-                ARR_ACTION_CLOSE(ACTION_FEARR);
-                goto show_debug;
-            }else if(compiler->local_stack->type == LOCAL_STACK_TYPE_BEARR){
-                ARR_ACTION_CLOSE(ACTION_BEARR);
                 goto show_debug;
             }else{LOCAL_STACK_ERROR(")", "Wrong closing token", COMPILER_EXIT_CODE_WRONG_CLOSING_TOKEN);}
         }

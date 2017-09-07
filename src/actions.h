@@ -7,7 +7,7 @@
     "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
-    "MakeObj", "MakeArray", "EnterMakeArray", "EnterArrayFront", "EnterArrayBack", "MakePair", "BreakPair", \
+    "MakeObj", "MakeArray", "MakePair", "BreakPair", \
     "SetArray", "GetArray", "PopArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "ArrayLength", "Concatenate", \
     \
     "EQ", "NE", "LT", "LE", "GE", "GT", \
@@ -24,7 +24,7 @@
     BUILTIN "dup", BUILTIN "drop", BUILTIN "swap", BUILTIN "nip", BUILTIN "tuck", BUILTIN "over", "", \
     \
     BUILTIN "print", BUILTIN "printstack", BUILTIN "printvars", BUILTIN "printupvals", BUILTIN "breakpoint", BUILTIN "assert", \
-    "$", "'", "", "", "", "=,,", ",,", \
+    "$", "'", "=,,", ",,", \
     "=.'", ".'", "..'", "=<<", "<<", "=>>", ">>", BUILTIN "len", BUILTIN "concat", \
     \
     "==", "!=", "<", "<=", ">=", ">", \
@@ -41,7 +41,7 @@
     1, -1, 0, -1, 1, 1, 0, \
     \
     -1, 0, 0, 0, 0, -1, \
-    1, 1, 0, 0, 0, -1, 1, \
+    1, 1, -1, 1, \
     -2, -1, 0, -1, 1, -1, 1, 0, -1, \
     \
     -1, -1, -1, -1, -1, -1, \
@@ -90,9 +90,6 @@
 
         ACTION_MKOBJ,         // $
         ACTION_MKARR,         // '
-        ACTION_EMKARR,        // '(...)
-        ACTION_FEARR,         // <<(...)
-        ACTION_BEARR,         // >>(...)
         ACTION_MKPAIR,        // =,,
         ACTION_BRKPAIR,       //  ,,
         ACTION_SETARR,        // =.'

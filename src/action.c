@@ -104,10 +104,6 @@ bool is_varaction(char action){
     return action == ACTION_SETVAR || action == ACTION_GETVAR || action == ACTION_GETUPVAL;
 }
 
-bool is_arraction(char action){
-    return action == ACTION_EMKARR || action == ACTION_FEARR || action == ACTION_BEARR;
-}
-
 bool action_is_visible(char action){
     return action != ACTION_SRCINFO && action != ACTION_COMMENT;
 }
@@ -123,8 +119,6 @@ size_t get_action_size(char action){
         return 1 + sizeof(struct action_slice_t *) * 2;
     }else if(action == ACTION_SRCINFO){
         return 1 + sizeof(int) * 1; // code_row_i
-    }else if(is_arraction(action)){
-        return 1 + sizeof(struct arr_action_data_t);
     }else if(is_varaction(action)){
         return 1 + sizeof(int);
     }else if(is_nameaction(action)){
@@ -153,11 +147,6 @@ void print_action(const char *action){
         printf(") else=(");
         print_action_slice(thenelse_action_slices[1]);
         printf(")");
-    }else if(is_arraction(*action)){
-        struct arr_action_data_t *data = &GET_ACTION_DATA(action, struct arr_action_data_t);
-        printf(" (min=%i, size=%i, max=%i)", data->min_size, data->size, data->max_size);
-        printf(" ");
-        print_action_slice(data->action_slices);
     }else if(is_varaction(*action)){
         printf(" #%i", GET_ACTION_DATA(action, int));
     }else if(is_nameaction(*action)){
@@ -193,17 +182,6 @@ void repr_action(int depth, const struct name_entry_t **var_names, const struct 
         repr_action_slice(new_depth, var_names, upval_names, thenelse_action_slices[1]);
         print_separator(depth);
         print_tabs(depth); printf(";");
-    }else if(is_arraction(*action)){
-        int new_depth = get_new_depth(depth);
-        struct arr_action_data_t *data = &GET_ACTION_DATA(action, struct arr_action_data_t);
-
-        print_tabs(depth); printf(*action == ACTION_EMKARR? "'(": *action == ACTION_FEARR? "<<(": *action == ACTION_BEARR? ">>(": "???");
-        print_separator(depth);
-
-        repr_action_slice(new_depth, var_names, upval_names, data->action_slices);
-
-        print_separator(depth);
-        print_tabs(depth); printf(")");
     }else if(*action == ACTION_GETVAR){
         int offset = GET_ACTION_DATA(action, int);
         print_tabs(depth); printf("%s", var_names[offset]->name);
@@ -279,15 +257,6 @@ void prettyprint_action_slices_core(const struct action_slice_t *action_slice, i
                 for(int i=0; i<new_depth; i++)printf("  ");
                 printf("ELSE\n");
                 prettyprint_action_slices_core(thenelse_action_slices[1], new_depth, n_actions, actions_size);
-            }else if(is_arraction(*action)){
-                struct arr_action_data_t *data = &GET_ACTION_DATA(action, struct arr_action_data_t);
-                struct action_slice_t *action_slices = data->action_slices;
-                int new_depth = depth + 1;
-
-                printf("          : ");
-                for(int i=0; i<new_depth; i++)printf("  ");
-                printf(*action == ACTION_EMKARR? "EMKARR\n": *action == ACTION_FEARR? "FEARR\n": *action == ACTION_BEARR? "BEARR\n": "???\n");
-                prettyprint_action_slices_core(action_slices, new_depth, n_actions, actions_size);
             }
 
             if(*action != ACTION_NONE && *action != ACTION_COMMENT){

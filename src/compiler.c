@@ -4,27 +4,6 @@
 #include "util/string_utils.h"
 
 
-/*******************
- * ARR_ACTION_DATA *
- *******************/
-
-#if INTERFACE
-    struct arr_action_data_t {
-        int min_size;
-        int max_size;
-        int size;
-        struct action_slice_t *action_slices;
-    };
-#endif
-
-void init_arr_action_data(struct arr_action_data_t *data, int min_size, int size, int max_size, struct action_slice_t *action_slices){
-    data->min_size = min_size;
-    data->size = size;
-    data->max_size = max_size;
-    data->action_slices = action_slices;
-}
-
-
 
 /*******************
  * LAMBDA_TEMPLATE *
@@ -138,9 +117,6 @@ void print_lambda_template(const struct lambda_template_t *template){
 #   define LOCAL_STACK_TYPE_BRACE    3
 #   define LOCAL_STACK_TYPE_THEN     4
 #   define LOCAL_STACK_TYPE_ELSE     5
-#   define LOCAL_STACK_TYPE_EMKARR   6
-#   define LOCAL_STACK_TYPE_FEARR    7
-#   define LOCAL_STACK_TYPE_BEARR    8
     struct local_stack_node_t {
         // Forms a linked list representing the local stacks of each scope.
         // E.g. after compiling "[x y z", compiler->local_stack->size will be 3,

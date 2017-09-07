@@ -361,44 +361,6 @@ int runtime_step(struct runtime_t *runtime){
             }else if(*calling_action == ACTION_APPLY){
                 runtime->var_env = pop_runtime_env_stack(runtime->var_env);
                 runtime->upval_env = pop_runtime_env_stack(runtime->upval_env);
-            }else if(*calling_action == ACTION_EMKARR){
-                struct arr_action_data_t *data = &GET_ACTION_DATA(calling_action, struct arr_action_data_t);
-
-                char *value = make_value_arr(data->size);
-                if(value == NULL){err_msg="Could not allocate memory for value"; goto err;}
-
-                struct arr_t *arr = GET_VALUE_ARR(value);
-                for(int i = data->size - 1; i >= 0; i--){
-                    char *stack_value = runtime->stack->value;
-                    arr->values[i] = stack_value;
-                    attach_value(stack_value);
-                    runtime->stack = pop_runtime_stack(runtime->stack);
-                }
-                CASE_ACTION_PUSH(value);
-            }else if(*calling_action == ACTION_FEARR || *calling_action == ACTION_BEARR){
-                struct arr_action_data_t *data = &GET_ACTION_DATA(calling_action, struct arr_action_data_t);
-
-                printf("FEARR OR BEARR! 2\n");
-                printf("min: %i, size: %i, max: %i\n", data->min_size, data->size, data->max_size);
-
-                // !!! The following should be packaged up in a function somewhere...
-                // get_runtime_stack() or sth...
-                struct runtime_stack_t *stack = runtime->stack;
-                for(int i = 0; i < data->size; i++)stack = stack->next;
-
-                struct arr_t *arr = GET_VALUE_ARR(stack->value);
-                int old_size = arr_len(arr);
-
-                int add_size = data->size;
-                if(data->min_size < 0)add_size += data->min_size;
-
-                if(arr_resize(arr, old_size + add_size, false) < 0){err_msg="Could not resize array"; goto err;}
-                for(int i = add_size - 1; i >= 0; i--){
-                    char *stack_value = runtime->stack->value;
-                    arr->values[old_size + i] = stack_value;
-                    attach_value(stack_value);
-                    runtime->stack = pop_runtime_stack(runtime->stack);
-                }
             }
 
             code_stack = code_stack->next;
@@ -626,41 +588,6 @@ int runtime_step(struct runtime_t *runtime){
             char *value = make_value_arr(0);
             CASE_ACTION_MKVALUE(value);
             break;
-        } case ACTION_EMKARR: {
-            printf("EMKARR!\n");
-            struct arr_action_data_t *data = &GET_ACTION_DATA(action, struct arr_action_data_t);
-
-            runtime_inc_action(runtime);
-            RET_IF_NZ(runtime_call_action_slice(runtime, action, data->action_slices));
-            goto dont_inc_action;
-        } case ACTION_FEARR: case ACTION_BEARR: {
-            printf("FEARR OR BEARR!\n");
-            CASE_ACTION_GET(value0);
-            if(!(VALUE_IS_ARR(value0))){CASE_ACTION_DROP(); CASE_ACTION_PUSH_ERR(); break;}
-
-            struct arr_t *arr = GET_VALUE_ARR(value0);
-            int arr_size = arr_len(arr);
-            struct arr_action_data_t *data = &GET_ACTION_DATA(action, struct arr_action_data_t);
-
-            printf("min: %i, size: %i, max: %i\n", data->min_size, data->size, data->max_size);
-
-            if(data->min_size < 0){
-                if(*action == ACTION_FEARR){
-                    for(int i = data->min_size + 1; i <= 0; i++){
-                        printf("FEARR I: %i\n", i);
-                        CASE_ACTION_PUSH(arr->values[-i]);
-                    }
-                }else if(*action == ACTION_BEARR){
-                    for(int i = data->min_size + 1; i <= 0; i++){
-                        printf("BEARR I: %i\n", i);
-                        CASE_ACTION_PUSH(arr->values[arr_size + i]);
-                    }
-                }
-            }
-
-            runtime_inc_action(runtime);
-            RET_IF_NZ(runtime_call_action_slice(runtime, action, data->action_slices));
-            goto dont_inc_action;
         } case ACTION_FPUSHARR: case ACTION_BPUSHARR: {
 
             CASE_ACTION_POP(value0);

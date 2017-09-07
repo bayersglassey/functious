@@ -23,7 +23,6 @@ char get_action_from_code(const char *code,int code_len);
 char get_nameaction_from_code(const char *code,int code_len,char *ret_action,int *ret_prefix_len);
 bool is_nameaction(char action);
 bool is_varaction(char action);
-bool is_arraction(char action);
 bool action_is_visible(char action);
 size_t get_action_size(char action);
 void print_action(const char *action);
@@ -41,7 +40,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     "Dup", "Drop", "Swap", "Nip", "Tuck", "Over", "ThenElse", \
     \
     "Print", "PrintStack", "PrintVars", "PrintUpvals", "Breakpoint", "Assert", \
-    "MakeObj", "MakeArray", "EnterMakeArray", "EnterArrayFront", "EnterArrayBack", "MakePair", "BreakPair", \
+    "MakeObj", "MakeArray", "MakePair", "BreakPair", \
     "SetArray", "GetArray", "PopArray", "PushArrayFront", "PopArrayFront", "PushArrayBack", "PopArrayBack", "ArrayLength", "Concatenate", \
     \
     "EQ", "NE", "LT", "LE", "GE", "GT", \
@@ -57,7 +56,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     BUILTIN "dup", BUILTIN "drop", BUILTIN "swap", BUILTIN "nip", BUILTIN "tuck", BUILTIN "over", "", \
     \
     BUILTIN "print", BUILTIN "printstack", BUILTIN "printvars", BUILTIN "printupvals", BUILTIN "breakpoint", BUILTIN "assert", \
-    "$", "'", "", "", "", "=,,", ",,", \
+    "$", "'", "=,,", ",,", \
     "=.'", ".'", "..'", "=<<", "<<", "=>>", ">>", BUILTIN "len", BUILTIN "concat", \
     \
     "==", "!=", "<", "<=", ">=", ">", \
@@ -73,7 +72,7 @@ void prettyprint_action_blocks(const struct action_block_t *action_block);
     1, -1, 0, -1, 1, 1, 0, \
     \
     -1, 0, 0, 0, 0, -1, \
-    1, 1, 0, 0, 0, -1, 1, \
+    1, 1, -1, 1, \
     -2, -1, 0, -1, 1, -1, 1, 0, -1, \
     \
     -1, -1, -1, -1, -1, -1, \
@@ -120,9 +119,6 @@ enum action_e {
 
         ACTION_MKOBJ,         // $
         ACTION_MKARR,         // '
-        ACTION_EMKARR,        // '(...)
-        ACTION_FEARR,         // <<(...)
-        ACTION_BEARR,         // >>(...)
         ACTION_MKPAIR,        // =,,
         ACTION_BRKPAIR,       //  ,,
         ACTION_SETARR,        // =.'
@@ -175,14 +171,6 @@ enum action_e {
 typedef enum action_e action_e;
 #define SYMACTION_RANGE_START (ACTION_SETPROP)
 #define SYMACTION_RANGE_END   (ACTION_GETPROP + 1)
-typedef struct arr_action_data_t arr_action_data_t;
-struct arr_action_data_t {
-        int min_size;
-        int max_size;
-        int size;
-        struct action_slice_t *action_slices;
-    };
-void init_arr_action_data(struct arr_action_data_t *data,int min_size,int size,int max_size,struct action_slice_t *action_slices);
 typedef struct lambda_template_t lambda_template_t;
 struct lambda_template_t {
         struct action_slice_t *action_slices;
@@ -220,9 +208,6 @@ struct env_node_t {
 #   define LOCAL_STACK_TYPE_BRACE    3
 #   define LOCAL_STACK_TYPE_THEN     4
 #   define LOCAL_STACK_TYPE_ELSE     5
-#   define LOCAL_STACK_TYPE_EMKARR   6
-#   define LOCAL_STACK_TYPE_FEARR    7
-#   define LOCAL_STACK_TYPE_BEARR    8
 typedef struct local_stack_node_t local_stack_node_t;
 struct local_stack_node_t {
         // Forms a linked list representing the local stacks of each scope.
@@ -401,6 +386,89 @@ int runtime_call(struct runtime_t *runtime,const char *calling_action,struct lam
 int runtime_run(struct runtime_t *runtime);
 int runtime_inc_action(struct runtime_t *runtime);
 int runtime_step(struct runtime_t *runtime);
+typedef struct fus_state_t fus_state_t;
+typedef struct arr_t arr_t;
+struct arr_t {
+        char **values;
+        int n_values;
+
+        /*
+            The section of memory enclosed by the arr's 'start' and 'end' indices
+            represents the actual array as seen by Functious.
+            The sections of memory on either side (from index 0 to start, and from
+            end - 1 to n_values - 1) must contain NULLs.
+
+            This allows us to push/pop from either end of the array without always
+            needing to reallocate memory.
+
+            THE EXTERNAL INTERFACE:
+                int init_arr(arr);
+                int cleanup_arr(arr);
+                int arr_hint(arr, n_values); // n_values is just a hint about how many elements will be used
+                int arr_len(arr);
+                int push_l(arr, value);
+                int push_r(arr, value);
+                int push_many_l(arr, values, n_values);
+                int push_many_r(arr, values, n_values);
+                value arr_get(arr, index);
+                int arr_set(arr, index, value);
+                int arr_concat(arr0, arr1); // modifies arr0, concatenating arr1 onto it
+
+        int start;
+        int end;
+
+        */
+
+        /*
+            TODO: SLICES
+
+            arr objects form doubly-linked lists, with all nodes in the list sharing
+            the same 'values' pointer.
+
+            The first arr in the list (the "most prev" one) is considered the owner
+            of the shared pointer.
+            The others may be referred to as "slices".
+
+            The section of memory enclosed by the owner's 'start' and 'end' indices
+            represents the actual array as seen by Functious.
+            The sections of memory on either side (from index 0 to start, and from
+            end - 1 to n_values - 1) must contain NULLs.
+
+            The 'start's and 'end's of the slices (the non-owner arrs in the list)
+            must all fall within the owner's 'start' and 'end'.
+
+            If any slice wants to modify the shared memory, it must make its own
+            copy of the data and "unhook" itself from the linked list, becoming an
+            owner comprising a singleton linked list.
+
+            If the owner wants to modify the shared memory, or when the owner is
+            about to be freed, all the slices must make their own copies of the data
+            and unhook from the list, becoming owners comprising singleton lists.
+            (The original list is "disbanded".)
+
+        struct arr_t *prev;
+        struct arr_t *next;
+
+        */
+    };
+typedef struct obj_t obj_t;
+typedef struct obj_item_t obj_item_t;
+struct obj_t {
+        int n_items;
+        struct obj_item_t *items;
+    };
+struct fus_state_t {
+        FILE *stderr;
+        struct nametable_t *nametable;
+        struct arr_t stack;
+        struct obj_t env;
+        // some kind of stats object...
+    };
+int fus_state_dup(struct fus_state_t *state);
+int fus_state_drop(struct fus_state_t *state);
+int fus_state_swap(struct fus_state_t *state);
+int fus_state_push_int(struct fus_state_t *state,int i);
+int fus_state_pop_int(struct fus_state_t *state,int *i);
 int ternbool_eq(int x,int y);
 int ternbool_ne(int x,int y);
 int ternbool_not(int x);
@@ -453,18 +521,7 @@ struct pair_t {
         char *nos;
     };
 #   define GET_VALUE_PAIR(value)    GET_VALUE_PAYLOAD(value, struct pair_t)
-typedef struct obj_t obj_t;
-typedef struct obj_item_t obj_item_t;
-struct obj_t {
-        int n_items;
-        struct obj_item_t *items;
-    };
 #   define GET_VALUE_OBJ(value)     GET_VALUE_PAYLOAD(value, struct obj_t)
-typedef struct arr_t arr_t;
-struct arr_t {
-        int n_values;
-        char **values;
-    };
 #   define GET_VALUE_ARR(value)     GET_VALUE_PAYLOAD(value, struct arr_t)
 struct lambda_t {
         const struct lambda_template_t *template;

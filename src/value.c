@@ -290,13 +290,79 @@ int obj_eq(const obj_t *obj0, const obj_t *obj1){
 
 #if INTERFACE
     struct arr_t {
-        int n_values;
         char **values;
+        int n_values;
+
+        /*
+            The section of memory enclosed by the arr's 'start' and 'end' indices
+            represents the actual array as seen by Functious.
+            The sections of memory on either side (from index 0 to start, and from
+            end - 1 to n_values - 1) must contain NULLs.
+
+            This allows us to push/pop from either end of the array without always
+            needing to reallocate memory.
+
+            THE EXTERNAL INTERFACE:
+                int init_arr(arr);
+                int cleanup_arr(arr);
+                int arr_hint(arr, n_values); // n_values is just a hint about how many elements will be used
+                int arr_len(arr);
+                int push_l(arr, value);
+                int push_r(arr, value);
+                int push_many_l(arr, values, n_values);
+                int push_many_r(arr, values, n_values);
+                value arr_get(arr, index);
+                int arr_set(arr, index, value);
+                int arr_concat(arr0, arr1); // modifies arr0, concatenating arr1 onto it
+
+        int start;
+        int end;
+
+        */
+
+        /*
+            TODO: SLICES
+
+            arr objects form doubly-linked lists, with all nodes in the list sharing
+            the same 'values' pointer.
+
+            The first arr in the list (the "most prev" one) is considered the owner
+            of the shared pointer.
+            The others may be referred to as "slices".
+
+            The section of memory enclosed by the owner's 'start' and 'end' indices
+            represents the actual array as seen by Functious.
+            The sections of memory on either side (from index 0 to start, and from
+            end - 1 to n_values - 1) must contain NULLs.
+
+            The 'start's and 'end's of the slices (the non-owner arrs in the list)
+            must all fall within the owner's 'start' and 'end'.
+
+            If any slice wants to modify the shared memory, it must make its own
+            copy of the data and "unhook" itself from the linked list, becoming an
+            owner comprising a singleton linked list.
+
+            If the owner wants to modify the shared memory, or when the owner is
+            about to be freed, all the slices must make their own copies of the data
+            and unhook from the list, becoming owners comprising singleton lists.
+            (The original list is "disbanded".)
+
+        struct arr_t *prev;
+        struct arr_t *next;
+
+        */
     };
 #endif
 
+/* Only every grow array memory, never shrink it! */
+#define ARR_RESIZE_NOSHRINK 0
+
 int arr_resize(struct arr_t *arr, int n_values, bool shift){
     int diff = n_values - arr->n_values;
+
+    #if ARR_RESIZE_NOSHRINK
+        if(diff < 0)return 0;
+    #endif
 
     if(shift && diff < 0){
         for(int i = 0; i < arr->n_values + diff; i++){
@@ -324,10 +390,13 @@ int arr_resize(struct arr_t *arr, int n_values, bool shift){
     return 0;
 }
 
+#define arr_resize_left(arr, n_values) arr_resize(arr, n_values, 1)
+#define arr_resize_right(arr, n_values) arr_resize(arr, n_values, 0)
+
 int init_arr(struct arr_t *arr, int n_values){
     arr->values = NULL;
     arr->n_values = 0;
-    return arr_resize(arr, n_values, false);
+    return arr_resize_right(arr, n_values);
 }
 
 char *arr_get(struct arr_t *arr, int i){
@@ -352,7 +421,7 @@ int arr_concat(struct arr_t *arr0, struct arr_t *arr1){
     int len0 = arr_len(arr0);
     int len1 = arr_len(arr1);
     int new_len = len0 + len1;
-    RET_IF_NZ(arr_resize(arr0, new_len, false));
+    RET_IF_NZ(arr_resize_right(arr0, new_len));
     for(int i = 0; i < len1; i++){
         arr0->values[len0 + i] = arr1->values[i];
     }

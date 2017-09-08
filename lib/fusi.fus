@@ -1,10 +1,13 @@
 
 # Tries to implement Functious in Functious, in the naivest way possible.
-# Shockingly effective so far.
+# For starters, we'll just target the fragment consisting of variables, int
+# literals, the "++" operator, and the basic stack operators (dup drop swap
+# nip tuck over).
 
 
 
 [=std
+std .map =map
 std .foldl =foldl
 std .Regex =Regex
 
@@ -12,7 +15,8 @@ std .Regex =Regex
 ###############################################################################
 # CHARACTER UTILS:
 
-32 =SPACE
+" " %str2arr 0 .' =SPACE
+"0" %str2arr 0 .' =ZERO
 [=c c SPACE ==] =isspace
 
 
@@ -62,21 +66,116 @@ std .Regex =Regex
 
 
 ###############################################################################
+# ACTIONS:
+
+($
+    ($
+        ($ `action_stack_dup  =.type
+            [%dup .stack >> =x x =>> x =>> =.stack] =.act
+        ) =.dup
+        ($ `action_stack_drop =.type
+            [%dup .stack >> %drop =.stack] =.act
+        ) =.drop
+        ($ `action_stack_swap =.type
+            [%dup .stack >> =x >> =y x =>> y =>> =.stack] =.act
+        ) =.swap
+        ($ `action_stack_nip  =.type
+            [%dup .stack >> =x >> =y x =>> =.stack] =.act
+        ) =.nip
+        ($ `action_stack_tuck =.type
+            [%dup .stack >> =x >> =y x =>> y =>> x =>> =.stack] =.act
+        ) =.tuck
+        ($ `action_stack_over =.type
+            [%dup .stack >> =x >> =y y =>> x =>> y =>> =.stack] =.act
+        ) =.over
+    ) =.stack
+    ($
+        [=name
+            ($ `action_env_get_var =.type
+                name =.name
+                #[%dup .env name . =value %dup .stack value =>> =.stack] =.act
+            )
+        ] =.get_var
+        [=name
+            ($ `action_env_set_var =.type
+                name =.name
+                #[%dup .stack >> =.value %dup .env value name .= =.env] =.act
+            )
+        ] =.set_var
+    ) =.env
+    ($
+        [=value
+            ($ `action_int_literal =.type
+                value =.value
+                [%dup .stack value =>> =.stack] =.act
+            )
+        ] =.literal
+        ($ `action_int_add =.type
+            [%dup .stack >> =x >> =y x y ++ =>> =.stack] =.act
+        ) =.add
+    ) =.int
+) =ACTIONS
+
+
+###############################################################################
 # PARSER:
 
-`node_type_int =NODE_TYPE_INT
-`node_type_add =NODE_TYPE_ADD
-`node_type_paren =NODE_TYPE_PAREN
-[=type [=value ($ type =.type value =.value)]] =make_node
-
 # parse:
-# takes an array of tokens (strings), returns ummmmm
+# takes an array of tokens (strings), returns an array of actions (objects)
+
+
+[=c
+    c ZERO -- =digit
+    (digit 0 <) (digit 9 >) || ? %err : digit ;
+] =get_digit
+
+[%str2arr =cc
+    foldl 0 @ [=n [=c
+        get_digit c @ =i
+        n 10 ** i ++
+    ]] @ cc @
+] =parse_int
+
 [=tokens
 
-    `ummm_a_tree =tree
+    [=token
+        token "++" == ?
+            ACTIONS .int .add
+        : token "%dup" == ?
+            ACTIONS .stack .dup
+        : token "%drop" == ?
+            ACTIONS .stack .drop
+        : token "%swap" == ?
+            ACTIONS .stack .swap
+        : token "%nip" == ?
+            ACTIONS .stack .nip
+        : token "%tuck" == ?
+            ACTIONS .stack .tuck
+        : token "%over" == ?
+            ACTIONS .stack .over
+        : parse_int token @ =i i %is_int ?
+            ACTIONS .int .literal i @
+        :
+            "PARSE ERROR: at token:" %print
+            token %print
+            %err
+        ; ; ; ; ; ; ; ;
+    ] =step
 
-    tree
+    map step @ tokens @ =actions
+
+    actions
 ] =parse
+
+
+###############################################################################
+# STATE:
+
+($ (') =.stack ($) =.env) =make_state
+
+[=state [=actions
+    foldl state @ [=state [=action (action .act state @)]] @ actions @
+]] =eval
 
 
 ###############################################################################
@@ -85,11 +184,13 @@ std .Regex =Regex
 # fusi:
 [=src
     lex src @ =tokens
-    parse tokens @ =tree
+    parse tokens @ =actions
+    eval make_state @ actions @ =state
 
     ($
         tokens =.tokens
-        tree =.tree
+        actions =.actions
+        state =.state
     )
 ] =fusi
 

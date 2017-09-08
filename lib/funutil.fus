@@ -29,15 +29,16 @@
 # map:
 
 [=f [=xs
+    xs %len =xs_len
     Y [=map [=i [=xs
-        i 0 >= ?
-            map (i 1 --) @
+        i xs_len < ?
+            map (i 1 ++) @
                 xs
                     f (xs i .') @
                 i =.'
             @
         : xs ;
-    ]]] @ (xs %len 1 --) @ xs @
+    ]]] @ 0 @ xs @
 ]] =map
 
 # test:

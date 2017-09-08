@@ -211,6 +211,13 @@ int pair_eq(const pair_t *pair0, const pair_t *pair1){
 #endif
 
 
+struct obj_t *make_obj(int n_items){
+    struct obj_t *obj = malloc(sizeof(*obj));
+    if(obj == NULL)return obj;
+    if(init_obj(obj, n_items))return NULL;
+    return obj;
+}
+
 int init_obj(struct obj_t *obj, int n_items){
     obj->n_items = n_items;
     if(n_items == 0)obj->items = NULL;
@@ -316,6 +323,16 @@ int obj_eq(const obj_t *obj0, const obj_t *obj1){
                 value arr_get(arr, index);
                 int arr_set(arr, index, value);
                 int arr_concat(arr0, arr1); // modifies arr0, concatenating arr1 onto it
+
+                // the following (and perhaps other arr functions) should be unsafe, or
+                // have unsafe versions, so we can separate bounds checking from the actions
+                // themselves:
+                int arr_dup(arr);
+                int arr_drop(arr);
+                int arr_swap(arr);
+                int arr_nip(arr);
+                int arr_tuck(arr);
+                int arr_over(arr);
 
         int start;
         int end;
@@ -435,6 +452,62 @@ char *arr_pop_r(struct arr_t *arr){
     if(value == NULL)return NULL; // ???
     if(arr_resize_right(arr, arr->n_values-1))return NULL;
     return value;
+}
+
+int arr_dup(struct arr_t *arr){
+    char *value = arr_pop_r(arr);
+    if(value == NULL)return 1;
+    if(arr_push_r(arr, value) || arr_push_r(arr, value))return 1;
+    return 0;
+}
+
+int arr_drop(struct arr_t *arr){
+    char *value = arr_pop_r(arr);
+    if(value == NULL)return 1;
+    return 0;
+}
+
+int arr_swap(struct arr_t *arr){
+    char *value0 = arr_pop_r(arr);
+    if(value0 == NULL)return 1;
+    char *value1 = arr_pop_r(arr);
+    if(value1 == NULL)return 1;
+    if(arr_push_r(arr, value0) || arr_push_r(arr, value1))return 1;
+    return 0;
+}
+
+int arr_nip(struct arr_t *arr){
+    char *value0 = arr_pop_r(arr);
+    if(value0 == NULL)return 1;
+    char *value1 = arr_pop_r(arr);
+    if(value1 == NULL)return 1;
+    if(arr_push_r(arr, value0))return 1;
+    return 0;
+}
+
+int arr_tuck(struct arr_t *arr){
+    char *value0 = arr_pop_r(arr);
+    if(value0 == NULL)return 1;
+    char *value1 = arr_pop_r(arr);
+    if(value1 == NULL)return 1;
+    if(arr_push_r(arr, value0) || arr_push_r(arr, value1) || arr_push_r(arr, value0))return 1;
+    return 0;
+}
+
+int arr_over(struct arr_t *arr){
+    char *value0 = arr_pop_r(arr);
+    if(value0 == NULL)return 1;
+    char *value1 = arr_pop_r(arr);
+    if(value1 == NULL)return 1;
+    if(arr_push_r(arr, value1) || arr_push_r(arr, value0) || arr_push_r(arr, value1))return 1;
+    return 0;
+}
+
+struct arr_t *make_arr(int n_values){
+    struct arr_t *arr = malloc(sizeof(*arr));
+    if(arr == NULL)return NULL;
+    if(init_arr(arr, n_values))return NULL;
+    return arr;
 }
 
 int init_arr(struct arr_t *arr, int n_values){

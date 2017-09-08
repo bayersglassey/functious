@@ -10,7 +10,7 @@ SRC_FNAMES=$(
         util string_utils
 
     src_fnames src \
-        main action value compiler compiler_compile runtime
+        main action value state repl compiler compiler_compile runtime
 )
 
 # NOTE: For now I'm using a program, "makeheaders", to generate includes.h.

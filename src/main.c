@@ -27,6 +27,7 @@ void print_help(){
         "                            0: not pretty\n"
         "                            1: pretty\n"
         "                            2: even lambdas are pretty\n"
+        " -R --repl                Toggle REPL (read-eval-print loop)\n"
     );
 }
 
@@ -190,6 +191,7 @@ int main(int argc, char *argv[]){
     int n_source_files = 0;
     int arg_i = 1;
     int run = 1;
+    int repl = 0;
     int prettyprint = 0;
     struct functious_compiler_t *compiler = make_functious_compiler();
     if(argc == 1){
@@ -215,6 +217,8 @@ int main(int argc, char *argv[]){
                     }else if(strcmp(arg_name, "version") == 0){
                         print_version();
                         return 0;
+                    }else if(strcmp(arg_name, "repl") == 0){
+                        repl ^= 1;
                     }else{
                         printf("Unrecognized option \"%s\"\n", arg);
                         return -1;
@@ -270,6 +274,9 @@ int main(int argc, char *argv[]){
                             case 'r':
                                 run ^= 1;
                                 break;
+                            case 'R':
+                                repl ^= 1;
+                                break;
                             default:
                                 printf("Unrecognized option '%c' in \"%s\"\n", c, arg);
                                 return -1;
@@ -290,21 +297,30 @@ int main(int argc, char *argv[]){
         arg_i++;
     }
 
-    struct action_slice_t *main_action_slices = compiler->code_stack == NULL? NULL: compiler->code_stack->action_slices;
-    struct env_node_t *main_var_env = compiler->var_env;
+    if(repl){
+        /*
+            SUPER DEBUGGY -- since, at the moment, we have no way to convert
+            runtime->stack into an array suitable for use with state.c
+        */
 
-    if(compiler->verbosity > 0){
-        printf("Compiled successfully! (%i files, %i strings, %i streams)\n",
-            n_source_files, n_source_strings, n_source_streams
-        );
-    }
+        return fus_repl();
+    }else{
+        struct action_slice_t *main_action_slices = compiler->code_stack == NULL? NULL: compiler->code_stack->action_slices;
+        struct env_node_t *main_var_env = compiler->var_env;
 
-    if(run){
-        int depth = prettyprint==2? 1: prettyprint==1? 0: -1;
-        struct runtime_t *runtime = make_runtime(compiler->nametable, main_action_slices, main_var_env);
-        RET_IF_NZ(runtime_run(runtime));
-        repr_runtime_stack(depth, runtime->stack);
-        printf("\n");
+        if(compiler->verbosity > 0){
+            printf("Compiled successfully! (%i files, %i strings, %i streams)\n",
+                n_source_files, n_source_strings, n_source_streams
+            );
+        }
+
+        if(run){
+            int depth = prettyprint==2? 1: prettyprint==1? 0: -1;
+            struct runtime_t *runtime = make_runtime(compiler->nametable, main_action_slices, main_var_env);
+            RET_IF_NZ(runtime_run(runtime));
+            repr_runtime_stack(depth, runtime->stack);
+            printf("\n");
+        }
     }
 
     return 0;

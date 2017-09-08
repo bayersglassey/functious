@@ -331,6 +331,7 @@ int test_picker();
 int compile_file(struct functious_compiler_t *compiler,const char *fname);
 int compile_stream(struct functious_compiler_t *compiler,FILE *stream);
 int main(int argc,char *argv[]);
+int fus_repl();
 typedef struct runtime_stack_t runtime_stack_t;
 struct runtime_stack_t {
         char *value;
@@ -388,84 +389,15 @@ int runtime_inc_action(struct runtime_t *runtime);
 int runtime_step(struct runtime_t *runtime);
 typedef struct fus_state_t fus_state_t;
 typedef struct arr_t arr_t;
-struct arr_t {
-        char **values;
-        int n_values;
-
-        /*
-            The section of memory enclosed by the arr's 'start' and 'end' indices
-            represents the actual array as seen by Functious.
-            The sections of memory on either side (from index 0 to start, and from
-            end - 1 to n_values - 1) must contain NULLs.
-
-            This allows us to push/pop from either end of the array without always
-            needing to reallocate memory.
-
-            THE EXTERNAL INTERFACE:
-                int init_arr(arr, n_values); // n_values passed to arr_hint below
-                int cleanup_arr(arr);
-                int arr_hint(arr, n_values); // n_values is just a hint about how many elements will be used
-                int arr_len(arr);
-                int arr_push_l(arr, value);
-                int arr_push_r(arr, value);
-                int arr_push_many_l(arr, values, n_values);
-                int arr_push_many_r(arr, values, n_values);
-                int arr_pop_l(arr, value);
-                int arr_pop_r(arr, value);
-                value arr_get(arr, index);
-                int arr_set(arr, index, value);
-                int arr_concat(arr0, arr1); // modifies arr0, concatenating arr1 onto it
-
-        int start;
-        int end;
-
-        */
-
-        /*
-            TODO: SLICES
-
-            arr objects form doubly-linked lists, with all nodes in the list sharing
-            the same 'values' pointer.
-
-            The first arr in the list (the "most prev" one) is considered the owner
-            of the shared pointer.
-            The others may be referred to as "slices".
-
-            The section of memory enclosed by the owner's 'start' and 'end' indices
-            represents the actual array as seen by Functious.
-            The sections of memory on either side (from index 0 to start, and from
-            end - 1 to n_values - 1) must contain NULLs.
-
-            The 'start's and 'end's of the slices (the non-owner arrs in the list)
-            must all fall within the owner's 'start' and 'end'.
-
-            If any slice wants to modify the shared memory, it must make its own
-            copy of the data and "unhook" itself from the linked list, becoming an
-            owner comprising a singleton linked list.
-
-            If the owner wants to modify the shared memory, or when the owner is
-            about to be freed, all the slices must make their own copies of the data
-            and unhook from the list, becoming owners comprising singleton lists.
-            (The original list is "disbanded".)
-
-        struct arr_t *prev;
-        struct arr_t *next;
-
-        */
-    };
 typedef struct obj_t obj_t;
-typedef struct obj_item_t obj_item_t;
-struct obj_t {
-        int n_items;
-        struct obj_item_t *items;
-    };
 struct fus_state_t {
         FILE *stderr;
         struct nametable_t *nametable;
-        struct arr_t stack;
-        struct obj_t env;
+        struct arr_t *stack;
+        struct obj_t *env;
         // some kind of stats object...
     };
+struct fus_state_t *make_fus_state();
 int fus_state_dup(struct fus_state_t *state);
 int fus_state_drop(struct fus_state_t *state);
 int fus_state_swap(struct fus_state_t *state);
@@ -523,7 +455,87 @@ struct pair_t {
         char *nos;
     };
 #   define GET_VALUE_PAIR(value)    GET_VALUE_PAYLOAD(value, struct pair_t)
+typedef struct obj_item_t obj_item_t;
+struct obj_t {
+        int n_items;
+        struct obj_item_t *items;
+    };
 #   define GET_VALUE_OBJ(value)     GET_VALUE_PAYLOAD(value, struct obj_t)
+struct arr_t {
+        char **values;
+        int n_values;
+
+        /*
+            The section of memory enclosed by the arr's 'start' and 'end' indices
+            represents the actual array as seen by Functious.
+            The sections of memory on either side (from index 0 to start, and from
+            end - 1 to n_values - 1) must contain NULLs.
+
+            This allows us to push/pop from either end of the array without always
+            needing to reallocate memory.
+
+            THE EXTERNAL INTERFACE:
+                int init_arr(arr, n_values); // n_values passed to arr_hint below
+                int cleanup_arr(arr);
+                int arr_hint(arr, n_values); // n_values is just a hint about how many elements will be used
+                int arr_len(arr);
+                int arr_push_l(arr, value);
+                int arr_push_r(arr, value);
+                int arr_push_many_l(arr, values, n_values);
+                int arr_push_many_r(arr, values, n_values);
+                int arr_pop_l(arr, value);
+                int arr_pop_r(arr, value);
+                value arr_get(arr, index);
+                int arr_set(arr, index, value);
+                int arr_concat(arr0, arr1); // modifies arr0, concatenating arr1 onto it
+
+                // the following (and perhaps other arr functions) should be unsafe, or
+                // have unsafe versions, so we can separate bounds checking from the actions
+                // themselves:
+                int arr_dup(arr);
+                int arr_drop(arr);
+                int arr_swap(arr);
+                int arr_nip(arr);
+                int arr_tuck(arr);
+                int arr_over(arr);
+
+        int start;
+        int end;
+
+        */
+
+        /*
+            TODO: SLICES
+
+            arr objects form doubly-linked lists, with all nodes in the list sharing
+            the same 'values' pointer.
+
+            The first arr in the list (the "most prev" one) is considered the owner
+            of the shared pointer.
+            The others may be referred to as "slices".
+
+            The section of memory enclosed by the owner's 'start' and 'end' indices
+            represents the actual array as seen by Functious.
+            The sections of memory on either side (from index 0 to start, and from
+            end - 1 to n_values - 1) must contain NULLs.
+
+            The 'start's and 'end's of the slices (the non-owner arrs in the list)
+            must all fall within the owner's 'start' and 'end'.
+
+            If any slice wants to modify the shared memory, it must make its own
+            copy of the data and "unhook" itself from the linked list, becoming an
+            owner comprising a singleton linked list.
+
+            If the owner wants to modify the shared memory, or when the owner is
+            about to be freed, all the slices must make their own copies of the data
+            and unhook from the list, becoming owners comprising singleton lists.
+            (The original list is "disbanded".)
+
+        struct arr_t *prev;
+        struct arr_t *next;
+
+        */
+    };
 #   define GET_VALUE_ARR(value)     GET_VALUE_PAYLOAD(value, struct arr_t)
 struct lambda_t {
         const struct lambda_template_t *template;
@@ -564,6 +576,7 @@ struct obj_item_t {
         const struct name_entry_t *name;
         char *value;
     };
+struct obj_t *make_obj(int n_items);
 int init_obj(struct obj_t *obj,int n_items);
 char *obj_get(struct obj_t *obj,const struct name_entry_t *name);
 int obj_set(struct obj_t *obj,const struct name_entry_t *name,char *value);
@@ -573,6 +586,13 @@ int arr_push_l(struct arr_t *arr,char *value);
 int arr_push_r(struct arr_t *arr,char *value);
 char *arr_pop_l(struct arr_t *arr);
 char *arr_pop_r(struct arr_t *arr);
+int arr_dup(struct arr_t *arr);
+int arr_drop(struct arr_t *arr);
+int arr_swap(struct arr_t *arr);
+int arr_nip(struct arr_t *arr);
+int arr_tuck(struct arr_t *arr);
+int arr_over(struct arr_t *arr);
+struct arr_t *make_arr(int n_values);
 int init_arr(struct arr_t *arr,int n_values);
 char *arr_get(struct arr_t *arr,int i);
 int arr_len(struct arr_t *arr);

@@ -4,6 +4,9 @@ ACTUALLY TODO:
  - "1 ( 2" compiles and runs. The result is... "1 2". Ummmm.
  - Negative stack size should be compiler error. "++", "%drop", etc.
 
+ - parse_int currently returns the int, or sets *e to -1.
+   Instead it should return 1 on error, and on success set *i and return 0
+
  - Get runtime stack to use arr type
  - Add documentation
  - Improve directory structure

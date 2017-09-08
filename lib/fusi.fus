@@ -1,0 +1,103 @@
+
+# Tries to implement Functious in Functious, in the naivest way possible.
+# Shockingly effective so far.
+
+
+
+[=std
+std .foldl =foldl
+std .Regex =Regex
+
+
+###############################################################################
+# CHARACTER UTILS:
+
+32 =SPACE
+[=c c SPACE ==] =isspace
+
+
+###############################################################################
+# TOKEN UTILS:
+
+`no_token =no_token
+[] =make_token
+[no_token !=] =is_token
+
+
+###############################################################################
+# LEXER:
+
+# lex:
+# takes a string, returns array of tokens (strings)
+[%str2arr =src
+
+    ($
+        no_token =.token
+        (') =.tokens
+    ) =state0
+
+    [=state [=c
+        isspace c @ ?
+            state .token =token
+            is_token token @ ?
+                state .tokens (token %arr2str) =>> =tokens
+                state tokens =.tokens no_token =.token
+            :
+                state
+            ;
+        :
+            is_token state .token @ ? state .token : (') ; =token
+            token c =>> =token
+            state token =.token
+        ;
+    ]] =step
+
+    src SPACE =>> =src # add a space at the end so the lexer will push the final token
+    foldl state0 @ step @ src @ =state1
+
+    # return:
+    state1 .tokens
+
+] =lex
+
+
+###############################################################################
+# PARSER:
+
+`node_type_int =NODE_TYPE_INT
+`node_type_add =NODE_TYPE_ADD
+`node_type_paren =NODE_TYPE_PAREN
+[=type [=value ($ type =.type value =.value)]] =make_node
+
+# parse:
+# takes an array of tokens (strings), returns ummmmm
+[=tokens
+
+    `ummm_a_tree =tree
+
+    tree
+] =parse
+
+
+###############################################################################
+# FUSI:
+
+# fusi:
+[=src
+    lex src @ =tokens
+    parse tokens @ =tree
+
+    ($
+        tokens =.tokens
+        tree =.tree
+    )
+] =fusi
+
+
+
+###############################################################################
+# RETURN
+
+fusi
+
+]

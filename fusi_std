@@ -1,0 +1,6 @@
+
+fusi -f lib/fusi.fus \
+    -f lib/funutil.fus \
+        -f lib/regex.fus -c "=.Regex" \
+    -c "@" \
+    "$@"

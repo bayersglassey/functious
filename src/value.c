@@ -149,7 +149,7 @@ int init_lambda(struct lambda_t *lambda, const struct lambda_template_t *templat
         upvals[i] = make_value_err();
         if(upvals[i] == NULL){
             for(int j=0; j<i; j++){/* free upvals[j] */}
-            return -1;
+            return 1;
         }
     }
     lambda->upvals = upvals;
@@ -216,7 +216,7 @@ int init_obj(struct obj_t *obj, int n_items){
     if(n_items == 0)obj->items = NULL;
     else{
         obj->items = malloc(sizeof(*obj->items) * n_items);
-        if(obj->items == NULL)return -1;
+        if(obj->items == NULL)return 1;
         for(int i = 0; i < n_items; i++){
             obj->items[i].name = NULL;
             obj->items[i].value = NULL;
@@ -248,7 +248,7 @@ int obj_set(struct obj_t *obj, const struct name_entry_t *name, char *value){
 
     int new_n_items = obj->n_items + 1;
     struct obj_item_t *new_items = realloc(obj->items, sizeof(*new_items) * new_n_items);
-    if(new_items == NULL)return -1;
+    if(new_items == NULL)return 1;
 
     new_items[new_n_items - 1].name = name;
     new_items[new_n_items - 1].value = value;
@@ -303,14 +303,16 @@ int obj_eq(const obj_t *obj0, const obj_t *obj1){
             needing to reallocate memory.
 
             THE EXTERNAL INTERFACE:
-                int init_arr(arr);
+                int init_arr(arr, n_values); // n_values passed to arr_hint below
                 int cleanup_arr(arr);
                 int arr_hint(arr, n_values); // n_values is just a hint about how many elements will be used
                 int arr_len(arr);
-                int push_l(arr, value);
-                int push_r(arr, value);
-                int push_many_l(arr, values, n_values);
-                int push_many_r(arr, values, n_values);
+                int arr_push_l(arr, value);
+                int arr_push_r(arr, value);
+                int arr_push_many_l(arr, values, n_values);
+                int arr_push_many_r(arr, values, n_values);
+                int arr_pop_l(arr, value);
+                int arr_pop_r(arr, value);
                 value arr_get(arr, index);
                 int arr_set(arr, index, value);
                 int arr_concat(arr0, arr1); // modifies arr0, concatenating arr1 onto it
@@ -373,7 +375,7 @@ int arr_resize(struct arr_t *arr, int n_values, bool shift){
     if(n_values == 0)arr->values = NULL;
     else{
         char **values = realloc(arr->values, sizeof(*arr->values) * n_values);
-        if(values == NULL)return -1;
+        if(values == NULL)return 1;
         for(int i = arr->n_values; i < n_values; i++){
             values[i] = NULL;
         }
@@ -393,6 +395,48 @@ int arr_resize(struct arr_t *arr, int n_values, bool shift){
 #define arr_resize_left(arr, n_values) arr_resize(arr, n_values, 1)
 #define arr_resize_right(arr, n_values) arr_resize(arr, n_values, 0)
 
+int arr_push_l(struct arr_t *arr, char *value){
+    int set_pos = 0;
+
+    RET_IF_NZ(arr_resize_left(arr, arr->n_values+1));
+
+    char *old_value = arr->values[set_pos];
+    arr->values[set_pos] = value;
+    attach_value(value);
+    detach_value(old_value);
+
+    return 0;
+}
+
+int arr_push_r(struct arr_t *arr, char *value){
+    int set_pos = arr->n_values;
+
+    RET_IF_NZ(arr_resize_right(arr, arr->n_values+1));
+
+    char *old_value = arr->values[set_pos]; // !!!
+    arr->values[set_pos] = value;
+    attach_value(value);
+    detach_value(old_value);
+
+    return 0;
+}
+
+char *arr_pop_l(struct arr_t *arr){
+    int get_pos = 0;
+    char *value = arr_get(arr, get_pos);
+    if(value == NULL)return NULL; // ???
+    if(arr_resize_left(arr, arr->n_values-1))return NULL;
+    return value;
+}
+
+char *arr_pop_r(struct arr_t *arr){
+    int get_pos = arr->n_values - 1;
+    char *value = arr_get(arr, get_pos);
+    if(value == NULL)return NULL; // ???
+    if(arr_resize_right(arr, arr->n_values-1))return NULL;
+    return value;
+}
+
 int init_arr(struct arr_t *arr, int n_values){
     arr->values = NULL;
     arr->n_values = 0;
@@ -409,7 +453,7 @@ int arr_len(struct arr_t *arr){
 }
 
 int arr_set(struct arr_t *arr, int i, char *value){
-    if(i < 0 || i >= arr->n_values)return -1;
+    if(i < 0 || i >= arr->n_values)return 1;
     char *old_value = arr->values[i];
     arr->values[i] = value;
     attach_value(value);
@@ -566,7 +610,7 @@ char *make_value_obj(int n_items){
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
     GET_VALUE_HEADER(value) = type;
-    if(init_obj(GET_VALUE_OBJ(value), n_items) < 0)return NULL;
+    if(init_obj(GET_VALUE_OBJ(value), n_items))return NULL;
     return value;
 }
 
@@ -575,7 +619,7 @@ char *make_value_arr(int n_values){
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
     GET_VALUE_HEADER(value) = type;
-    if(init_arr(GET_VALUE_ARR(value), n_values) < 0)return NULL;
+    if(init_arr(GET_VALUE_ARR(value), n_values))return NULL;
     return value;
 }
 
@@ -584,7 +628,7 @@ char *make_value_lambda(const struct lambda_template_t *template){
     char *value = malloc(get_value_type_size(type));
     if(value == NULL)return NULL;
     GET_VALUE_HEADER(value) = type;
-    if(init_lambda(GET_VALUE_LAMBDA(value), template) < 0)return NULL;
+    if(init_lambda(GET_VALUE_LAMBDA(value), template))return NULL;
     return value;
 }
 

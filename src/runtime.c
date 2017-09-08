@@ -205,7 +205,7 @@ int runtime_call_global_action_slice(struct runtime_t *runtime, struct action_sl
 
     return 0;
 err:
-    return -1;
+    return 1;
 }
 int runtime_call_action_slice(struct runtime_t *runtime, const char *calling_action, struct action_slice_t *action_slice){
     struct runtime_code_stack_t *code_stack = make_runtime_code_stack(calling_action, action_slice, runtime->code_stack);
@@ -213,7 +213,7 @@ int runtime_call_action_slice(struct runtime_t *runtime, const char *calling_act
     runtime->code_stack = code_stack;
     return 0;
 err:
-    return -1;
+    return 1;
 }
 int runtime_call(struct runtime_t *runtime, const char *calling_action, struct lambda_t *lambda){
     const struct lambda_template_t *template = lambda->template;
@@ -247,7 +247,7 @@ int runtime_call(struct runtime_t *runtime, const char *calling_action, struct l
 
     return 0;
 err:
-    return -1;
+    return 1;
 }
 
 int runtime_run(struct runtime_t *runtime){
@@ -266,7 +266,7 @@ int runtime_run(struct runtime_t *runtime){
                 show_nametable, show_stack, show_code_stack, show_var_env, show_upval_env, runtime->debug
             );
             while(c = getchar(), c != '\n'){
-                if(c == 'q')return -1;
+                if(c == 'q')return 1;
                 else if(c == 'n')show_nametable ^= 1;
                 else if(c == 's')show_stack ^= 1;
                 else if(c == 'c')show_code_stack ^= 1;
@@ -449,7 +449,7 @@ int runtime_step(struct runtime_t *runtime){
             if(new_value == NULL){err_msg = "Could not allocate memory for copied value"; goto err;}
 
             struct name_entry_t *name = GET_ACTION_DATA(action, struct name_entry_t *);
-            if(obj_set(GET_VALUE_OBJ(new_value), name, value0) < 0){err_msg = "Could not allocate memory for setting value"; goto err;}
+            if(obj_set(GET_VALUE_OBJ(new_value), name, value0)){err_msg = "Could not allocate memory for setting value"; goto err;}
 
             runtime->stack->value = new_value;
 
@@ -600,15 +600,11 @@ int runtime_step(struct runtime_t *runtime){
 
             struct arr_t *arr = GET_VALUE_ARR(new_value);
 
-            bool shift = true;
-            int set_pos = 0;
             if(*action == ACTION_BPUSHARR){
-                shift = false;
-                set_pos = arr->n_values;
+                if(arr_push_r(arr, value0)){err_msg = "Could not allocate memory for resizing array"; goto err;}
+            }else{
+                if(arr_push_l(arr, value0)){err_msg = "Could not allocate memory for resizing array"; goto err;}
             }
-
-            if(arr_resize(arr, arr->n_values+1, shift) < 0){err_msg = "Could not allocate memory for resizing array"; goto err;}
-            if(arr_set(arr, set_pos, value0)){err_msg = "Index out of bounds while setting array value"; goto err;}
 
             runtime->stack->value = new_value;
 
@@ -627,15 +623,8 @@ int runtime_step(struct runtime_t *runtime){
 
             arr = GET_VALUE_ARR(new_value);
 
-            bool shift = true;
-            int get_pos = 0;
-            if(*action == ACTION_BPOPARR){
-                shift = false;
-                get_pos = arr->n_values - 1;
-            }
-
-            char *value = arr_get(arr, get_pos);
-            if(arr_resize(arr, arr->n_values-1, shift) < 0){err_msg = "Could not allocate memory for resizing array"; goto err;}
+            char *value = (*action == ACTION_BPOPARR)? arr_pop_r(arr): arr_pop_l(arr);
+            if(value == NULL){err_msg = "Could not allocate memory for resizing array"; goto err;}
 
             runtime->stack->value = new_value;
             CASE_ACTION_PUSH(value);
@@ -678,7 +667,7 @@ int runtime_step(struct runtime_t *runtime){
             char *new_value = copy_value(value2);
             if(new_value == NULL){err_msg = "Could not allocate memory for copied value"; goto err;}
 
-            if(arr_set(GET_VALUE_ARR(new_value), i, value1) < 0){err_msg = "Could not allocate memory for setting value"; goto err;}
+            if(arr_set(GET_VALUE_ARR(new_value), i, value1)){err_msg = "Could not allocate memory for setting value"; goto err;}
             runtime->stack->value = new_value;
 
             break;
@@ -889,6 +878,6 @@ err:
     printf("ERROR: In block starting row %i, at action ", runtime->code_row_i + 1);
     print_action(action);
     printf(": %s\n", err_msg);
-    return -1;
+    return 1;
 }
 

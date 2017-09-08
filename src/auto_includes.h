@@ -20,7 +20,7 @@ int get_action_stack_effect(char action);
 const char *get_action_title(char action);
 const char *get_action_keyword(char action);
 char get_action_from_code(const char *code,int code_len);
-char get_nameaction_from_code(const char *code,int code_len,char *ret_action,int *ret_prefix_len);
+int get_nameaction_from_code(const char *code,int code_len,char *ret_action,int *ret_prefix_len);
 bool is_nameaction(char action);
 bool is_varaction(char action);
 bool action_is_visible(char action);
@@ -312,7 +312,8 @@ struct functious_compiler_t {
 #   define COMPILER_EXIT_CODE_MALFORMED_STR           7
 #   define COMPILER_EXIT_CODE_COULDNT_FIND_VARIABLE   8
 #   define COMPILER_EXIT_CODE_BLOCK_NOT_CLOSED        9
-#   define COMPILER_EXIT_CODES                       10
+#   define COMPILER_EXIT_CODE_MEMORY_ERROR           10
+#   define COMPILER_EXIT_CODES                       11
 struct functious_compiler_t *make_functious_compiler();
 int functious_compiler_new_global_env(struct functious_compiler_t *compiler);
 void functious_compiler_load_code(struct functious_compiler_t *compiler,const char *code);
@@ -401,14 +402,16 @@ struct arr_t {
             needing to reallocate memory.
 
             THE EXTERNAL INTERFACE:
-                int init_arr(arr);
+                int init_arr(arr, n_values); // n_values passed to arr_hint below
                 int cleanup_arr(arr);
                 int arr_hint(arr, n_values); // n_values is just a hint about how many elements will be used
                 int arr_len(arr);
-                int push_l(arr, value);
-                int push_r(arr, value);
-                int push_many_l(arr, values, n_values);
-                int push_many_r(arr, values, n_values);
+                int arr_push_l(arr, value);
+                int arr_push_r(arr, value);
+                int arr_push_many_l(arr, values, n_values);
+                int arr_push_many_r(arr, values, n_values);
+                int arr_pop_l(arr, value);
+                int arr_pop_r(arr, value);
                 value arr_get(arr, index);
                 int arr_set(arr, index, value);
                 int arr_concat(arr0, arr1); // modifies arr0, concatenating arr1 onto it
@@ -566,6 +569,10 @@ char *obj_get(struct obj_t *obj,const struct name_entry_t *name);
 int obj_set(struct obj_t *obj,const struct name_entry_t *name,char *value);
 int obj_eq(const obj_t *obj0,const obj_t *obj1);
 int arr_resize(struct arr_t *arr,int n_values,bool shift);
+int arr_push_l(struct arr_t *arr,char *value);
+int arr_push_r(struct arr_t *arr,char *value);
+char *arr_pop_l(struct arr_t *arr);
+char *arr_pop_r(struct arr_t *arr);
 int init_arr(struct arr_t *arr,int n_values);
 char *arr_get(struct arr_t *arr,int i);
 int arr_len(struct arr_t *arr);

@@ -188,7 +188,7 @@ void local_stack_add_size(struct local_stack_node_t *node, int size){
 
 int code_stack_push_action_slice(struct code_stack_node_t *code_stack, char *action, size_t action_size){
     struct action_slice_t *new_action_slice = make_action_slice(action, action_size, code_stack->current_action_slice);
-    if(new_action_slice == NULL)return -1;
+    if(new_action_slice == NULL)return 1;
     if(code_stack->current_action_slice == NULL)code_stack->action_slices = new_action_slice;
     else code_stack->current_action_slice->next = new_action_slice;
     code_stack->current_action_slice = new_action_slice;
@@ -299,6 +299,8 @@ int env_frame_find(struct env_frame_node_t *node, const struct name_entry_t *nam
     return -1;
 }
 int env_find(struct env_node_t *node, const struct name_entry_t *name){
+    // Returns the index of the node with the given sym_i,
+    // or returns -1 if not found
     return env_frame_find(node->frame_nodes, name);
 }
 
@@ -409,7 +411,7 @@ int nametable_add(struct nametable_t *table, const char *name, int name_len, str
     // how you add it.
     // Updates table->sym_names, table->sym_names_size, table->n_syms
     // Sets node->name
-    // Returns 0 on success, -1 on memory error
+    // Returns 0 on success, 1 on memory error
 
     int sym_i = table->n_syms;
     int i;
@@ -421,7 +423,7 @@ int nametable_add(struct nametable_t *table, const char *name, int name_len, str
         size_t new_sym_names_size = INT_MAX(table->sym_names_size * 2, MIN_SYM_NAMES_SIZE);
 
         const char **new_sym_names = realloc(table->sym_names, sizeof(*new_sym_names) * new_sym_names_size);
-        if(new_sym_names == NULL)return -1;
+        if(new_sym_names == NULL)return 1;
 
         for(i = table->sym_names_size; i < new_sym_names_size; i++)new_sym_names[i] = NULL;
         table->sym_names_size = new_sym_names_size;
@@ -429,7 +431,7 @@ int nametable_add(struct nametable_t *table, const char *name, int name_len, str
     }
 
     node->name.name = strndup(name, name_len);
-    if(node->name.name == NULL)return -1;
+    if(node->name.name == NULL)return 1;
     table->sym_names[sym_i] = node->name.name;
     table->n_syms++;
 
@@ -527,7 +529,8 @@ struct nametable_node_t *nametable_get(struct nametable_t *table, const char *na
 #   define COMPILER_EXIT_CODE_MALFORMED_STR           7
 #   define COMPILER_EXIT_CODE_COULDNT_FIND_VARIABLE   8
 #   define COMPILER_EXIT_CODE_BLOCK_NOT_CLOSED        9
-#   define COMPILER_EXIT_CODES                       10
+#   define COMPILER_EXIT_CODE_MEMORY_ERROR           10
+#   define COMPILER_EXIT_CODES                       11
 #endif
 
 struct functious_compiler_t *make_functious_compiler(){
@@ -570,7 +573,7 @@ int functious_compiler_new_global_env(struct functious_compiler_t *compiler){
 
     return 0;
 err:
-    return -1;
+    return 1;
 }
 
 void functious_compiler_load_code(struct functious_compiler_t *compiler, const char *code){
@@ -680,7 +683,7 @@ int parse_int(const char *code, int code_len, int *e){
 
 int check_name(const char *code, int code_len){
     int code_i;
-    if(code_len == 0)return -1;
+    if(code_len == 0)return 1;
     for(code_i = 0; code_i < code_len; code_i++){
         char c = code[code_i];
         if(!(
@@ -688,7 +691,7 @@ int check_name(const char *code, int code_len){
             isdigit(c) ||
             (c >= 'a' && c <= 'z') ||
             (c >= 'A' && c <= 'Z')
-        ))return -1;
+        ))return 1;
     }
     return 0;
 }
@@ -718,7 +721,7 @@ char *parse_str(const char *code, int code_len){
 
 void functious_compiler_print_exit_code(struct functious_compiler_t *compiler, int exit_code){
     switch(exit_code){
-        case -1:
+        case COMPILER_EXIT_CODE_MEMORY_ERROR:
             printf("MEMORY_ERROR\n"); break;
         case COMPILER_EXIT_CODE_OK:
             printf("OK\n"); break;
@@ -751,7 +754,7 @@ int functious_compiler_push_action(struct functious_compiler_t *compiler, char a
     size_t action_size = get_action_size(action);
     if(compiler->current_action + action_size > compiler->current_action_block->actions + ACTION_BLOCK_ACTIONS_LEN){
         struct action_block_t *new_action_block = make_action_block();
-        if(new_action_block == NULL)return -1;
+        if(new_action_block == NULL)return 1;
         compiler->current_action_block->next = new_action_block;
         compiler->current_action_block = new_action_block;
         compiler->current_action = new_action_block->actions;

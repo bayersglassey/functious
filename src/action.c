@@ -77,9 +77,9 @@ char get_action_from_code(const char *code, int code_len){
     return ACTION_NONE;
 }
 
-char get_nameaction_from_code(const char *code, int code_len, char *ret_action, int *ret_prefix_len){
+int get_nameaction_from_code(const char *code, int code_len, char *ret_action, int *ret_prefix_len){
     // on success, returns 0 and sets *ret_action and *ret_prefix_len.
-    // on failure, returns -1
+    // on failure, returns 1
     static const char *action_keywords[] = ACTION_KEYWORDS;
     char action;
     for(action = SYMACTION_RANGE_START; action < SYMACTION_RANGE_END; action++){
@@ -93,7 +93,7 @@ char get_nameaction_from_code(const char *code, int code_len, char *ret_action, 
             }
         }
     }
-    return -1;
+    return 1;
 }
 
 bool is_nameaction(char action){

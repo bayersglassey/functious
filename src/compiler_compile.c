@@ -1,4 +1,6 @@
 
+// DO NOT USE "RET_IF_NZ" IN functious_compiler_compile()!!!
+// Instead, use: if(...)return COMPILER_EXIT_CODE_MEMORY_ERROR;
 #include "includes.h"
 #include "util/util.h"
 #include "util/string_utils.h"
@@ -8,18 +10,18 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
     #define CMP_TOKEN(token, len, s) ((token).code_len == (len) && strncmp((token).code, (s), (len)) == 0)
     #define CMP_TOKEN_PREFIX(token, len, s) ((token).code_len > (len) && strncmp((token).code, (s), (len)) == 0)
     #define ADD_ACTION_CORE(action, force_push_action_slice) { \
-        RET_IF_NZ(functious_compiler_push_action(compiler, (action), (force_push_action_slice))); \
+        if(functious_compiler_push_action(compiler, (action), (force_push_action_slice)))return COMPILER_EXIT_CODE_MEMORY_ERROR; \
         local_stack_add_size(compiler->local_stack, get_action_stack_effect((action))); \
     }
     #define ADD_ACTION(action) ADD_ACTION_CORE(action, false)
     #define ADD_ACTION_FORCE_PUSH_ACTION_SLICE(action) ADD_ACTION_CORE(action, true)
     #define ADD_ACTION_LITERAL(value) { \
-        if((value) == NULL)return -1; \
+        if((value) == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR; \
         ADD_ACTION(ACTION_LITERAL); \
         GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_LITERAL), char *) = value; \
     }
     #define ADD_SYMACTION(action, node) { \
-        if((node) == NULL)return -1; \
+        if((node) == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR; \
         ADD_ACTION(action); \
         GET_ACTION_DATA(compiler->current_action - get_action_size((action)), struct name_entry_t *) = &(node)->name; \
     }
@@ -82,9 +84,9 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         // THENELSE
         if(CMP_TOKEN(token, 1, "?")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_THEN, compiler->local_stack);
-            if(new_local_stack == NULL)return -1;
+            if(new_local_stack == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             struct code_stack_node_t *new_code_stack = make_code_stack_node(compiler->code_stack);
-            if(new_code_stack == NULL)return -1;
+            if(new_code_stack == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
 
             local_stack_add_size(compiler->local_stack, -1);
 
@@ -98,9 +100,9 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(compiler->local_stack->type != LOCAL_STACK_TYPE_THEN){LOCAL_STACK_ERROR("ELSE", "Wrong closing token", COMPILER_EXIT_CODE_WRONG_CLOSING_TOKEN);}
 
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_ELSE, compiler->local_stack);
-            if(new_local_stack == NULL)return -1;
+            if(new_local_stack == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             struct code_stack_node_t *new_code_stack = make_code_stack_node(compiler->code_stack);
-            if(new_code_stack == NULL)return -1;
+            if(new_code_stack == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
 
             compiler->local_stack = new_local_stack;
             compiler->code_stack = new_code_stack;
@@ -149,7 +151,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         // PARENS
         if(CMP_TOKEN(token, 1, "(")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_PAREN, compiler->local_stack);
-            if(new_local_stack == NULL)return -1;
+            if(new_local_stack == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             compiler->local_stack = new_local_stack;
             ADD_ACTION_SRCINFO();
             goto show_debug;
@@ -166,9 +168,9 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         // BRACES
         if(CMP_TOKEN(token, 1, "{")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BRACE, compiler->local_stack);
-            if(new_local_stack == NULL)return -1;
+            if(new_local_stack == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             // struct env_node_t *new_var_env = make_env_node(compiler->var_env);
-            // if(new_var_env == NULL)return -1;
+            // if(new_var_env == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             compiler->local_stack = new_local_stack;
             // compiler->var_env = new_var_env;
             ADD_ACTION_SRCINFO();
@@ -184,13 +186,13 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
         // BRACKETS
         if(CMP_TOKEN(token, 1, "[")){
             struct local_stack_node_t *new_local_stack = make_local_stack_node(LOCAL_STACK_TYPE_BRACKET, compiler->local_stack);
-            if(new_local_stack == NULL)return -1;
+            if(new_local_stack == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             struct code_stack_node_t *new_code_stack = make_code_stack_node(compiler->code_stack);
-            if(new_code_stack == NULL)return -1;
+            if(new_code_stack == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             struct env_node_t *new_var_env = make_env_node(compiler->var_env);
-            if(new_var_env == NULL)return -1;
+            if(new_var_env == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             struct env_node_t *new_upval_env = make_env_node(compiler->upval_env);
-            if(new_upval_env == NULL)return -1;
+            if(new_upval_env == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
 
             new_local_stack->size = new_local_stack->min_size = new_local_stack->max_size = 1;
             compiler->local_stack = new_local_stack;
@@ -217,7 +219,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 n_var_upvals, n_upvals, n_vars,
                 compiler->lambda_templates
             );
-            if(template == NULL)return -1;
+            if(template == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             compiler->lambda_templates = template;
 
             if(n_vars > 0){
@@ -234,8 +236,8 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             if(n_upvals > 0){
 
                 // TODO: These checks and their error messages need to be improved. A lot.
-                if(parent_var_env == NULL){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: compiler->var_env->next == NULL\n"); return -1;}
-                if(parent_upval_env == NULL){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: compiler->upval_env->next == NULL\n"); return -1;}
+                if(parent_var_env == NULL){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: compiler->var_env->next == NULL\n"); return COMPILER_EXIT_CODE_MEMORY_ERROR;}
+                if(parent_upval_env == NULL){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: compiler->upval_env->next == NULL\n"); return COMPILER_EXIT_CODE_MEMORY_ERROR;}
 
                 int n_parent_vars = env_len(parent_var_env);
                 struct env_frame_node_t *frame_node = compiler->upval_env->frame_nodes;
@@ -263,7 +265,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                         fprintf(stderr, "ERROR: Could not find or add: ");
                         print_name_entry(stderr, name);
                         fprintf(stderr, "\n");
-                        return -1;
+                        return COMPILER_EXIT_CODE_MEMORY_ERROR;
                     }
 
                     frame_node = frame_node->next;
@@ -280,7 +282,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             size_t new_action_size = get_action_size(ACTION_MKLAMBDA);
             char *new_action = compiler->current_action - new_action_size;
             GET_ACTION_DATA(new_action, struct lambda_template_t *) = template;
-            //RET_IF_NZ(code_stack_push_action_slice(compiler->code_stack, new_action, new_action_size));
+            //if(code_stack_push_action_slice(compiler->code_stack, new_action, new_action_size))return COMPILER_EXIT_CODE_MEMORY_ERROR;
 
             ADD_ACTION_SRCINFO();
 
@@ -292,7 +294,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             char action;
             int prefix_len;
             if(get_nameaction_from_code(token.code, token.code_len, &action, &prefix_len) == 0){
-                if(check_name(token.code+prefix_len, token.code_len-prefix_len) < 0){
+                if(check_name(token.code+prefix_len, token.code_len-prefix_len)){
                     PRINT_COMPILER_ROW(stderr);
                     fprintf(stderr, "ERROR: Malformed symbol: %.*s\n", token.code_len, token.code);
                     return COMPILER_EXIT_CODE_MALFORMED_SYM;
@@ -305,14 +307,15 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
 
         // OTHER
         if(token.code[0] == '='){
-            if(check_name(token.code+1, token.code_len-1) < 0){
+            if(check_name(token.code+1, token.code_len-1)){
                 PRINT_COMPILER_ROW(stderr);
                 fprintf(stderr, "ERROR: Malformed name: %.*s\n", token.code_len, token.code);
                 return COMPILER_EXIT_CODE_MALFORMED_NAME;
             }
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
-            if(node == NULL)return -1;
+            if(node == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             int var_i = env_add(compiler->var_env, &node->name);
+            if(var_i == -1)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             //printf("SET VAR: #%i %.*s\n", var_i, token.code_len - prefix_len, token.code + prefix_len);
             ADD_VARACTION(ACTION_SETVAR, var_i);
         }else if(token.code[0] == '-'){
@@ -339,15 +342,15 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
             ADD_ACTION(ACTION_COMMENT);
             GET_ACTION_DATA(compiler->current_action - get_action_size(ACTION_COMMENT), const char *) = s;
         }else if(token.code[0] == '`'){
-            if(check_name(token.code+1, token.code_len-1) < 0){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed symbol: %.*s\n", token.code_len, token.code); return COMPILER_EXIT_CODE_MALFORMED_SYM;}
+            if(check_name(token.code+1, token.code_len-1)){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed symbol: %.*s\n", token.code_len, token.code); return COMPILER_EXIT_CODE_MALFORMED_SYM;}
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code+1, token.code_len-1);
-            if(node == NULL)return -1;
+            if(node == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             char *value = make_value_sym(&node->name);
             ADD_ACTION_LITERAL(value);
         }else{
-            if(check_name(token.code, token.code_len) < 0){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed name: %.*s\n", token.code_len, token.code); return COMPILER_EXIT_CODE_MALFORMED_NAME;}
+            if(check_name(token.code, token.code_len)){PRINT_COMPILER_ROW(stderr); fprintf(stderr, "ERROR: Malformed name: %.*s\n", token.code_len, token.code); return COMPILER_EXIT_CODE_MALFORMED_NAME;}
             struct nametable_node_t *node = nametable_get(compiler->nametable, token.code, token.code_len);
-            if(node == NULL)return -1;
+            if(node == NULL)return COMPILER_EXIT_CODE_MEMORY_ERROR;
             int var_i;
             if(var_i = env_find(compiler->var_env, &node->name), var_i >= 0){
                 //printf("FOUND VAR: #%i %.*s\n", var_i, token.code_len, token.code);
@@ -367,7 +370,7 @@ int functious_compiler_compile(struct functious_compiler_t *compiler, const char
                 fprintf(stderr, "ERROR: Could not find or add: ");
                 print_name_entry(stderr, &node->name);
                 fprintf(stderr, "\n");
-                return -1;
+                return COMPILER_EXIT_CODE_MEMORY_ERROR;
             }
         }
 
@@ -383,7 +386,7 @@ show_debug:
                 compiler->debug, compiler->verbosity
             );
             while(c = getchar(), c != '\n'){
-                if(c == 'q')return -1;
+                if(c == 'q')return COMPILER_EXIT_CODE_OK;
                 else if(c == 't')show_token ^= 1;
                 else if(c == 'n')show_nametable ^= 1;
                 else if(c == 'u')show_upval_env ^= 1;
@@ -424,5 +427,5 @@ show_debug:
     }
     if(compiler->verbosity >= 1)prettyprint_action_slices(compiler->code_stack->action_slices);
     if(compiler->verbosity >= 2)prettyprint_action_blocks(compiler->action_blocks);
-    return 0;
+    return COMPILER_EXIT_CODE_OK;
 }

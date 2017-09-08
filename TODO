@@ -2,27 +2,33 @@
 ACTUALLY TODO:
 
  - "1 ( 2" compiles and runs. The result is... "1 2". Ummmm.
-
  - Negative stack size should be compiler error. "++", "%drop", etc.
 
- - Get runtime stack to use arr type?
+ - Get runtime stack to use arr type
  - Add documentation
  - Improve directory structure
- - Finish arithmetic?
  - Add bigints?
- - Add UTF-8? Anyway, finish str type
- - Get rid of push/pop ops for arr type? Back to '(1 2 3) =(=z =y =z) etc
-
- - Importing a file which imports another file crashes w/ core dump?
-   fusi -c "~lib/list.fus" # imports lib/Y.fus and crashes
-  - understand the runtime better - env_var and whatnot
 
  - Better error handling! Right now:
     "ERROR: At Action Assert: Failed assertion"
    (no line number or anything)
 
- - Add license to start of various source files eh
 
+Sep 4 2017
+----------
+
+We're going to move away from "runtime.c" to "state.c".
+More to the point, we're gonna move the stuff in runtime.c into a C interface.
+Things to consider:
+
+{...}
+(...)
+[...]
+
+How do these things work?
+Let's move from current "linked list"-style runtime stack, to a stack
+of arr_t. The stack part of it is for things like (...), {...}, and maybe '(...)?..
+Also the environment should be an obj_t.
 
 
 

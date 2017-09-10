@@ -749,6 +749,14 @@ void functious_compiler_print_exit_code(struct functious_compiler_t *compiler, i
 }
 
 int functious_compiler_push_action(struct functious_compiler_t *compiler, char action, bool force_push_action_slice){
+    /*
+        force_push_action_slice -- this forces a new action slice to be made, instead of adding
+        actions to the current action slice.
+        The point being that if this is the first action of a lambda (for instance), we want to
+        eventually be able to get a single action slice for that lambda, not have the lambda's
+        code start in the middle of another action slice.
+    */
+
     struct code_stack_node_t *code_stack = compiler->code_stack;
 
     size_t action_size = get_action_size(action);
@@ -763,7 +771,9 @@ int functious_compiler_push_action(struct functious_compiler_t *compiler, char a
         force_push_action_slice = false;
     }
 
-    if(force_push_action_slice || code_stack->current_action_slice == NULL)RET_IF_NZ(code_stack_push_action_slice(code_stack, compiler->current_action, 0));
+    if(force_push_action_slice || code_stack->current_action_slice == NULL){
+        RET_IF_NZ(code_stack_push_action_slice(code_stack, compiler->current_action, 0));
+    }
     code_stack->current_action_slice->actions_len += action_size;
 
     *compiler->current_action = action;

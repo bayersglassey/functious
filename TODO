@@ -17,6 +17,32 @@ ACTUALLY TODO:
    (no line number or anything)
 
 
+Sep 9 2017
+----------
+
+The REPL should use functious_compiler_t.
+So, how does that currently work?
+
+    compiler = make_functious_compiler();
+    int exit_code = functious_compiler_compile(compiler, const char *code, const char *fname);
+    // exit_code should usually be COMPILER_EXIT_CODE_OK
+
+I guess what we need is a way to "pop" compiler->code_stack->action_slices.
+Right now the code blocks are never destroyed, whereas with the REPL presumably
+we would eventually want to delete old blocks whose code has already been run.
+But lambda templates use the same code blocks as everything else.
+
+OK: For now, don't worry about freeing code blocks.
+Just get the REPL working, and if it "leaks" code blocks that's fine.
+
+So: we need a compiler->action_slices, which in compiling (non-REPL) mode is
+essentially the same as compiler->code_stack->action_slices.
+But there's also a function, compiler_pop_action_slices(compiler), which returns
+these action slices as well as "resetting" them.
+And the REPL works by feeding the compiler some code, then popping the action
+slices and feeding them to the runtime (the state?).
+
+
 Sep 4 2017
 ----------
 

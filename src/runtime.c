@@ -158,7 +158,7 @@ void repr_runtime_stack(int depth, struct runtime_stack_t *stack){
 #endif
 
 
-struct runtime_t *make_runtime(const struct nametable_t *nametable, struct action_slice_t *action_slices, struct env_node_t *var_env){
+struct runtime_t *make_runtime(functious_compiler_t *compiler){
     struct runtime_t *runtime = malloc(sizeof(*runtime));
     if(runtime == NULL)goto err;
 
@@ -168,30 +168,31 @@ struct runtime_t *make_runtime(const struct nametable_t *nametable, struct actio
     runtime->upval_env = NULL;
     runtime->debug = 0;
     runtime->verbosity = 0;
-    runtime->nametable = nametable;
+    runtime->nametable = compiler->nametable;
 
     // If we move to having the stack be a C array, move this line to runtime_call_global_action_slice()
     runtime->stack = NULL;
 
-    if(runtime_call_global_action_slice(runtime, action_slices, var_env))goto err;
+    struct action_slice_t *action_slices = compiler->code_stack == NULL? NULL: compiler->code_stack->action_slices;
+    if(runtime_call_global_action_slice(runtime, action_slices, compiler->var_env))goto err;
 
     return runtime;
 err:
     return NULL;
 }
 
-int runtime_call_global_action_slice(struct runtime_t *runtime, struct action_slice_t *action_slices, struct env_node_t *var_env0){
+int runtime_call_global_action_slice(struct runtime_t *runtime, struct action_slice_t *action_slices, struct env_node_t *compiler_var_env){
 
     struct runtime_code_stack_t *code_stack = make_runtime_code_stack(NULL, action_slices, runtime->code_stack);
     if(code_stack == NULL)goto err;
-    struct runtime_env_stack_t *var_env = make_runtime_env_stack(env_len(var_env0), runtime->var_env);
+    struct runtime_env_stack_t *var_env = make_runtime_env_stack(env_len(compiler_var_env), runtime->var_env);
     if(var_env == NULL)goto err;
     struct runtime_env_stack_t *upval_env = make_runtime_env_stack(0, runtime->upval_env);
     if(upval_env == NULL)goto err;
 
-    if(var_env0 != NULL){
+    if(compiler_var_env != NULL){
         int i = 0;
-        struct env_frame_node_t *frame_node = var_env0->frame_nodes;
+        struct env_frame_node_t *frame_node = compiler_var_env->frame_nodes;
         while(frame_node != NULL){
             var_env->value_names[i] = frame_node->name;
             frame_node = frame_node->next;

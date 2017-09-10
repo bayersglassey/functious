@@ -305,8 +305,6 @@ int main(int argc, char *argv[]){
 
         return fus_repl();
     }else{
-        struct action_slice_t *main_action_slices = compiler->code_stack == NULL? NULL: compiler->code_stack->action_slices;
-        struct env_node_t *main_var_env = compiler->var_env;
 
         if(compiler->verbosity > 0){
             printf("Compiled successfully! (%i files, %i strings, %i streams)\n",
@@ -316,7 +314,7 @@ int main(int argc, char *argv[]){
 
         if(run){
             int depth = prettyprint==2? 1: prettyprint==1? 0: -1;
-            struct runtime_t *runtime = make_runtime(compiler->nametable, main_action_slices, main_var_env);
+            struct runtime_t *runtime = make_runtime(compiler);
             RET_IF_NZ(runtime_run(runtime));
             repr_runtime_stack(depth, runtime->stack);
             printf("\n");

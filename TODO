@@ -42,6 +42,106 @@ these action slices as well as "resetting" them.
 And the REPL works by feeding the compiler some code, then popping the action
 slices and feeding them to the runtime (the state?).
 
+Current compiler/runtime interface:
+
+    compiler = make_functious_compiler();
+    compiler_compile(compiler, "1 2 ++", "[filename]");
+
+    runtime = make_runtime(compiler);
+    runtime_run(runtime);
+
+    // results are in runtime->stack
+
+The compiler's actually not bad.
+The runtime is awful, though: you have to make a new runtime for each bit of
+code you want to run, and you have to pass it a whole compiler, and... anyway.
+
+The stuff runtime uses from the compiler:
+    compiler->nametable
+    compiler->var_env
+    compiler->code_stack->action_slices
+
+What runtime's var_env looks like:
+    struct runtime_env_stack_t {
+        int n_values;
+        char **values;
+        const struct name_entry_t **value_names; // that's why we passed it compiler's var_env
+        struct runtime_env_stack_t *next;
+    };
+
+The issue with even the concept of "a runtime" is that it mixes code and data.
+We definitely want a "state" which has only variables and a stack.
+(The variables can consist of "vars and upvals" under the hood, but the C interface
+doesn't care...)
+
+Current "runtime":
+    nametable
+    code_stack
+        calling_action
+        action_slices
+        action
+        next
+    var_env
+        n_values
+        values
+        value_names
+        next
+    upval_env
+        n_values
+        values
+        value_names
+        next
+    stack
+        value
+        next
+
+Do we want to keep the envs as linked lists?
+That could be how e.g. {...}, ?...:...; are implemented.
+I don't think I like it, though.
+What's a better way to do it?
+Can we allow multiple variables with same name in values/value_names?
+
+runtime_call_action_slice
+    // pushes a new runtime->code_stack
+runtime_call
+    // pushes new runtime->var_env, runtime->upval_env, calls runtime_call_action_slice
+
+Note: runtime->stack is not pushed by either of the above!
+Since right now it's just one stack, not a stack of stacks.
+So for instance, ACTION_THENELSE just pushes new codestack.
+Really what we want is for things to push a combination of code and state, right?
+
+We really seem to want (cond ? A : B ;) to act like (cond [-> A] @ [-> B] @) ...
+Better yet we want it to act like (cond (A) @ (B) @) where the compiler is smart enough
+to tell that only one of A or B need to be evaluated...
+
+Whatever scheme we use needs to support this:
+    (
+        1 =x
+        2 =y
+        (
+            3 =x # temporarily shadowing original x
+            x y ++ # referencing y in outer scope
+        ) x ++ # original x again
+    )
+
+Ok, how about: each scope stores its index in the var_env.
+Inner scopes have higher indices, because variables are pushed onto the var_env.
+When a scope ends, it pops all its variables from the var_env.
+There is also the upval_env, but that's not modified - it literally points at the upval_env of the called lambda.
+The search for a name goes through var_env, then upval_env, then that pattern repeats for calling scopes.
+
+Ok wait a minute - most actions aren't affected by the whole variable scheme.
+Basically just "x", "=x", "?...:...;", "(...)", "[...]", "{...}".
+Really, there's a question of whether the "..." above is always doing the same thing.
+
+Do we even want to allow use of variables from C interface??
+Do we require you to choose a set of upvals whenever "entering" a new scope?
+AH - the question is whether e.g. (...) requires starting a new state AT RUNTIME.
+In other words, when compiled, it would require a lambda_template or something similar!
+This is probably workable if we never allow "entering" scopes in REPL.
+So if you typed "(1 2", with unclosed parens, it would force you to keep writing until the parens were closed.
+
 
 Sep 4 2017
 ----------

@@ -331,6 +331,7 @@ int test_picker();
 int compile_file(struct functious_compiler_t *compiler,const char *fname);
 int compile_stream(struct functious_compiler_t *compiler,FILE *stream);
 int main(int argc,char *argv[]);
+int fus_getline(FILE *f,char *s);
 int fus_repl();
 typedef struct runtime_stack_t runtime_stack_t;
 struct runtime_stack_t {
@@ -379,25 +380,76 @@ struct runtime_t {
         struct runtime_env_stack_t *upval_env;
         struct runtime_stack_t *stack;
     };
-struct runtime_t *make_runtime(const struct nametable_t *nametable,struct action_slice_t *action_slices,struct env_node_t *var_env);
-int runtime_call_global_action_slice(struct runtime_t *runtime,struct action_slice_t *action_slices,struct env_node_t *var_env0);
+struct runtime_t *make_runtime(functious_compiler_t *compiler);
+int runtime_call_global_action_slice(struct runtime_t *runtime,struct action_slice_t *action_slices,struct env_node_t *compiler_var_env);
 int runtime_call_action_slice(struct runtime_t *runtime,const char *calling_action,struct action_slice_t *action_slice);
 typedef struct lambda_t lambda_t;
 int runtime_call(struct runtime_t *runtime,const char *calling_action,struct lambda_t *lambda);
 int runtime_run(struct runtime_t *runtime);
 int runtime_inc_action(struct runtime_t *runtime);
 int runtime_step(struct runtime_t *runtime);
+typedef struct fus_state_stack_entry_t fus_state_stack_entry_t;
+struct fus_state_stack_entry_t {
+        char *value;
+    };
+typedef struct fus_state_stack_t fus_state_stack_t;
+struct fus_state_stack_t {
+        int n_entries; /* number of active entries */
+        int entries_size; /* number of entries allocated */
+        struct fus_state_stack_entry_t *entries;
+    };
+void fus_init_state_stack(struct fus_state_stack_t *stack);
+void fus_cleanup_state_stack(struct fus_state_stack_t *stack);
+void fus_init_state_stack_entry(struct fus_state_stack_entry_t *entry);
+void fus_cleanup_state_stack_entry(struct fus_state_stack_entry_t *entry);
+int fus_resize_state_stack(struct fus_state_stack_t *stack,int new_n_entries);
+void fus_state_stack_entry_get(struct fus_state_stack_entry_t *entry,char **value_ptr);
+void fus_state_stack_entry_set(struct fus_state_stack_entry_t *entry,char *value);
+void fus_state_stack_get(struct fus_state_stack_t *stack,int i,char **value_ptr);
+void fus_state_stack_set(struct fus_state_stack_t *stack,int i,char *value);
+int fus_state_stack_push(struct fus_state_stack_t *stack,char *value);
+int fus_state_stack_pop(struct fus_state_stack_t *stack,char **value_ptr);
+void fus_print_state_stack(FILE *file,struct fus_state_stack_t *stack);
+typedef struct fus_state_env_entry_t fus_state_env_entry_t;
+struct fus_state_env_entry_t {
+        struct name_entry_t *name;
+        char *value;
+    };
+typedef struct fus_state_env_t fus_state_env_t;
+struct fus_state_env_t {
+        int n_entries; /* number of active entries */
+        int entries_size; /* number of entries allocated */
+        struct fus_state_env_entry_t *entries;
+    };
+void fus_init_state_env(struct fus_state_env_t *env);
+void fus_cleanup_state_env(struct fus_state_env_t *env);
+void fus_init_state_env_entry(struct fus_state_env_entry_t *entry);
+void fus_cleanup_state_env_entry(struct fus_state_env_entry_t *entry);
+int fus_resize_state_env(struct fus_state_env_t *env,int new_n_entries);
+void fus_print_state_env(FILE *file,struct fus_state_env_t *env);
 typedef struct fus_state_t fus_state_t;
-typedef struct arr_t arr_t;
-typedef struct obj_t obj_t;
 struct fus_state_t {
         FILE *stderr;
         struct nametable_t *nametable;
-        struct arr_t *stack;
-        struct obj_t *env;
+        struct fus_state_stack_t stack;
+        struct fus_state_env_t var_env;
+        struct fus_state_env_t upval_env;
+
+        int errors;
+        const char *last_error;
+
         // some kind of stats object...
     };
-struct fus_state_t *make_fus_state();
+void fus_init_state(struct fus_state_t *state,FILE *stderr,struct nametable_t *nametable);
+void fus_cleanup_state(struct fus_state_t *state);
+void fus_print_state(struct fus_state_t *state,FILE *file);
+void fus_state_error(struct fus_state_t *state,const char *caller,const char *error);
+void fus_state_error_caller(struct fus_state_t *state,const char *caller);
+void fus_state_reset_errors(struct fus_state_t *state);
+const char *fus_state_pop_last_error(struct fus_state_t *state);
+int fus_state_assert_stack_size(struct fus_state_t *state,const char *caller,int size);
+int fus_state_push(struct fus_state_t *state,char *value);
+int fus_state_pop(struct fus_state_t *state,char **value_ptr);
 int fus_state_dup(struct fus_state_t *state);
 int fus_state_drop(struct fus_state_t *state);
 int fus_state_swap(struct fus_state_t *state);
@@ -455,12 +507,14 @@ struct pair_t {
         char *nos;
     };
 #   define GET_VALUE_PAIR(value)    GET_VALUE_PAYLOAD(value, struct pair_t)
+typedef struct obj_t obj_t;
 typedef struct obj_item_t obj_item_t;
 struct obj_t {
         int n_items;
         struct obj_item_t *items;
     };
 #   define GET_VALUE_OBJ(value)     GET_VALUE_PAYLOAD(value, struct obj_t)
+typedef struct arr_t arr_t;
 struct arr_t {
         char **values;
         int n_values;

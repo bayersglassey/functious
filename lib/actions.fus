@@ -1,0 +1,310 @@
+
+# This file lists the actions comprising the "high-level bytecode" of Functious.
+# It should be written in the "data fragment" of that bytecode, which consists
+# of an easily-parsed subset of the full bytecode.
+# The idea is to write a parser for the "data fragment" in C, and use it to parse
+# this file into a data structure used by the complete parser.
+# In that way, we can bootstrap from the "data fragment" to the full bytecode.
+#
+
+
+' =effect_none
+' 1 =>> =effect_new
+' -1 =>> =effect_remove
+' -1 =>> 1 =>> =effect_unop
+' -2 =>> 1 =>> =effect_binop
+
+# actions:
+'
+
+    # general:
+    $
+        `getvar =.name
+        `var =.action_type
+        effect_new =.effect
+    =>>
+    $
+        `setvar =.name
+        `var =.action_type
+        effect_remove =.effect
+    =>>
+    $
+        `comment =.name
+        `comment =.action_type
+        effect_none =.effect
+    =>>
+    $
+        `literal =.name
+        `literal =.action_type
+        effect_new =.effect
+    =>>
+    $
+        `thenelse =.name
+        `thenelse =.action_type
+        ' -1 =>> 1 =>> =.effect
+    =>>
+
+    # stack:
+    $
+        `dup =.name
+        ' -1 =>> 2 =>> =.effect
+    =>>
+    $
+        `drop =.name
+        ' -1 =>> =.effect
+    =>>
+    $
+        `swap =.name
+        ' -2 =>> 2 =>> =.effect
+    =>>
+    $
+        `nip =.name
+        ' -2 =>> 1 =>> =.effect
+    =>>
+    $
+        `tuck =.name
+        ' -2 =>> 3 =>> =.effect
+    =>>
+    $
+        `over =.name
+        ' -2 =>> 3 =>> =.effect
+    =>>
+
+    # fun:
+    $
+        `is_fun =.name
+        effect_unop =.effect
+    =>>
+    $
+        `mklambda =.name
+        `mklambda =.action_type
+        effect_new =.effect
+    =>>
+    $
+        `apply =.name
+        "@" =.token
+        effect_binop =.effect
+    =>>
+
+    # int:
+    $
+        `is_int =.name
+        effect_unop =.effect
+    =>>
+    $
+        `eq_int =.name
+        effect_binop =.effect
+    =>>
+    $
+        `pos =.name
+        "+" =.token
+        effect_unop =.effect
+    =>>
+    $
+        `neg =.name
+        "-" =.token
+        effect_unop =.effect
+    =>>
+    $
+        `add =.name
+        "++" =.token
+        effect_binop =.effect
+    =>>
+    $
+        `sub =.name
+        "--" =.token
+        effect_binop =.effect
+    =>>
+    $
+        `mul =.name
+        "**" =.token
+        effect_binop =.effect
+    =>>
+    $
+        `div =.name
+        "//" =.token
+        effect_binop =.effect
+    =>>
+    $
+        `mod =.name
+        "%%" =.token
+        effect_binop =.effect
+    =>>
+    $
+        `pow =.name
+        "^^" =.token
+        effect_binop =.effect
+    =>>
+    $
+        `eq =.name
+        "==" =.token
+        effect_binop =.effect
+    =>>
+    $
+        `ne =.name
+        "!=" =.token
+        effect_binop =.effect
+    =>>
+    $
+        `lt =.name
+        "<" =.token
+        effect_binop =.effect
+    =>>
+    $
+        `le =.name
+        "<=" =.token
+        effect_binop =.effect
+    =>>
+    $
+        `gt =.name
+        ">" =.token
+        effect_binop =.effect
+    =>>
+    $
+        `ge =.name
+        ">=" =.token
+        effect_binop =.effect
+    =>>
+
+    # bool
+    $
+        `is_bool =.name
+        effect_unop =.effect
+    =>>
+    $
+        `eq_bool =.name
+        effect_binop =.effect
+    =>>
+    $
+        `not =.name
+        "!" =.token
+        effect_unop =.effect
+    =>>
+    $
+        `and =.name
+        "&&" =.token
+        effect_binop =.effect
+    =>>
+    $
+        `or =.name
+        "||" =.token
+        effect_binop =.effect
+    =>>
+
+    # obj:
+    $
+        `is_obj =.name
+        effect_unop =.effect
+    =>>
+    $
+        `newobj =.name
+        "$" =.token
+        effect_new =.effect
+    =>>
+    $
+        `getprop =.name
+        `prop =.action_type
+        effect_unop =.effect
+    =>>
+    $
+        `setprop =.name
+        `prop =.action_type
+        effect_binop =.effect
+    =>>
+
+    # arr:
+    $
+        `is_arr =.name
+        effect_unop =.effect
+    =>>
+    $
+        `newarr =.name
+        "'" =.token
+        effect_new =.effect
+    =>>
+    $
+        `len =.name
+        effect_unop =.effect
+    =>>
+    $
+        `concat =.name
+        effect_binop =.effect
+    =>>
+    $
+        `getarr =.name
+        ".'" =.token
+        ' -2 =>> 1 =>> =.effect
+    =>>
+    $
+        `setarr =.name
+        "=.'" =.token
+        ' -3 =>> 1 =>> =.effect
+    =>>
+    $
+        `lpoparr =.name
+        "<<" =.token
+        ' -1 =>> 2 =>> =.effect
+    =>>
+    $
+        `lpusharr =.name
+        "=<<" =.token
+        ' -2 =>> 1 =>> =.effect
+    =>>
+    $
+        `rpoparr =.name
+        ">>" =.token
+        ' -1 =>> 2 =>> =.effect
+    =>>
+    $
+        `rpusharr =.name
+        "=>>" =.token
+        ' -2 =>> 1 =>> =.effect
+    =>>
+    $
+        `arr2str =.name
+        effect_unop =.effect
+    =>>
+
+    # str:
+    $
+        `is_str =.name
+        effect_unop =.effect
+    =>>
+    $
+        `str2arr =.name
+        effect_unop =.effect
+    =>>
+
+    # sym:
+    $
+        `is_sym =.name
+        effect_unop =.effect
+    =>>
+    $
+        `eq_sym =.name
+        effect_binop =.effect
+    =>>
+
+    # err:
+    $
+        `is_err =.name
+        effect_unop =.effect
+    =>>
+    $
+        `mkerr =.name
+        effect_unop =.effect
+    =>>
+
+    # debug:
+    $
+        `print =.name
+        effect_remove =.effect
+    =>>
+    $
+        `repr =.name
+        effect_remove =.effect
+    =>>
+    $
+        `assert =.name
+        effect_remove =.effect
+    =>>

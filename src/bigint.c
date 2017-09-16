@@ -82,7 +82,7 @@ void fus_bigint_pos(struct fus_bigint_t *bi){
 }
 
 void fus_bigint_neg(struct fus_bigint_t *bi){
-    for(int j = bi->i_len; j < bi->i_len; j++){
+    for(int j = 0; j < bi->i_len; j++){
         bi->i[j] = -bi->i[j];
     }
 }
@@ -114,10 +114,10 @@ void fus_bigint_fprintf(FILE *file, struct fus_bigint_t *bi){
     fprintf(file, "]");
 }
 
-void test_set_int(struct fus_bigint_t *bi, int i){
-    fus_bigint_set_int(bi, i);
+
+void test_print(struct fus_bigint_t *bi, const char *expected_output){
     fus_bigint_fprintf(stdout, bi);
-    printf("\n");
+    printf("\n%s\n\n", expected_output);
 }
 
 
@@ -129,9 +129,22 @@ int main(int argv, char *argc[]){
     fus_bigint_init(&bi0);
     fus_bigint_init(&bi1);
 
-    test_set_int(&bi0,  0); // []
-    test_set_int(&bi0,  2); // [1 -1]
-    test_set_int(&bi0, -9); // [-1 0 0]
+    fus_bigint_set_int(&bi0, 0);
+    test_print(&bi0, "[]");
+
+    fus_bigint_set_int(&bi0, 2);
+    test_print(&bi0, "[1 -1]");
+
+    fus_bigint_set_int(&bi0, -9);
+    test_print(&bi0, "[-1 0 0]");
+
+    fus_bigint_pos(&bi0);
+    test_print(&bi0, "[-1 0 0]");
+
+    fus_bigint_neg(&bi0);
+    test_print(&bi0, "[1 0 0]");
+
+    printf("OK\n");
 
     return 0;
 }

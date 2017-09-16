@@ -7,7 +7,7 @@ color yellow "\<\-?[0-9]+\>"
 color white "(=|\<)[[:alpha:]_][[:alnum:]_]*\>"
 
 # Builtins
-color brightblue "(\$|\?|:|;|@|=(=|\.)|!=?|''?|\+\+?|<(|<|=)|>(|>|=)|--?|//?|\*\*?|%%?|\^\^?|\.@?)" ",[[:alpha:]_][[:alnum:]_]*\>"
+color brightblue "(\$|\?|:|;|@|=(=|\.)|!=?|''?|\+\+?|<(|<|=)|>(|>|=)|--?|//?|\*\*?|%%?|\^\^?|\.@?)" "%[[:alpha:]_][[:alnum:]_]*\>"
 
 # Properties and methods
 color magenta "(=?\.(|@|\.))[[:alpha:]_][[:alnum:]_]*\>"

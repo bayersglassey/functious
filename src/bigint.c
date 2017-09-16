@@ -1,0 +1,137 @@
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+#include "bigint.h"
+
+
+#define FUS_BIGINT_DIGIT_MIN (-1)
+#define FUS_BIGINT_DIGIT_MAX ( 1)
+#define FUS_BIGINT_DIGIT_RANGE (FUS_BIGINT_DIGIT_MAX - FUS_BIGINT_DIGIT_MIN + 1)
+
+
+void fus_bigint_init(struct fus_bigint_t *bi){
+    bi->refcount = 0;
+    bi->i_len = 0;
+    bi->i = NULL;
+}
+
+void fus_bigint_cleanup(struct fus_bigint_t *bi){
+    free(bi->i);
+    bi->i_len = 0;
+    bi->i = NULL;
+}
+
+void fus_bigint_attach(struct fus_bigint_t *bi){
+    bi->refcount++;
+}
+
+void fus_bigint_detach(struct fus_bigint_t *bi){
+    bi->refcount--;
+    if(bi->refcount == 0){
+        fus_bigint_cleanup(bi);
+        free(bi);
+    }
+}
+
+int fus_bigint_resize(struct fus_bigint_t *bi, int new_i_len){
+    int diff = new_i_len - bi->i_len;
+
+    int *new_i = realloc(bi->i, sizeof(*new_i) * new_i_len);
+    if(new_i == NULL)return 1;
+
+    if(diff > 0){
+        for(int j = bi->i_len; j < new_i_len; j++){
+            new_i[j] = 0;
+        }
+    }
+
+    bi->i = new_i;
+    bi->i_len = new_i_len;
+
+    return 0;
+}
+
+void fus_bigint_set_zero(struct fus_bigint_t *bi){
+    for(int j = bi->i_len; j < bi->i_len; j++){
+        bi->i[j] = 0;
+    }
+}
+
+int fus_bigint_set_int(struct fus_bigint_t *bi, int i){
+    bool is_neg = i < 0;
+    int digit_index = 0;
+    fus_bigint_set_zero(bi);
+
+    if(is_neg){i = -i;}
+    while(i > 0){
+        if(digit_index >= bi->i_len){
+            if(fus_bigint_resize(bi, digit_index + 1))return 1;
+        }
+        int digit = (i - FUS_BIGINT_DIGIT_MIN) % FUS_BIGINT_DIGIT_RANGE + FUS_BIGINT_DIGIT_MIN;
+        bi->i[digit_index] = is_neg? -digit: digit;
+
+        i = (i - digit) / FUS_BIGINT_DIGIT_RANGE;
+        digit_index++;
+    }
+    return 0;
+}
+
+void fus_bigint_pos(struct fus_bigint_t *bi){
+    /* noop */
+}
+
+void fus_bigint_neg(struct fus_bigint_t *bi){
+    for(int j = bi->i_len; j < bi->i_len; j++){
+        bi->i[j] = -bi->i[j];
+    }
+}
+
+int fus_bigint_add(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
+    //bi0->
+    return 0;
+}
+
+#define FUS_FPRINTF_LEFT_TO_RIGHT 0
+
+void fus_bigint_fprintf(FILE *file, struct fus_bigint_t *bi){
+    fprintf(file, "[");
+#if FUS_FPRINTF_LEFT_TO_RIGHT
+    if(bi->i_len >= 1){
+        fprintf(file, "%i", bi->i[0]);
+    }
+    for(int j = bi->i_len - 1; j >= 1; j--){
+        fprintf(file, " %i", bi->i[j]);
+    }
+#else
+    if(bi->i_len >= 1){
+        fprintf(file, "%i", bi->i[bi->i_len - 1]);
+    }
+    for(int j = 0; j < bi->i_len - 1; j++){
+        fprintf(file, " %i", bi->i[j]);
+    }
+#endif
+    fprintf(file, "]");
+}
+
+void test_set_int(struct fus_bigint_t *bi, int i){
+    fus_bigint_set_int(bi, i);
+    fus_bigint_fprintf(stdout, bi);
+    printf("\n");
+}
+
+
+int main(int argv, char *argc[]){
+    struct fus_bigint_t bi0, bi1;
+
+    printf("BIGINTS!!\n");
+
+    fus_bigint_init(&bi0);
+    fus_bigint_init(&bi1);
+
+    test_set_int(&bi0,  0); // []
+    test_set_int(&bi0,  2); // [1 -1]
+    test_set_int(&bi0, -9); // [-1 0 0]
+
+    return 0;
+}

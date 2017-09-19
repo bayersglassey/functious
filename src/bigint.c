@@ -1,4 +1,12 @@
 
+/*
+
+    This file implements the behaviour for bigints.
+    Their type is struct fus_bigint_t.
+    All public methods are prefixed with "fus_bigint_".
+
+*/
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -12,6 +20,11 @@
 #define VERBOSE_TEST 1
 #define VERBOSE_MUL 0
 
+
+
+/*********************
+ * MEMORY MANAGEMENT *
+ *********************/
 
 void fus_bigint_init(struct fus_bigint_t *bi){
     bi->refcount = 0;
@@ -30,33 +43,6 @@ void fus_bigint_move(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
     bi1->i_len = bi0->i_len;
     bi1->i = bi0->i;
     fus_bigint_init(bi0);
-}
-
-
-#define FUS_FPRINTF_LEFT_TO_RIGHT 0
-
-void fus_bigint_core_fprintf(FILE *file, int i_len, int *i){
-    fprintf(file, "[");
-#if FUS_FPRINTF_LEFT_TO_RIGHT
-    if(i_len >= 1){
-        fprintf(file, "%i", i[0]);
-    }
-    for(int j = 1; j < i_len - 1; j++){
-        fprintf(file, " %i", i[j]);
-    }
-#else
-    if(i_len >= 1){
-        fprintf(file, "%i", i[i_len - 1]);
-    }
-    for(int j = i_len - 2; j >= 0; j--){
-        fprintf(file, " %i", i[j]);
-    }
-#endif
-    fprintf(file, "]");
-}
-
-void fus_bigint_fprintf(FILE *file, struct fus_bigint_t *bi){
-    fus_bigint_core_fprintf(file, bi->i_len, bi->i);
 }
 
 
@@ -90,6 +76,43 @@ int fus_bigint_resize(struct fus_bigint_t *bi, int new_i_len){
     return 0;
 }
 
+
+
+/***********
+ * DISPLAY *
+ ***********/
+
+#define FUS_FPRINTF_LEFT_TO_RIGHT 0
+
+void fus_bigint_core_fprintf(FILE *file, int i_len, int *i){
+    fprintf(file, "[");
+#if FUS_FPRINTF_LEFT_TO_RIGHT
+    if(i_len >= 1){
+        fprintf(file, "%i", i[0]);
+    }
+    for(int j = 1; j < i_len - 1; j++){
+        fprintf(file, " %i", i[j]);
+    }
+#else
+    if(i_len >= 1){
+        fprintf(file, "%i", i[i_len - 1]);
+    }
+    for(int j = i_len - 2; j >= 0; j--){
+        fprintf(file, " %i", i[j]);
+    }
+#endif
+    fprintf(file, "]");
+}
+
+void fus_bigint_fprintf(FILE *file, struct fus_bigint_t *bi){
+    fus_bigint_core_fprintf(file, bi->i_len, bi->i);
+}
+
+
+/*****************************
+ * SETTING TO SPECIFIC VALUE *
+ *****************************/
+
 void fus_bigint_set_zero(struct fus_bigint_t *bi){
     for(int j = 0; j < bi->i_len; j++){
         bi->i[j] = 0;
@@ -119,6 +142,12 @@ int fus_bigint_set_int(struct fus_bigint_t *bi, int i){
     return 0;
 }
 
+
+
+/*****************
+ * SIGN FLIPPING *
+ *****************/
+
 void fus_bigint_pos(struct fus_bigint_t *bi){
     /* noop */
 }
@@ -128,6 +157,11 @@ void fus_bigint_neg(struct fus_bigint_t *bi){
         bi->i[j] = -bi->i[j];
     }
 }
+
+
+/**************************
+ * ADDITION & SUBTRACTION *
+ **************************/
 
 int fus_bigint_add_digit(struct fus_bigint_t *bi0, int digit_index, int i1){
     int acc = i1;
@@ -185,6 +219,11 @@ int fus_bigint_sub(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
     fus_bigint_neg(bi0);
 }
 
+
+/******************
+ * MULTIPLICATION *
+ ******************/
+
 int fus_bigint_mul(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
     struct fus_bigint_t bi2;
     fus_bigint_init(&bi2);
@@ -218,6 +257,11 @@ int fus_bigint_mul(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
 }
 
 
+
+/******************
+ * TEST UTILITIES *
+ ******************/
+
 bool test_bigint(const char *func, int line, struct fus_bigint_t *bi, int expected_i_len, int *expected_i){
     if(expected_i_len != bi->i_len){
         goto fail;
@@ -249,6 +293,11 @@ void test_text(const char *title){
 #endif
 }
 
+
+
+/**************
+ * TEST SUITE *
+ **************/
 
 int main(int argv, char *argc[]){
     struct fus_bigint_t bi0, bi1;

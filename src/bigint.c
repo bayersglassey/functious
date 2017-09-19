@@ -5,9 +5,11 @@
 #include "bigint.h"
 
 
-#define FUS_BIGINT_DIGIT_MIN (-1)
 #define FUS_BIGINT_DIGIT_MAX ( 1)
+#define FUS_BIGINT_DIGIT_MIN (-FUS_BIGINT_DIGIT_MAX)
 #define FUS_BIGINT_DIGIT_RANGE (FUS_BIGINT_DIGIT_MAX - FUS_BIGINT_DIGIT_MIN + 1)
+
+#define VERBOSE_TEST 1
 
 
 void fus_bigint_init(struct fus_bigint_t *bi){
@@ -52,7 +54,7 @@ int fus_bigint_resize(struct fus_bigint_t *bi, int new_i_len){
 }
 
 void fus_bigint_set_zero(struct fus_bigint_t *bi){
-    for(int j = bi->i_len; j < bi->i_len; j++){
+    for(int j = 0; j < bi->i_len; j++){
         bi->i[j] = 0;
     }
 }
@@ -125,128 +127,130 @@ int fus_bigint_sub(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
 
 #define FUS_FPRINTF_LEFT_TO_RIGHT 0
 
-void fus_bigint_fprintf(FILE *file, struct fus_bigint_t *bi){
+void fus_bigint_core_fprintf(FILE *file, int i_len, int *i){
     fprintf(file, "[");
 #if FUS_FPRINTF_LEFT_TO_RIGHT
-    if(bi->i_len >= 1){
-        fprintf(file, "%i", bi->i[0]);
+    if(i_len >= 1){
+        fprintf(file, "%i", i[0]);
     }
-    for(int j = 1; j < bi->i_len - 1; j++){
-        fprintf(file, " %i", bi->i[j]);
+    for(int j = 1; j < i_len - 1; j++){
+        fprintf(file, " %i", i[j]);
     }
 #else
-    if(bi->i_len >= 1){
-        fprintf(file, "%i", bi->i[bi->i_len - 1]);
+    if(i_len >= 1){
+        fprintf(file, "%i", i[i_len - 1]);
     }
-    for(int j = bi->i_len - 2; j >= 0; j--){
-        fprintf(file, " %i", bi->i[j]);
+    for(int j = i_len - 2; j >= 0; j--){
+        fprintf(file, " %i", i[j]);
     }
 #endif
     fprintf(file, "]");
 }
 
-
-void test_print(struct fus_bigint_t *bi, const char *expected_output){
-    fus_bigint_fprintf(stdout, bi);
-    printf("\n%s\n\n", expected_output);
+void fus_bigint_fprintf(FILE *file, struct fus_bigint_t *bi){
+    fus_bigint_core_fprintf(file, bi->i_len, bi->i);
 }
 
-void print_title(const char *title){
-    printf("%s:\n", title);
+
+bool test_bigint(const char *func, int line, struct fus_bigint_t *bi, int expected_i_len, int *expected_i){
+    if(expected_i_len != bi->i_len){
+        goto fail;
+    }
+
+    for(int j = 0; j < bi->i_len; j++){
+        if(bi->i[j] != expected_i[j]){
+            goto fail;
+        }
+    }
+
+ok:
+#if VERBOSE_TEST >= 1
+    printf("%s: %i: OK\n", func, line);
+#endif
+    return true;
+
+fail:
+    printf("%s: %i: FAIL\n", func, line);
+    printf("  GOT:      "); fus_bigint_fprintf(stdout, bi); printf("\n");
+    printf("  EXPECTED: "); fus_bigint_core_fprintf(stdout, expected_i_len, expected_i); printf("\n");
+    return false;
+}
+
+void test_text(const char *title){
+#if VERBOSE_TEST >= 1
+    printf("\n");
+    printf("# %s:\n", title);
+#endif
 }
 
 
 int main(int argv, char *argc[]){
     struct fus_bigint_t bi0, bi1;
 
-    printf("BIGINTS!!\n");
-
     fus_bigint_init(&bi0);
     fus_bigint_init(&bi1);
 
-    print_title("set_int");
+    test_text("set_int");
 
     fus_bigint_set_int(&bi0, 0);
-    test_print(&bi0, "[]");
+    {int i_len = 0, i[] = {}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_set_int(&bi0, 2);
-    test_print(&bi0, "[1 -1]");
+    {int i_len = 2, i[] = {-1, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_set_int(&bi0, -9);
-    test_print(&bi0, "[-1 0 0]");
+    {int i_len = 3, i[] = {0, 0, -1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
 
-    print_title("pos & neg");
+    test_text("pos & neg");
 
     fus_bigint_pos(&bi0);
-    test_print(&bi0, "[-1 0 0]");
+    {int i_len = 3, i[] = {0, 0, -1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_neg(&bi0);
-    test_print(&bi0, "[1 0 0]");
+    {int i_len = 3, i[] = {0, 0, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
 
-    print_title("add");
+    test_text("add");
 
-    fus_bigint_cleanup(&bi0);
-    fus_bigint_cleanup(&bi1);
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 0);
-    test_print(&bi0, "[]");
     fus_bigint_set_int(&bi1, 1);
-    test_print(&bi1, "[1]");
     fus_bigint_add(&bi0, &bi1);
-    test_print(&bi0, "[1]");
+    {int i_len = 1, i[] = {1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
 
-    fus_bigint_cleanup(&bi0);
-    fus_bigint_cleanup(&bi1);
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 1);
-    test_print(&bi0, "[1]");
     fus_bigint_set_int(&bi1, 1);
-    test_print(&bi1, "[1]");
     fus_bigint_add(&bi0, &bi1);
-    test_print(&bi0, "[1 -1]");
+    {int i_len = 2, i[] = {-1, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
 
-    fus_bigint_cleanup(&bi0);
-    fus_bigint_cleanup(&bi1);
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 13);
-    test_print(&bi0, "[1 1 1]");
     fus_bigint_set_int(&bi1, 1);
-    test_print(&bi1, "[1]");
     fus_bigint_add(&bi0, &bi1);
-    test_print(&bi0, "[1 -1 -1 -1]");
+    {int i_len = 4, i[] = {-1, -1, -1, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
 
-    fus_bigint_cleanup(&bi0);
-    fus_bigint_cleanup(&bi1);
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, -13);
-    test_print(&bi0, "[-1 -1 -1]");
     fus_bigint_set_int(&bi1, -1);
-    test_print(&bi1, "[-1]");
     fus_bigint_add(&bi0, &bi1);
-    test_print(&bi0, "[-1 1 1 1]");
+    {int i_len = 4, i[] = {1, 1, 1, -1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
 
-    fus_bigint_cleanup(&bi0);
-    fus_bigint_cleanup(&bi1);
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 4);
-    test_print(&bi0, "[1 1]");
     fus_bigint_set_int(&bi1, -5);
-    test_print(&bi1, "[-1 1 1]");
     fus_bigint_add(&bi0, &bi1);
-    test_print(&bi0, "[0 0 -1]");
+    {int i_len = 3, i[] = {-1, 0, 0}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
 
-    print_title("sub");
+    test_text("sub");
 
-    fus_bigint_cleanup(&bi0);
-    fus_bigint_cleanup(&bi1);
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 4);
-    test_print(&bi0, "[1 1]");
     fus_bigint_set_int(&bi1, 5);
-    test_print(&bi1, "[1 -1 -1]");
     fus_bigint_sub(&bi0, &bi1);
-    test_print(&bi0, "[0 0 -1]");
-
-    printf("cleaning up...\n");
+    {int i_len = 3, i[] = {-1, 0, 0}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0);
     fus_bigint_cleanup(&bi1);
-
-    printf("OK\n");
 
     return 0;
 }

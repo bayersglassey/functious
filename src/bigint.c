@@ -10,6 +10,7 @@
 #define FUS_BIGINT_DIGIT_RANGE (FUS_BIGINT_DIGIT_MAX - FUS_BIGINT_DIGIT_MIN + 1)
 
 #define VERBOSE_TEST 1
+#define VERBOSE_MUL 0
 
 
 void fus_bigint_init(struct fus_bigint_t *bi){
@@ -22,6 +23,42 @@ void fus_bigint_cleanup(struct fus_bigint_t *bi){
     free(bi->i);
     fus_bigint_init(bi);
 }
+
+void fus_bigint_move(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
+    // bi0 -> bi1
+    fus_bigint_cleanup(bi1);
+    bi1->i_len = bi0->i_len;
+    bi1->i = bi0->i;
+    fus_bigint_init(bi0);
+}
+
+
+#define FUS_FPRINTF_LEFT_TO_RIGHT 0
+
+void fus_bigint_core_fprintf(FILE *file, int i_len, int *i){
+    fprintf(file, "[");
+#if FUS_FPRINTF_LEFT_TO_RIGHT
+    if(i_len >= 1){
+        fprintf(file, "%i", i[0]);
+    }
+    for(int j = 1; j < i_len - 1; j++){
+        fprintf(file, " %i", i[j]);
+    }
+#else
+    if(i_len >= 1){
+        fprintf(file, "%i", i[i_len - 1]);
+    }
+    for(int j = i_len - 2; j >= 0; j--){
+        fprintf(file, " %i", i[j]);
+    }
+#endif
+    fprintf(file, "]");
+}
+
+void fus_bigint_fprintf(FILE *file, struct fus_bigint_t *bi){
+    fus_bigint_core_fprintf(file, bi->i_len, bi->i);
+}
+
 
 void fus_bigint_attach(struct fus_bigint_t *bi){
     bi->refcount++;
@@ -92,6 +129,29 @@ void fus_bigint_neg(struct fus_bigint_t *bi){
     }
 }
 
+int fus_bigint_add_digit(struct fus_bigint_t *bi0, int digit_index, int i1){
+    int acc = i1;
+    for(; acc != 0; digit_index++){
+        if(digit_index >= bi0->i_len){
+            if(fus_bigint_resize(bi0, digit_index + 1))return 1;
+        }
+
+        int digit = bi0->i[digit_index] + acc;
+
+        acc = 0;
+        if(digit > FUS_BIGINT_DIGIT_MAX){
+            digit -= FUS_BIGINT_DIGIT_RANGE;
+            acc = 1;
+        }else if(digit < FUS_BIGINT_DIGIT_MIN){
+            digit += FUS_BIGINT_DIGIT_RANGE;
+            acc = -1;
+        }
+
+        bi0->i[digit_index] = digit;
+    }
+    return 0;
+}
+
 int fus_bigint_add(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
     int digit_index = 0;
     int acc = 0;
@@ -125,30 +185,36 @@ int fus_bigint_sub(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
     fus_bigint_neg(bi0);
 }
 
-#define FUS_FPRINTF_LEFT_TO_RIGHT 0
+int fus_bigint_mul(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
+    struct fus_bigint_t bi2;
+    fus_bigint_init(&bi2);
 
-void fus_bigint_core_fprintf(FILE *file, int i_len, int *i){
-    fprintf(file, "[");
-#if FUS_FPRINTF_LEFT_TO_RIGHT
-    if(i_len >= 1){
-        fprintf(file, "%i", i[0]);
-    }
-    for(int j = 1; j < i_len - 1; j++){
-        fprintf(file, " %i", i[j]);
-    }
-#else
-    if(i_len >= 1){
-        fprintf(file, "%i", i[i_len - 1]);
-    }
-    for(int j = i_len - 2; j >= 0; j--){
-        fprintf(file, " %i", i[j]);
-    }
+#if VERBOSE_MUL >= 1
+    printf("MUL:\n");
+    printf("  "); fus_bigint_fprintf(stdout, bi0); printf("\n");
+    printf("  "); fus_bigint_fprintf(stdout, bi1); printf("\n");
 #endif
-    fprintf(file, "]");
-}
 
-void fus_bigint_fprintf(FILE *file, struct fus_bigint_t *bi){
-    fus_bigint_core_fprintf(file, bi->i_len, bi->i);
+    for(int j = 0; j < bi0->i_len; j++){
+        for(int k = 0; k < bi1->i_len; k++){
+            int digit_index = j + k;
+            int digit = bi0->i[j] * bi1->i[k];
+#if VERBOSE_MUL >= 1
+            printf("    (%i, %i) %i: %i\n", j, k, digit_index, digit);
+#endif
+            fus_bigint_add_digit(&bi2, digit_index, digit);
+#if VERBOSE_MUL >= 1
+            printf("      "); fus_bigint_fprintf(stdout, &bi2); printf("\n");
+#endif
+        }
+    }
+
+#if VERBOSE_MUL >= 1
+    printf(" ="); fus_bigint_fprintf(stdout, &bi2); printf("\n");
+#endif
+
+    fus_bigint_move(&bi2, bi0);
+    return 0;
 }
 
 
@@ -248,6 +314,50 @@ int main(int argv, char *argc[]){
     fus_bigint_set_int(&bi1, 5);
     fus_bigint_sub(&bi0, &bi1);
     {int i_len = 3, i[] = {-1, 0, 0}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+
+    test_text("mul");
+
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
+    fus_bigint_set_int(&bi0, 1);
+    fus_bigint_set_int(&bi1, 1);
+    fus_bigint_mul(&bi0, &bi1);
+    {int i_len = 1, i[] = {1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
+    fus_bigint_set_int(&bi0, 1);
+    fus_bigint_set_int(&bi1, -1);
+    fus_bigint_mul(&bi0, &bi1);
+    {int i_len = 1, i[] = {-1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
+    fus_bigint_set_int(&bi0, -1);
+    fus_bigint_set_int(&bi1, 1);
+    fus_bigint_mul(&bi0, &bi1);
+    {int i_len = 1, i[] = {-1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
+    fus_bigint_set_int(&bi0, 1);
+    fus_bigint_set_int(&bi1, 3);
+    fus_bigint_mul(&bi0, &bi1);
+    {int i_len = 2, i[] = {0, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
+    fus_bigint_set_int(&bi0, 3);
+    fus_bigint_set_int(&bi1, 3);
+    fus_bigint_mul(&bi0, &bi1);
+    {int i_len = 3, i[] = {0, 0, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
+    fus_bigint_set_int(&bi0, 4);
+    fus_bigint_set_int(&bi1, 5);
+    fus_bigint_mul(&bi0, &bi1);
+    {int i_len = 4, i[] = {-1, 1, -1, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+
+    fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
+    fus_bigint_set_int(&bi0, 5);
+    fus_bigint_set_int(&bi1, -5);
+    fus_bigint_mul(&bi0, &bi1);
+    {int i_len = 5, i[] = {-1, 1, 0, -1, 0}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0);
     fus_bigint_cleanup(&bi1);

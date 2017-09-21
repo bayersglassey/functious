@@ -17,6 +17,16 @@ ACTUALLY TODO:
    (no line number or anything)
 
 
+
+
+Sep 20
+------
+
+ - Try to compile value2.c - OK
+ - Switch state.c from includes.h over to value2.h
+   - Replace: detach_value, attach_value, make_value_int, VALUE_IS_INT, GET_VALUE_INT
+
+
 Sep 9 2017
 ----------
 

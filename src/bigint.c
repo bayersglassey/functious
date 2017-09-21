@@ -33,6 +33,7 @@ void fus_bigint_init(struct fus_bigint_t *bi){
 }
 
 void fus_bigint_cleanup(struct fus_bigint_t *bi){
+    if(bi == NULL)return;
     free(bi->i);
     fus_bigint_init(bi);
 }
@@ -50,12 +51,14 @@ void fus_bigint_attach(struct fus_bigint_t *bi){
     bi->refcount++;
 }
 
-void fus_bigint_detach(struct fus_bigint_t *bi){
+struct fus_bigint_t *fus_bigint_detach(struct fus_bigint_t *bi){
     bi->refcount--;
     if(bi->refcount == 0){
         fus_bigint_cleanup(bi);
         free(bi);
+        return NULL;
     }
+    return bi;
 }
 
 int fus_bigint_resize(struct fus_bigint_t *bi, int new_i_len){

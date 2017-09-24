@@ -1,50 +1,17 @@
 #ifndef _FUS_VALUE_H_
 #define _FUS_VALUE_H_
 
-#include "nametable.h"
 #include "bigint.h"
+#include "str.h"
+#include "fun.h"
+#include "arr.h"
+#include "err.h"
+#include "obj.h"
 
-
-struct fus_value_bool_t {
-    bool b;
-};
-
-struct fus_value_int_t {
-    int i;
-};
-
-struct fus_value_bigint_t {
-    struct fus_bigint_t *bi;
-};
-
-struct fus_value_sym_t {
-    struct fus_name_t *name;
-};
-
-struct fus_value_str_t {
-    struct fus_str_t *s;
-};
-
-struct fus_value_fun_t {
-    struct fus_fun_t *f;
-};
-
-struct fus_value_arr_t {
-    struct fus_arr_t *a;
-};
-
-struct fus_value_obj_t {
-    struct fus_obj_t *o;
-};
-
-struct fus_value_err_t {
-    struct fus_err_t *e;
-};
-
-
-/* value */
 
 enum fus_type_e {
+    /* Needs to start with FUS_TYPE_VOID and end with FUS_TYPES in order for fus_value_is_valid() to work correctly */
+    FUS_TYPE_VOID,
     FUS_TYPE_BOOL, FUS_TYPE_INT, FUS_TYPE_BIGINT, FUS_TYPE_SYM,
     FUS_TYPE_STR, FUS_TYPE_FUN, FUS_TYPE_ARR, FUS_TYPE_ERR, FUS_TYPE_OBJ,
     FUS_TYPES
@@ -53,91 +20,39 @@ enum fus_type_e {
 struct fus_value_t {
     enum fus_type_e type;
     union {
-        struct fus_value_bool_t b;
-        struct fus_value_int_t i;
-        struct fus_value_bigint_t bi;
-        struct fus_value_sym_t y;
-        struct fus_value_str_t s;
-        struct fus_value_fun_t f;
-        struct fus_value_arr_t a;
-        struct fus_value_err_t e;
-        struct fus_value_obj_t o;
-    } data;
+        int v;
+        bool b;
+        int i;
+        struct fus_bigint_t *bi;
+        int y;
+        struct fus_str_t *s;
+        struct fus_fun_t *f;
+        struct fus_arr_t *a;
+        struct fus_err_t *e;
+        struct fus_obj_t *o;
+    } u;
 };
 
 
 
-/* str */
 
-struct fus_str_t {
-    int refcount;
-    int size;
-    int len;
-    char s[];
-};
+void fus_value_attach(struct fus_value_t value);
+bool fus_value_detach(struct fus_value_t value);
 
 
-/* fun */
 
-enum fus_action_e {
-    FUS_ACTION_DUP, FUS_ACTION_DROP, FUS_ACTION_SWAP,
-    FUS_ACTION_LITERAL,
-    FUS_ACTIONS
-};
-
-struct fus_action_t {
-    enum fus_action_e action_code;
-};
-
-struct fus_code_t {
-    int refcount;
-    int n_names;
-    struct fus_name_t *names;
-    int actions_size;
-    int n_actions;
-    struct fus_action_t actions[];
-};
-
-struct fus_fun_t {
-    int refcount;
-    struct fus_code_t *code;
-    int n_vars;
-    int n_upvals;
-    struct fus_value_t upvals[];
-};
+struct fus_value_t fus_value_void();
+struct fus_value_t fus_value_bool(bool b);
+struct fus_value_t fus_value_int(int i);
+struct fus_value_t fus_value_sym(int sym_i);
+struct fus_value_t fus_value_bigint();
+struct fus_value_t fus_value_str();
+struct fus_value_t fus_value_arr();
+struct fus_value_t fus_value_err();
+struct fus_value_t fus_value_obj();
 
 
-/* arr */
-
-struct fus_arr_t {
-    int refcount;
-    int values_size;
-    int n_values;
-    struct fus_value_t values[];
-};
-
-
-/* obj */
-
-struct fus_obj_type_t {
-    int refcount;
-    int n_names;
-    struct fus_name_t names[];
-};
-
-struct fus_obj_t {
-    int refcount;
-    struct fus_obj_type_t *type;
-    struct fus_value_t values[];
-};
-
-
-/* err */
-
-struct fus_err_t {
-    int refcount;
-    const char *msg;
-};
+bool fus_value_is_valid(struct fus_value_t value);
 
 
 #endif

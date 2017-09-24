@@ -5,6 +5,7 @@
 #include "util/util.h"
 #include "util/string_utils.h"
 #include "state.h"
+#include "value2.h"
 
 
 
@@ -14,12 +15,12 @@
 
 void fus_init_state_stack_entry(struct fus_state_stack_entry_t *entry){
     if(entry == NULL)return;
-    entry->value = NULL;
+    entry->value = fus_value_void();
 }
 
 void fus_cleanup_state_stack_entry(struct fus_state_stack_entry_t *entry){
     if(entry == NULL)return;
-    detach_value(entry->value);
+    fus_value_detach(entry->value);
     fus_init_state_stack_entry(entry);
 }
 
@@ -71,25 +72,25 @@ int fus_resize_state_stack(struct fus_state_stack_t *stack, int new_n_entries){
     return 0;
 }
 
-void fus_state_stack_entry_get(struct fus_state_stack_entry_t *entry, struct fus_value_t **value_ptr){
+void fus_state_stack_entry_get(struct fus_state_stack_entry_t *entry, struct fus_value_t *value_ptr){
     *value_ptr = entry->value;
-    attach_value(entry->value);
+    fus_value_attach(entry->value);
 }
 
-void fus_state_stack_entry_set(struct fus_state_stack_entry_t *entry, struct fus_value_t *value){
+void fus_state_stack_entry_set(struct fus_state_stack_entry_t *entry, struct fus_value_t value){
     entry->value = value;
-    attach_value(value);
+    fus_value_attach(value);
 }
 
-void fus_state_stack_get(struct fus_state_stack_t *stack, int i, struct fus_value_t **value_ptr){
+void fus_state_stack_get(struct fus_state_stack_t *stack, int i, struct fus_value_t *value_ptr){
     fus_state_stack_entry_get(&stack->entries[i], value_ptr);
 }
 
-void fus_state_stack_set(struct fus_state_stack_t *stack, int i, struct fus_value_t *value){
+void fus_state_stack_set(struct fus_state_stack_t *stack, int i, struct fus_value_t value){
     fus_state_stack_entry_set(&stack->entries[i], value);
 }
 
-int fus_state_stack_push(struct fus_state_stack_t *stack, struct fus_value_t *value){
+int fus_state_stack_push(struct fus_state_stack_t *stack, struct fus_value_t value){
     int old_n_entries = stack->n_entries;
     int new_n_entries = old_n_entries + 1;
     if(fus_resize_state_stack(stack, new_n_entries))return 1;
@@ -97,13 +98,13 @@ int fus_state_stack_push(struct fus_state_stack_t *stack, struct fus_value_t *va
     return 0;
 }
 
-int fus_state_stack_pop(struct fus_state_stack_t *stack, struct fus_value_t **value_ptr){
+int fus_state_stack_pop(struct fus_state_stack_t *stack, struct fus_value_t *value_ptr){
     int old_n_entries = stack->n_entries;
     int new_n_entries = old_n_entries - 1;
-    struct fus_value_t *value = stack->entries[old_n_entries - 1].value;
-    attach_value(value);
+    struct fus_value_t value = stack->entries[old_n_entries - 1].value;
+    fus_value_attach(value);
     if(fus_resize_state_stack(stack, new_n_entries)){
-        detach_value(value);
+        fus_value_detach(value);
         return 1;
     }
     *value_ptr = value;
@@ -126,13 +127,13 @@ void fus_print_state_stack(FILE *file, struct fus_state_stack_t *stack){
 
 void fus_init_state_env_entry(struct fus_state_env_entry_t *entry){
     if(entry == NULL)return;
-    entry->name = NULL;
-    entry->value = NULL;
+    entry->sym_i = -1;
+    entry->value = fus_value_void();
 }
 
 void fus_cleanup_state_env_entry(struct fus_state_env_entry_t *entry){
     if(entry == NULL)return;
-    detach_value(entry->value);
+    fus_value_detach(entry->value);
     fus_init_state_env_entry(entry);
 }
 
@@ -269,7 +270,7 @@ int fus_state_assert_stack_size(struct fus_state_t *state, const char *caller, i
     return 0;
 }
 
-int fus_state_push(struct fus_state_t *state, struct fus_value_t *value){
+int fus_state_push(struct fus_state_t *state, struct fus_value_t value){
     if(fus_state_stack_push(&state->stack, value)){
         fus_state_error(state, __func__, "Could not push value to stack");
         return 1;
@@ -277,7 +278,7 @@ int fus_state_push(struct fus_state_t *state, struct fus_value_t *value){
     return 0;
 }
 
-int fus_state_pop(struct fus_state_t *state, struct fus_value_t **value_ptr){
+int fus_state_pop(struct fus_state_t *state, struct fus_value_t *value_ptr){
     if(fus_state_stack_pop(&state->stack, value_ptr)){
         fus_state_error(state, __func__, "Could not pop value from stack");
         return 1;
@@ -288,9 +289,9 @@ int fus_state_pop(struct fus_state_t *state, struct fus_value_t **value_ptr){
 int fus_state_dup(struct fus_state_t *state){
     if(fus_state_assert_stack_size(state, __func__, 1))return 1;
 
-    struct fus_value_t *value = NULL;
+    struct fus_value_t value = fus_value_void();
     fus_state_stack_get(&state->stack, state->stack.n_entries - 1, &value);
-    if(value == NULL){
+    if(!fus_value_is_valid(value)){
         fus_state_error(state, __func__, "Could not get value from stack");
         return 1;
     }
@@ -304,7 +305,7 @@ int fus_state_dup(struct fus_state_t *state){
 }
 
 int fus_state_drop(struct fus_state_t *state){
-    struct fus_value_t *value = NULL;
+    struct fus_value_t value = fus_value_void();
     if(fus_state_stack_pop(&state->stack, &value)){
         fus_state_error(state, __func__, "Could not drop value from stack");
         return 1;
@@ -323,11 +324,7 @@ int fus_state_swap(struct fus_state_t *state){
 }
 
 int fus_state_push_int(struct fus_state_t *state, int i){
-    struct fus_value_t *value = make_value_int(i);
-    if(value == NULL){
-        fus_state_error(state, __func__, "Could not create int value");
-        return 1;
-    }
+    struct fus_value_t value = fus_value_int(i);
     if(fus_state_push(state, value)){
         fus_state_error_caller(state, __func__);
         return 1;
@@ -336,23 +333,19 @@ int fus_state_push_int(struct fus_state_t *state, int i){
 }
 
 int fus_state_pop_int(struct fus_state_t *state, int *i){
-    struct fus_value_t *value = NULL;
+    struct fus_value_t value = fus_value_void();
     if(fus_state_stack_pop(&state->stack, &value)){
         fus_state_error(state, __func__, "Could not pop int value from stack");
         return 1;
     }
 
-    if(value == NULL){
-        fus_state_error(state, __func__, "Popped a NULL");
-        return 1;
-    }
-
-    if(!VALUE_IS_INT(value)){
+    if(value.type != FUS_TYPE_INT){
+        /* NOTE: This won't work with bigints! */
         fus_state_error(state, __func__, "Popped a non-int value");
-        detach_value(value);
+        fus_value_detach(value);
         return 1;
     }
-    *i = GET_VALUE_INT(value)->i;
+    *i = value.u.i; /* NOTE: Replace with some kind of API call?.. fus_value_int_int() ?.. */
     return 0;
 }
 

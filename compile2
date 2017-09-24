@@ -1,0 +1,20 @@
+
+source ./scripts/fnames.sh # import: get_fnames
+
+GCC=gcc
+CFLAGS="-Wall -g -std=c99 -D DEBUG -rdynamic"
+
+SRC_FNAMES=$(
+
+    src_fnames src/util \
+        util string_utils
+
+    src_fnames src \
+        value2 bigint str fun arr err obj \
+        code state
+
+    src_fnames . \
+        main
+)
+
+"$GCC" -o main $CFLAGS $SRC_FNAMES

@@ -8,7 +8,7 @@
 
 
 struct fus_state_stack_entry_t {
-    struct fus_value_t *value;
+    struct fus_value_t value;
 };
 
 struct fus_state_stack_t {
@@ -19,8 +19,8 @@ struct fus_state_stack_t {
 
 
 struct fus_state_env_entry_t {
-    struct name_entry_t *name;
-    struct fus_value_t *value;
+    int sym_i;
+    struct fus_value_t value;
 };
 
 struct fus_state_env_t {

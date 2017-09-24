@@ -1,12 +1,4 @@
 
-/*
-
-    This file implements the behaviour for bigints.
-    Their type is struct fus_bigint_t.
-    All public methods are prefixed with "fus_bigint_".
-
-*/
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
@@ -47,19 +39,9 @@ void fus_bigint_move(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
 }
 
 
-void fus_bigint_attach(struct fus_bigint_t *bi){
-    bi->refcount++;
-}
+DEFINE_FUS_ATTACH(bigint)
+DEFINE_FUS_DETACH(bigint)
 
-struct fus_bigint_t *fus_bigint_detach(struct fus_bigint_t *bi){
-    bi->refcount--;
-    if(bi->refcount == 0){
-        fus_bigint_cleanup(bi);
-        free(bi);
-        return NULL;
-    }
-    return bi;
-}
 
 int fus_bigint_resize(struct fus_bigint_t *bi, int new_i_len){
     int diff = new_i_len - bi->i_len;
@@ -220,6 +202,7 @@ int fus_bigint_sub(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
     fus_bigint_neg(bi0);
     if(fus_bigint_add(bi0, bi1))return 1;
     fus_bigint_neg(bi0);
+    return 0;
 }
 
 
@@ -265,7 +248,7 @@ int fus_bigint_mul(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
  * TEST UTILITIES *
  ******************/
 
-bool test_bigint(const char *func, int line, struct fus_bigint_t *bi, int expected_i_len, int *expected_i){
+bool fus_bigint_test_arraycmp(const char *func, int line, struct fus_bigint_t *bi, int expected_i_len, int *expected_i){
     if(expected_i_len != bi->i_len){
         goto fail;
     }
@@ -276,7 +259,6 @@ bool test_bigint(const char *func, int line, struct fus_bigint_t *bi, int expect
         }
     }
 
-ok:
 #if VERBOSE_TEST >= 1
     printf("%s: %i: OK\n", func, line);
 #endif
@@ -289,7 +271,7 @@ fail:
     return false;
 }
 
-void test_text(const char *title){
+void fus_bigint_test_title(const char *title){
 #if VERBOSE_TEST >= 1
     printf("\n");
     printf("# %s:\n", title);
@@ -302,114 +284,114 @@ void test_text(const char *title){
  * TEST SUITE *
  **************/
 
-int main(int argv, char *argc[]){
+int fus_bigint_test_suite(int argv, char *argc[]){
     struct fus_bigint_t bi0, bi1;
 
     fus_bigint_init(&bi0);
     fus_bigint_init(&bi1);
 
-    test_text("set_int");
+    fus_bigint_test_title("set_int");
 
     fus_bigint_set_int(&bi0, 0);
-    {int i_len = 0, i[] = {}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 0, i[] = {}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_set_int(&bi0, 2);
-    {int i_len = 2, i[] = {-1, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 2, i[] = {-1, 1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_set_int(&bi0, -9);
-    {int i_len = 3, i[] = {0, 0, -1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 3, i[] = {0, 0, -1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
-    test_text("pos & neg");
+    fus_bigint_test_title("pos & neg");
 
     fus_bigint_pos(&bi0);
-    {int i_len = 3, i[] = {0, 0, -1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 3, i[] = {0, 0, -1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_neg(&bi0);
-    {int i_len = 3, i[] = {0, 0, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 3, i[] = {0, 0, 1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
-    test_text("add");
+    fus_bigint_test_title("add");
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 0);
     fus_bigint_set_int(&bi1, 1);
     fus_bigint_add(&bi0, &bi1);
-    {int i_len = 1, i[] = {1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 1, i[] = {1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 1);
     fus_bigint_set_int(&bi1, 1);
     fus_bigint_add(&bi0, &bi1);
-    {int i_len = 2, i[] = {-1, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 2, i[] = {-1, 1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 13);
     fus_bigint_set_int(&bi1, 1);
     fus_bigint_add(&bi0, &bi1);
-    {int i_len = 4, i[] = {-1, -1, -1, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 4, i[] = {-1, -1, -1, 1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, -13);
     fus_bigint_set_int(&bi1, -1);
     fus_bigint_add(&bi0, &bi1);
-    {int i_len = 4, i[] = {1, 1, 1, -1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 4, i[] = {1, 1, 1, -1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 4);
     fus_bigint_set_int(&bi1, -5);
     fus_bigint_add(&bi0, &bi1);
-    {int i_len = 3, i[] = {-1, 0, 0}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 3, i[] = {-1, 0, 0}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
-    test_text("sub");
+    fus_bigint_test_title("sub");
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 4);
     fus_bigint_set_int(&bi1, 5);
     fus_bigint_sub(&bi0, &bi1);
-    {int i_len = 3, i[] = {-1, 0, 0}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 3, i[] = {-1, 0, 0}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
-    test_text("mul");
+    fus_bigint_test_title("mul");
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 1);
     fus_bigint_set_int(&bi1, 1);
     fus_bigint_mul(&bi0, &bi1);
-    {int i_len = 1, i[] = {1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 1, i[] = {1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 1);
     fus_bigint_set_int(&bi1, -1);
     fus_bigint_mul(&bi0, &bi1);
-    {int i_len = 1, i[] = {-1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 1, i[] = {-1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, -1);
     fus_bigint_set_int(&bi1, 1);
     fus_bigint_mul(&bi0, &bi1);
-    {int i_len = 1, i[] = {-1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 1, i[] = {-1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 1);
     fus_bigint_set_int(&bi1, 3);
     fus_bigint_mul(&bi0, &bi1);
-    {int i_len = 2, i[] = {0, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 2, i[] = {0, 1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 3);
     fus_bigint_set_int(&bi1, 3);
     fus_bigint_mul(&bi0, &bi1);
-    {int i_len = 3, i[] = {0, 0, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 3, i[] = {0, 0, 1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 4);
     fus_bigint_set_int(&bi1, 5);
     fus_bigint_mul(&bi0, &bi1);
-    {int i_len = 4, i[] = {-1, 1, -1, 1}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 4, i[] = {-1, 1, -1, 1}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0); fus_bigint_cleanup(&bi1);
     fus_bigint_set_int(&bi0, 5);
     fus_bigint_set_int(&bi1, -5);
     fus_bigint_mul(&bi0, &bi1);
-    {int i_len = 5, i[] = {-1, 1, 0, -1, 0}; test_bigint(__func__, __LINE__, &bi0, i_len, i);}
+    {int i_len = 5, i[] = {-1, 1, 0, -1, 0}; fus_bigint_test_arraycmp(__func__, __LINE__, &bi0, i_len, i);}
 
     fus_bigint_cleanup(&bi0);
     fus_bigint_cleanup(&bi1);

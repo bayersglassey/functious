@@ -43,4 +43,20 @@ struct fus_state_t {
     // some kind of stats object...
 };
 
+
+
+void fus_state_init(struct fus_state_t *state, FILE *stderr, struct fus_nametable_t *nametable);
+void fus_state_cleanup(struct fus_state_t *state);
+void fus_state_print(struct fus_state_t *state, FILE *file);
+
+int fus_state_push(struct fus_state_t *state, struct fus_value_t value);
+int fus_state_pop(struct fus_state_t *state, struct fus_value_t *value_ptr);
+int fus_state_dup(struct fus_state_t *state);
+int fus_state_drop(struct fus_state_t *state);
+int fus_state_swap(struct fus_state_t *state);
+int fus_state_push_int(struct fus_state_t *state, int i);
+int fus_state_pop_int(struct fus_state_t *state, int *i);
+
+int fus_state_test_suite();
+
 #endif

@@ -13,6 +13,8 @@
 #ifndef _FUS_T_H
 #define _FUS_T_H
 
+#include <stdbool.h>
+
 
 #define DECLARE_FUS_ATTACH(T) void fus_##T##_attach(struct fus_##T##_t *x);
 #define DEFINE_FUS_ATTACH(T) void fus_##T##_attach(struct fus_##T##_t *x){ \

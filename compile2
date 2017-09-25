@@ -11,7 +11,7 @@ SRC_FNAMES=$(
 
     src_fnames src \
         value2 bigint str fun arr err obj \
-        code state
+        code state nametable
 
     src_fnames . \
         main

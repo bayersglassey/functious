@@ -9,8 +9,8 @@
 #define FUS_BIGINT_DIGIT_MIN (-FUS_BIGINT_DIGIT_MAX)
 #define FUS_BIGINT_DIGIT_RANGE (FUS_BIGINT_DIGIT_MAX - FUS_BIGINT_DIGIT_MIN + 1)
 
-#define VERBOSE_TEST 1
-#define VERBOSE_MUL 0
+#define FUS_BIGINT_VERBOSE_TEST 1
+#define FUS_BIGINT_VERBOSE_MUL 0
 
 
 
@@ -214,7 +214,7 @@ int fus_bigint_mul(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
     struct fus_bigint_t bi2;
     fus_bigint_init(&bi2);
 
-#if VERBOSE_MUL >= 1
+#if FUS_BIGINT_VERBOSE_MUL >= 1
     printf("MUL:\n");
     printf("  "); fus_bigint_fprintf(stdout, bi0); printf("\n");
     printf("  "); fus_bigint_fprintf(stdout, bi1); printf("\n");
@@ -224,17 +224,17 @@ int fus_bigint_mul(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
         for(int k = 0; k < bi1->i_len; k++){
             int digit_index = j + k;
             int digit = bi0->i[j] * bi1->i[k];
-#if VERBOSE_MUL >= 1
+#if FUS_BIGINT_VERBOSE_MUL >= 1
             printf("    (%i, %i) %i: %i\n", j, k, digit_index, digit);
 #endif
             fus_bigint_add_digit(&bi2, digit_index, digit);
-#if VERBOSE_MUL >= 1
+#if FUS_BIGINT_VERBOSE_MUL >= 1
             printf("      "); fus_bigint_fprintf(stdout, &bi2); printf("\n");
 #endif
         }
     }
 
-#if VERBOSE_MUL >= 1
+#if FUS_BIGINT_VERBOSE_MUL >= 1
     printf(" ="); fus_bigint_fprintf(stdout, &bi2); printf("\n");
 #endif
 
@@ -259,7 +259,7 @@ bool fus_bigint_test_arraycmp(const char *func, int line, struct fus_bigint_t *b
         }
     }
 
-#if VERBOSE_TEST >= 1
+#if FUS_BIGINT_VERBOSE_TEST >= 1
     printf("%s: %i: OK\n", func, line);
 #endif
     return true;
@@ -272,7 +272,7 @@ fail:
 }
 
 void fus_bigint_test_title(const char *title){
-#if VERBOSE_TEST >= 1
+#if FUS_BIGINT_VERBOSE_TEST >= 1
     printf("\n");
     printf("# %s:\n", title);
 #endif

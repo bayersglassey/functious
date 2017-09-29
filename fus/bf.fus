@@ -1,0 +1,161 @@
+
+
+# %fun -> *
+rec = f -> f @ f
+
+# %fun -> *   ...but we'd like to be able to prove that it's %fun -> %fun, or even (%fun -> %fun) -> %fun
+Y = f -> rec @ x -> z -> f @ (rec @ x) @ z
+
+# '((* -> %bool) %fun) -> *
+while = '(cond step) -> |
+    Y @ loop -> state ->
+        cond @ state?
+            loop @ (step @ state)
+        : state
+
+# %str -> *
+str2c = c -> %str2arr c & 0
+
+Arr = $
+    # %arr -> %int
+    len = arr -> %len arr
+
+    # '(%arr %arr) -> %bool    ...but we probably can't prove it, unless Y is a builtin: %Y
+    eq = Y @ eq -> '(arr0 arr1) ->
+        # "shallow" equality: doesn't work with nested arrays.
+        # That is, arr0 and arr1 need to contain only things comparable with "=="
+        %len arr0 == 0? %len arr1 == 0 :
+        %len arr1 == 0? %false :
+            '(value0 << arr0) = arr0
+            '(value1 << arr1) = arr1
+            => value0 == value1? %true:
+                eq @ '(arr0 arr1)
+
+    # '(%arr %int *) -> *
+    get = '(arr index default) ->
+        index >= %len arr ? default : arr & index
+    # '(%arr %int *) -> %arr
+    set = '(arr index value) -> arr '' (index &= value)
+
+    # '(%arr *) -> '(* << %arr)
+    push_l = '(arr value) -> '(value << arr)
+    # '(%arr *) -> '(* %arr)
+    pop_l = '(arr default) ->
+        '(value/default << arr) = arr
+        => '(value arr)
+    # %arr -> %arr
+    drop_l = arr ->
+        '(* arr) = pop_l @ '(arr)
+        => arr
+
+    # '(%arr *) -> '(%arr >> *)
+    push_r = '(arr value) -> '(arr >> value)
+    # '(%arr *) -> '(* %arr)
+    pop_r = '(arr default) ->
+        '(arr >> value/default) = arr
+        => '(value arr)
+    # %arr -> %arr
+    drop_r = arr ->
+        '(* arr) = pop_r @ '(arr)
+        => arr
+
+
+BF =
+
+    NUL    = str2c @ "\0"
+    NOOP   = str2c @ " "
+    GETC   = str2c @ ","
+    PUTC   = str2c @ "."
+    PLUS   = str2c @ "+"
+    MINUS  = str2c @ "-"
+    LEFT   = str2c @ "<"
+    RIGHT  = str2c @ ">"
+    LBRACK = str2c @ "["
+    RBRACK = str2c @ "]"
+
+    => $
+        State = $
+
+            # $() -> $(type=%sym cells='(%int) cell_ptr=%int code=%arr code_ptr=%int input=%arr output='())
+            new = $(input_text/"" code_text/"") -> $
+                type = `State
+                cells = '(0)
+                cell_ptr = 0
+                code = %str2arr code_text
+                code_ptr = 0
+                input = %str2arr input_text
+                output = '()
+
+            # $(code=%arr code_ptr=%int input=%arr cells=%arr cell_ptr=%int output=%arr) -> ...
+            step = state ->
+
+                action = Arr.get @ '(state.code state.code_ptr NOOP)
+                state.code_ptr = ++ 1
+
+                => action == NOOP?
+                    => state
+                : action == GETC?
+                    '(c state.input) = Arr.pop_l @ '(state.input NUL)
+                    state.cells = ''
+                        state.cell_ptr &= c
+                    => state
+                : action == PUTC?
+                    cell = state.cells & state.cell_ptr
+                    state.output = Arr.push_r @ '(state.output cell)
+                    => state
+                : action == LEFT?
+                    '(state.cells state.cell_ptr) = state.cell_ptr == 0? '
+                        Arr.push_l @ '(state.cells 0)
+                        1
+
+                    '(state.cells) = (state.cell_ptr == %len state.cells -- 1) && (state.cells & state.cell_ptr == 0)? '
+                        Arr.drop_r @ state.cells
+
+                    state.cell_ptr = -- 1
+                    => state
+                : action == RIGHT?
+                    '(state.cells state.cell_ptr) = (state.cell_ptr == 0) && (state.cells & 0 == 0)? '
+                        Arr.push_l @ '(state.cells 0)
+                        -1
+
+                    '(state.cells) = (state.cell_ptr == %len state.cells -- 1)? '
+                        Arr.push_r @ '(state.cells 0)
+
+                    state.cell_ptr = ++ 1
+                    => state
+                : %err
+
+
+            run = Y @ run -> state ->
+                %len state.code == 0? state:
+                    run @ (step @ state)
+
+            run = state ->
+                while @ '
+                    (state -> %len state.code == 0)
+                    step
+                @ state
+
+
+# test:
+%assert
+    $(State) = BF
+    test_code = "+++..>>---.."
+    state = State.new @ $(code = test_code)
+    state = | State.run
+
+    %assert
+        Arr.eq @ '
+            state.cells
+            '(3 0 -3)
+
+    %assert
+        Arr.eq @ '
+            state.output
+            '(3 3 -3 -3)
+
+    => %true
+
+
+=> BF
+

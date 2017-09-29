@@ -1,0 +1,234 @@
+
+# rec = f -> f @ f
+#
+# ideal:
+[%dup @] =rec
+#
+# naive:
+[=f f f @] =rec
+
+# Y = f -> rec @ x -> z -> f @ (rec @ x) @ z
+#
+# ideal:
+[=f [=x [=z f x %dup @ @ z @]] %dup @] =Y
+#
+# naive:
+[=f rec [=x [=z f rec x @ @ z @]] @] =Y
+
+#while = '(cond step) -> state -> state |
+#    Y @ loop -> state ->
+#        cond @ state?
+#            loop @ (step @ state)
+#        : state
+#
+[<< =cond << =step %drop [=state state
+    Y [=loop [=state
+        cond state @ ?(
+            loop step state @ @
+        : state)
+    ]] @ %swap @
+]] =while
+
+# str2c = c -> %str2arr c & 0
+#
+[=c c %str2arr 0 &] =str2c
+
+
+
+# Arr:
+($
+    # len:
+    [=arr arr %len] =.len
+
+    # eq:
+    [Y [=eq [<< =arr0 << =arr1 %drop
+        arr0 %len 0 == ?(arr1 %len 0 == :
+            arr1 %len 0 == ?(%false :
+                arr0 << =value0 =arr0
+                arr1 << =value1 =arr1
+                value0 value1 == ?(%true :
+                    eq (' arr0 =>> arr1 =>>) @
+                )
+            )
+        )
+    ]] @] =.eq
+
+
+    # get:
+    [<< =arr << =index << =default %drop
+        index arr %len >= ?(default : arr index &)
+    ] =.get
+
+    # set:
+    [<< =arr << =index << =value %drop
+        arr value index =&
+    ] =.set
+
+
+    # push_l:
+    [<< =arr << =value %drop ('arr value =<<)] =.push_l
+    # pop_l:
+    [<< =arr << =default %drop
+        arr default /<< =value =arr
+        (' value =>> arr =>>)
+    ] %dup =pop_l =.pop_l
+    # drop_l:
+    [=arr
+        pop_l (' arr =>> %void =>>) @ >> %drop >> =arr %drop
+        arr
+    ] =.drop_l
+
+) =Arr
+
+# BF:
+($
+    str2c "\0" @ =NUL
+    str2c " " @ =NOOP
+    str2c "," @ =GETC
+    str2c "." @ =PUTC
+    str2c "+" @ =PLUS
+    str2c "-" @ =MINUS
+    str2c "<" @ =LEFT
+    str2c ">" @ =RIGHT
+    str2c "[" @ =LBRACK
+    str2c "]" @ =RBRACK
+
+    # State:
+    ($
+        # new:
+        ["" /.input_text =input_text "" /.code_text =code_text %drop
+            `State =.type
+            (' 0 =>>) =.cells
+            0 =.cell_ptr
+            code_text %str2arr =.code
+            0 =.code_ptr
+            input_text %str2arr =.input
+            (') =.output
+        ] =.new
+
+        # step:
+        [=state
+            Arr .get (' state .code =>> state .code_ptr =>>) @ =action
+            state .code_ptr 1 ++   state %swap =.code_ptr =state
+            action NOOP == ?(
+                state
+            : action GETC == ?(
+                # '(c state.input) = Arr.pop_l @ '(state.input NUL)
+                Arr .pop_l (' state .input =>> NUL =>>) @   >> =c >> state %swap =.input =state %drop
+
+                # state.cells = ''
+                #     state.cell_ptr &= c
+                state .cells c state .cell_ptr =&   state %swap =.cells =state
+
+                # => state
+                state
+            : action PUTC == ?(
+                # cell = state.cells & state.cell_ptr
+                state .cells state .cell_ptr & =cell
+
+                # state.output = Arr.push_r @ '(state.output cell)
+                Arr .push_r (' state .output cell) @   state %swap =.output =state
+
+                # => state
+                state
+            : action LEFT == ?(
+                # '(state.cells state.cell_ptr) = state.cell_ptr == 0? '
+                #     Arr.push_l @ '(state.cells 0)
+                #     1
+                state .cell_ptr 0 == ?('
+                    Arr .push_l (' state .cells =>> 0 =>>) @ =>>
+                    1 =>>
+                : '
+                    # horribly inefficient... can we find a nicer way to do (cond ? ...) w/ no else-branch?..
+                    state .cells =>>
+                    state .cell_ptr =>>
+                ) << state %swap =.cells =state << state %swap =.cell_ptr =state %drop
+
+                # '(state.cells) = (state.cell_ptr == %len state.cells -- 1) && (state.cells & state.cell_ptr == 0)? '
+                #     Arr.drop_r @ state.cells
+                (state .cell_ptr state .cells %len 1 -- ==) (state .cells state .cell_ptr & 0 ==) %and ?('
+                    Arr .drop_r state .cells @
+                : '
+                    state .cells
+                ) << state %swap =.cells %drop
+
+                # state.cell_ptr = -- 1
+                state .cell_ptr 1 --   state %swap =.cell_ptr =state
+
+                # => state
+                state
+            : action RIGHT == ?(
+                # '(state.cells state.cell_ptr) = (state.cell_ptr == 0) && (state.cells & 0 == 0)? '
+                #     Arr.push_l @ '(state.cells 0)
+                #     -1
+                .....
+
+                # '(state.cells) = (state.cell_ptr == %len state.cells -- 1)? '
+                #     Arr.push_r @ '(state.cells 0)
+                .....
+
+                # state.cell_ptr = ++ 1
+                state .cell_ptr 1 ++   state %swap =.cell_ptr =state
+
+                # => state
+                state
+            :
+                %err
+            )))))
+        ] =.step
+
+        # run = Y @ run -> state ->
+        #     %len state.code == 0? state:
+        #         run @ (step @ state)
+        #
+        Y [=run [=state
+            state .code %len 0 == ?(state :
+                run step state @ @
+            )
+        ]] @ =.run
+
+        # run = state ->
+        #     while @ '
+        #         (state -> %len state.code == 0)
+        #         step
+        #     @ state
+        #
+        [=state
+            while ('
+                [=state state .code %len 0 ==] =>>
+                step =>>
+            ) @ state @
+        ] =.run
+
+    ) =.State
+) =BF
+
+
+
+# test:
+#
+# assert:
+(
+    BF .State =State
+    "+++..>>---.." =test_code
+    State .new ($ test_code =.code) @ =state
+    state State .run %swap @ =state
+
+    Arr .eq ('
+        state .cells =>>
+        (' 3 =>> 0 =>> -3 =>>) =>>
+    ) @ %assert
+
+    Arr .eq ('
+        state .output =>>
+        (' 3 =>> 3 =>> -3 =>> -3 =>>) =>>
+    ) @ %assert
+
+    %true
+) %assert
+
+
+
+# return the library:
+BF
+

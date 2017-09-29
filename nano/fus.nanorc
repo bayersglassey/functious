@@ -1,4 +1,4 @@
-syntax "Functious" "\.fus$"
+syntax "Functious" "\.fusb?$"
 
 # Integers
 color yellow "\<\-?[0-9]+\>"

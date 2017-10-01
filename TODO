@@ -1,22 +1,18 @@
     
 ACTUALLY TODO:
 
- - "1 ( 2" compiles and runs. The result is... "1 2". Ummmm.
- - Negative stack size should be compiler error. "++", "%drop", etc.
+ - Add tests for refcounts
 
  - parse_int currently returns the int, or sets *e to -1.
    Instead it should return 1 on error, and on success set *i and return 0
 
- - Get runtime stack to use arr type
- - Add documentation
- - Improve directory structure
- - Add bigints?
-
- - Better error handling! Right now:
-    "ERROR: At Action Assert: Failed assertion"
-   (no line number or anything)
 
 
+
+Oct 1 2017
+----------
+
+FIND A WAY TO TEST REFCOUNTS IN STATE.C
 
 
 Sep 28

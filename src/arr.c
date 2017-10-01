@@ -37,7 +37,7 @@ int fus_arr_resize(struct fus_arr_t *a, int new_values_size){
 
     if(diff > 0){
         for(int j = a->values_size; j < new_values_size; j++){
-            new_values[j] = fus_value_void();
+            new_values[j] = fus_value_void(0);
         }
     }
 

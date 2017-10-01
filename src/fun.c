@@ -40,7 +40,7 @@ int fus_fun_resize(struct fus_fun_t *f, int new_n_upvals){
 
     if(diff > 0){
         for(int j = f->n_upvals; j < new_n_upvals; j++){
-            new_upvals[j] = fus_value_void();
+            new_upvals[j] = fus_value_void(0);
         }
     }
 

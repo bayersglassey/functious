@@ -5,69 +5,24 @@
 #include "value.h"
 
 
-struct fus_value_t fus_value_void(){
-    struct fus_value_t value;
-    value.type = FUS_TYPE_VOID;
-    value.u.v = 0;
-    return value;
-}
+#define DEFINE_FUS_VALUE_T(FUS_T, fus_t, t_uu, uu) \
+    struct fus_value_t fus_value_##fus_t(t_uu uu){ \
+        struct fus_value_t value; \
+        value.type = FUS_TYPE_##FUS_T; \
+        value.u.uu = uu; \
+        return value; \
+    } \
 
-struct fus_value_t fus_value_bool(bool b){
-    struct fus_value_t value;
-    value.type = FUS_TYPE_BOOL;
-    value.u.b = b;
-    return value;
-}
-
-struct fus_value_t fus_value_int(int i){
-    struct fus_value_t value;
-    value.type = FUS_TYPE_INT;
-    value.u.i = i;
-    return value;
-}
-
-struct fus_value_t fus_value_sym(int sym_i){
-    struct fus_value_t value;
-    value.type = FUS_TYPE_SYM;
-    value.u.y = sym_i;
-    return value;
-}
-
-struct fus_value_t fus_value_bigint(){
-    struct fus_value_t value;
-    value.type = FUS_TYPE_BIGINT;
-    value.u.bi = NULL;
-    return value;
-}
-
-struct fus_value_t fus_value_str(){
-    struct fus_value_t value;
-    value.type = FUS_TYPE_STR;
-    value.u.s = NULL;
-    return value;
-}
-
-struct fus_value_t fus_value_arr(){
-    struct fus_value_t value;
-    value.type = FUS_TYPE_ARR;
-    value.u.a = NULL;
-    return value;
-}
-
-struct fus_value_t fus_value_err(){
-    struct fus_value_t value;
-    value.type = FUS_TYPE_ERR;
-    value.u.e = NULL;
-    return value;
-}
-
-struct fus_value_t fus_value_obj(){
-    struct fus_value_t value;
-    value.type = FUS_TYPE_OBJ;
-    value.u.o = NULL;
-    return value;
-}
-
+DEFINE_FUS_VALUE_T(VOID, void, int, v)
+DEFINE_FUS_VALUE_T(BOOL, bool, bool, b)
+DEFINE_FUS_VALUE_T(INT, int, int, i)
+DEFINE_FUS_VALUE_T(SYM, sym, int, y)
+DEFINE_FUS_VALUE_T(BIGINT, bigint, struct fus_bigint_t *, bi)
+DEFINE_FUS_VALUE_T(STR, str, struct fus_str_t *, s)
+DEFINE_FUS_VALUE_T(ARR, arr, struct fus_arr_t *, a)
+DEFINE_FUS_VALUE_T(ERR, err, struct fus_err_t *, e)
+DEFINE_FUS_VALUE_T(OBJ, obj, struct fus_obj_t *, o)
+DEFINE_FUS_VALUE_T(FUN, fun, struct fus_fun_t *, f)
 
 
 

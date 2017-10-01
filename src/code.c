@@ -49,7 +49,7 @@ int fus_code_resize_values(struct fus_code_t *code, int new_n_values){
 
     if(diff > 0){
         for(int j = code->n_values; j < new_n_values; j++){
-            new_values[j] = fus_value_void();
+            new_values[j] = fus_value_void(0);
         }
     }
 

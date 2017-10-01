@@ -71,7 +71,7 @@ int fus_obj_resize(struct fus_obj_t *o, int new_n_values){
 
     if(diff > 0){
         for(int j = o->n_values; j < new_n_values; j++){
-            new_values[j] = fus_value_void();
+            new_values[j] = fus_value_void(0);
         }
     }
 

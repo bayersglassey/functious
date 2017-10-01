@@ -331,6 +331,31 @@ int fus_state_swap(struct fus_state_t *state){
     return 0;
 }
 
+int fus_state_push_void(struct fus_state_t *state){
+    struct fus_value_t value = fus_value_void();
+    if(fus_state_push(state, value)){
+        fus_state_error_caller(state, __func__);
+        return 1;
+    }
+    return 0;
+}
+
+int fus_state_pop_void(struct fus_state_t *state){
+    struct fus_value_t value = fus_value_void();
+    if(fus_state_stack_pop(&state->stack, &value)){
+        fus_state_error(state, __func__, "Could not pop int void from stack");
+        return 1;
+    }
+
+    if(value.type != FUS_TYPE_VOID){
+        fus_state_error(state, __func__, "Popped a non-void value");
+        fus_value_detach(value);
+        return 1;
+    }
+    fus_value_detach(value);
+    return 0;
+}
+
 int fus_state_push_int(struct fus_state_t *state, int i){
     struct fus_value_t value = fus_value_int(i);
     if(fus_state_push(state, value)){
@@ -354,6 +379,33 @@ int fus_state_pop_int(struct fus_state_t *state, int *i){
         return 1;
     }
     *i = value.u.i; /* NOTE: Replace with some kind of API call?.. fus_value_int_int() ?.. */
+    fus_value_detach(value);
+    return 0;
+}
+
+int fus_state_push_bool(struct fus_state_t *state, bool b){
+    struct fus_value_t value = fus_value_bool(b);
+    if(fus_state_push(state, value)){
+        fus_state_error_caller(state, __func__);
+        return 1;
+    }
+    return 0;
+}
+
+int fus_state_pop_bool(struct fus_state_t *state, bool *b){
+    struct fus_value_t value = fus_value_void();
+    if(fus_state_stack_pop(&state->stack, &value)){
+        fus_state_error(state, __func__, "Could not pop int value from stack");
+        return 1;
+    }
+
+    if(value.type != FUS_TYPE_BOOL){
+        fus_state_error(state, __func__, "Popped a non-bool value");
+        fus_value_detach(value);
+        return 1;
+    }
+    *b = value.u.b;
+    fus_value_detach(value);
     return 0;
 }
 
@@ -381,15 +433,44 @@ int fus_state_test_suite(){
 
     fus_state_init(&state, stderr, nametable);
 
-    fus_state_test_title("push int");
+    fus_state_test_title("push/pop various values");
+
+    #define TEST_POP(CTYPE, FUSTYPE, fmt, expected) { \
+        int e; CTYPE i; \
+        e=fus_state_pop_##FUSTYPE(&state, &i); \
+        printf("%i POPPED " #FUSTYPE ": " fmt " EXPECTED: %i   ", e, i, expected); \
+        if(e || i != expected){printf("*** FAIL\n"); return 1;} \
+        else{printf("OK\n");} \
+    }
+    #define TEST_POP_FAIL(CTYPE, FUSTYPE) { \
+        int e; CTYPE i; \
+        e=fus_state_pop_##FUSTYPE(&state, &i); \
+        printf("%i POPPED " #FUSTYPE " (EXPECT FAIL)   ", e); \
+        if(!e){printf("*** FAIL\n"); return 1;} \
+        else{printf("OK\n");} \
+    }
+    #define TEST_POP_VOID() { \
+        int e; \
+        e=fus_state_pop_void(&state); \
+        printf("%i POPPED VOID   ", e); \
+        if(e){printf("*** FAIL\n"); return 1;} \
+        else{printf("OK\n");} \
+    }
 
     fus_state_push_int(&state, 1);
     fus_state_push_int(&state, 2);
+    fus_state_push_bool(&state, true);
+    fus_state_push_bool(&state, false);
+    fus_state_push_void(&state);
     fus_state_push_int(&state, 3);
-    {int e, i; e=fus_state_pop_int(&state, &i); printf("%i POPPED: %i\n", e, i);}
-    {int e, i; e=fus_state_pop_int(&state, &i); printf("%i POPPED: %i\n", e, i);}
-    {int e, i; e=fus_state_pop_int(&state, &i); printf("%i POPPED: %i\n", e, i);}
-    {int e, i; e=fus_state_pop_int(&state, &i); printf("%i POPPED\n", e);}
+
+    TEST_POP(int, int, "%i", 3);
+    TEST_POP_VOID();
+    TEST_POP(bool, bool, "%i", false);
+    TEST_POP(bool, bool, "%i", true);
+    TEST_POP(int, int, "%i", 2);
+    TEST_POP(int, int, "%i", 1);
+    TEST_POP_FAIL(int, int);
 
     fus_state_cleanup(&state);
     fus_nametable_destroy(nametable);

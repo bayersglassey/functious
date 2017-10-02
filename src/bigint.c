@@ -13,6 +13,9 @@
 #define FUS_BIGINT_VERBOSE_MUL 0
 
 
+/* expecting this to be defined in value.c */
+int fus_bigint_resize_i(struct fus_bigint_t *bi, int new_size);
+
 
 /*********************
  * MEMORY MANAGEMENT *
@@ -38,28 +41,6 @@ void fus_bigint_move(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
     fus_bigint_init(bi0);
 }
 
-
-DEFINE_FUS_ATTACH(bigint)
-DEFINE_FUS_DETACH(bigint)
-
-
-int fus_bigint_resize(struct fus_bigint_t *bi, int new_i_len){
-    int diff = new_i_len - bi->i_len;
-
-    int *new_i = realloc(bi->i, sizeof(*new_i) * new_i_len);
-    if(new_i == NULL)return 1;
-
-    if(diff > 0){
-        for(int j = bi->i_len; j < new_i_len; j++){
-            new_i[j] = 0;
-        }
-    }
-
-    bi->i = new_i;
-    bi->i_len = new_i_len;
-
-    return 0;
-}
 
 
 
@@ -111,7 +92,7 @@ int fus_bigint_set_int(struct fus_bigint_t *bi, int i){
     if(is_neg){i = -i;}
     while(i > 0){
         if(digit_index >= bi->i_len){
-            if(fus_bigint_resize(bi, digit_index + 1))return 1;
+            if(fus_bigint_resize_i(bi, digit_index + 1))return 1;
         }
 
         int digit = (i - FUS_BIGINT_DIGIT_MIN) % FUS_BIGINT_DIGIT_RANGE + FUS_BIGINT_DIGIT_MIN;
@@ -152,7 +133,7 @@ int fus_bigint_add_digit(struct fus_bigint_t *bi0, int digit_index, int i1){
     int acc = i1;
     for(; acc != 0; digit_index++){
         if(digit_index >= bi0->i_len){
-            if(fus_bigint_resize(bi0, digit_index + 1))return 1;
+            if(fus_bigint_resize_i(bi0, digit_index + 1))return 1;
         }
 
         int digit = bi0->i[digit_index] + acc;
@@ -176,7 +157,7 @@ int fus_bigint_add(struct fus_bigint_t *bi0, struct fus_bigint_t *bi1){
     int acc = 0;
     for(; acc != 0 || digit_index < bi1->i_len; digit_index++){
         if(digit_index >= bi0->i_len){
-            if(fus_bigint_resize(bi0, digit_index + 1))return 1;
+            if(fus_bigint_resize_i(bi0, digit_index + 1))return 1;
         }
 
         int digit = bi0->i[digit_index] + acc;

@@ -27,26 +27,3 @@ void fus_fun_cleanup(struct fus_fun_t *f){
     fus_fun_init(f);
 }
 
-
-DEFINE_FUS_ATTACH(fun)
-DEFINE_FUS_DETACH(fun)
-
-
-int fus_fun_resize(struct fus_fun_t *f, int new_n_upvals){
-    int diff = new_n_upvals - f->n_upvals;
-
-    struct fus_value_t *new_upvals = realloc(f->upvals, sizeof(*new_upvals) * new_n_upvals);
-    if(new_upvals == NULL)return 1;
-
-    if(diff > 0){
-        for(int j = f->n_upvals; j < new_n_upvals; j++){
-            new_upvals[j] = fus_value_void(0);
-        }
-    }
-
-    f->upvals = new_upvals;
-    f->n_upvals = new_n_upvals;
-
-    return 0;
-}
-

@@ -1,8 +1,6 @@
 #ifndef _FUS_CODE_H_
 #define _FUS_CODE_H_
 
-#include "T.h"
-
 
 
 enum fus_action_e {
@@ -28,17 +26,6 @@ struct fus_code_t {
     union fus_codepoint_u *codepoints;
 };
 
-DECLARE_FUS_ATTACH(code)
-DECLARE_FUS_DETACH(code)
-
-void fus_code_init(struct fus_code_t *code);
-void fus_code_cleanup(struct fus_code_t *code);
-
 union fus_codepoint_u fus_codepoint_none();
-
-int fus_code_resize_values(struct fus_code_t *code, int new_n_values);
-int fus_code_resize_codes(struct fus_code_t *code, int new_n_codes);
-int fus_code_resize_codepoints(struct fus_code_t *code, int new_codepoints_size);
-
 
 #endif

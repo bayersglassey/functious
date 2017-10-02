@@ -20,6 +20,3 @@ void fus_err_cleanup(struct fus_err_t *e){
     fus_err_init(e);
 }
 
-
-DEFINE_FUS_ATTACH(err)
-DEFINE_FUS_DETACH(err)

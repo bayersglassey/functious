@@ -1,0 +1,94 @@
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+
+#include "util/util.h"
+#include "util/string_utils.h"
+#include "state.h"
+#include "value.h"
+#include "nametable.h"
+
+
+
+#define FUS_STATE_VERBOSE_TEST 1
+
+
+
+/******************
+ * TEST UTILITIES *
+ ******************/
+
+void fus_state_test_title(const char *title){
+#if FUS_STATE_VERBOSE_TEST >= 1
+    printf("\n");
+    printf("# %s:\n", title);
+#endif
+}
+
+
+/**************
+ * TEST SUITE *
+ **************/
+
+int fus_state_test_suite(){
+    struct fus_nametable_t *nametable = fus_nametable_create();
+    struct fus_state_t state;
+
+    fus_state_init(&state, stderr, nametable);
+
+    fus_state_test_title("push/pop various values");
+
+    #define TEST_POP(FUSTYPE, CTYPE, fmt, expected) { \
+        int e; CTYPE i; \
+        e=fus_state_pop_##FUSTYPE(&state, &i); \
+        printf("%i POPPED " #FUSTYPE ": " fmt " EXPECTED: %i   ", e, i, expected); \
+        if(e || i != expected){printf("*** FAIL\n"); return 1;} \
+        else{printf("OK\n");} \
+    }
+    #define TEST_POP_FAIL(CTYPE, FUSTYPE) { \
+        int e; CTYPE i; \
+        e=fus_state_pop_##FUSTYPE(&state, &i); \
+        printf("%i POPPED " #FUSTYPE " (EXPECT FAIL)   ", e); \
+        if(!e){printf("*** FAIL\n"); return 1;} \
+        else{printf("OK\n");} \
+        fus_state_reset_errors(&state); \
+    }
+
+    fus_state_push_int(&state, 1);
+    fus_state_push_int(&state, 2);
+    fus_state_push_bool(&state, true);
+    fus_state_push_bool(&state, false);
+    fus_state_push_void(&state, 0);
+    fus_state_push_int(&state, 3);
+
+    TEST_POP(int, int, "%i", 3);
+    TEST_POP(void, int, "%i", 0);
+    TEST_POP(bool, bool, "%i", false);
+    TEST_POP(bool, bool, "%i", true);
+    TEST_POP(int, int, "%i", 2);
+    TEST_POP(int, int, "%i", 1);
+    TEST_POP_FAIL(int, int);
+
+
+    fus_state_test_title("is_ various values");
+
+    fus_state_push_void(&state, 0);
+    fus_state_is_void(&state);
+    TEST_POP(bool, bool, "%i", true);
+
+    fus_state_push_int(&state, 5);
+    fus_state_is_void(&state);
+    TEST_POP(bool, bool, "%i", false);
+
+
+    fus_state_test_title("fus_state_print at exit");
+    fus_state_print(&state, stdout);
+    printf("\n");
+
+    fus_state_cleanup(&state);
+    fus_nametable_destroy(nametable);
+
+    return 0;
+}
+

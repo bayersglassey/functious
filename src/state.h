@@ -27,14 +27,32 @@ void fus_state_init(struct fus_state_t *state, FILE *stderr, struct fus_nametabl
 void fus_state_cleanup(struct fus_state_t *state);
 void fus_state_print(struct fus_state_t *state, FILE *file);
 
+void fus_state_reset_errors(struct fus_state_t *state);
+
+
+/* stack ops */
 int fus_state_push(struct fus_state_t *state, struct fus_value_t value);
 int fus_state_pop(struct fus_state_t *state, struct fus_value_t *value_ptr);
 int fus_state_dup(struct fus_state_t *state);
 int fus_state_drop(struct fus_state_t *state);
 int fus_state_swap(struct fus_state_t *state);
-int fus_state_push_int(struct fus_state_t *state, int i);
-int fus_state_pop_int(struct fus_state_t *state, int *i);
 
-int fus_state_test_suite();
+
+#define DECLARE_STATE_FUNCTIONS(FUS_T, fus_t, t_uu, uu) \
+    int fus_state_push_##fus_t(struct fus_state_t *state, t_uu uu); \
+    int fus_state_pop_##fus_t(struct fus_state_t *state, t_uu *uu); \
+    int fus_state_is_##fus_t(struct fus_state_t *state); \
+
+DECLARE_STATE_FUNCTIONS(VOID, void, int, v)
+DECLARE_STATE_FUNCTIONS(BOOL, bool, bool, b)
+DECLARE_STATE_FUNCTIONS(INT, int, int, i)
+DECLARE_STATE_FUNCTIONS(SYM, sym, int, y)
+DECLARE_STATE_FUNCTIONS(BIGINT, bigint, struct fus_bigint_t *, bi)
+DECLARE_STATE_FUNCTIONS(STR, str, struct fus_str_t *, s)
+DECLARE_STATE_FUNCTIONS(ARR, arr, struct fus_arr_t *, a)
+DECLARE_STATE_FUNCTIONS(ERR, err, struct fus_err_t *, e)
+DECLARE_STATE_FUNCTIONS(OBJ, obj, struct fus_obj_t *, o)
+DECLARE_STATE_FUNCTIONS(FUN, fun, struct fus_fun_t *, f)
+
 
 #endif

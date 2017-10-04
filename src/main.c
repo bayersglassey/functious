@@ -1,7 +1,7 @@
 
 #include <stdio.h>
 
-#include "src/state_test.h"
+#include "state_test.h"
 
 int main(int n_args, char *args[]){
     int e = fus_state_test_suite();

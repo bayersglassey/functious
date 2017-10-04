@@ -4,38 +4,16 @@
 
 #include <stdio.h>
 
+#include "state_stack.h"
 #include "value.h"
-
-
-struct fus_state_stack_entry_t {
-    struct fus_value_t value;
-};
-
-struct fus_state_stack_t {
-    int n_entries; /* number of active entries */
-    int entries_size; /* number of entries allocated */
-    struct fus_state_stack_entry_t *entries;
-};
-
-
-struct fus_state_env_entry_t {
-    int sym_i;
-    struct fus_value_t value;
-};
-
-struct fus_state_env_t {
-    int n_entries; /* number of active entries */
-    int entries_size; /* number of entries allocated */
-    struct fus_state_env_entry_t *entries;
-};
 
 
 struct fus_state_t {
     FILE *stderr;
     struct fus_nametable_t *nametable;
     struct fus_state_stack_t stack;
-    struct fus_state_env_t var_env;
-    struct fus_state_env_t upval_env;
+    struct fus_state_stack_t var_env;
+    struct fus_state_stack_t upval_env;
 
     int errors;
     const char *last_error;

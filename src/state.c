@@ -1,5 +1,6 @@
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <stdbool.h>
 
 #include "util/util.h"
@@ -14,200 +15,9 @@
 
 
 
-/***************
- * STATE STACK *
- ***************/
-
-void fus_state_stack_entry_init(struct fus_state_stack_entry_t *entry){
-    if(entry == NULL)return;
-    entry->value = fus_value_void(0);
-}
-
-void fus_state_stack_entry_cleanup(struct fus_state_stack_entry_t *entry){
-    if(entry == NULL)return;
-    fus_value_detach(entry->value, 1);
-    fus_state_stack_entry_init(entry);
-}
-
-void fus_state_stack_init(struct fus_state_stack_t *stack){
-    if(stack == NULL)return;
-    stack->n_entries = 0;
-    stack->entries_size = 0;
-    stack->entries = NULL;
-}
-
-void fus_state_stack_cleanup(struct fus_state_stack_t *stack){
-    if(stack == NULL)return;
-    for(int i = 0; i < stack->n_entries; i++){
-        fus_state_stack_entry_cleanup(&stack->entries[i]);
-    }
-    free(stack->entries);
-    fus_state_stack_init(stack);
-}
-
-int fus_state_stack_resize(struct fus_state_stack_t *stack, int new_n_entries){
-
-    if(new_n_entries > stack->entries_size){
-        /* reallocate stack->entries, doubling its length */
-
-        const int default_initial_size = 1;
-        int new_entries_size = stack->entries_size > 0?
-            stack->entries_size * 2: default_initial_size;
-
-        struct fus_state_stack_entry_t *new_entries = realloc(
-            stack->entries, sizeof(*new_entries) * new_entries_size);
-        if(new_entries == NULL)return 1;
-
-        for(int i = stack->entries_size; i < new_entries_size; i++){
-            fus_state_stack_entry_init(&new_entries[i]);
-        }
-
-        stack->entries = new_entries;
-        stack->entries_size = new_entries_size;
-    }
-
-    int diff = new_n_entries - stack->n_entries;
-    if(diff < 0){
-        for(int i = stack->n_entries + diff; i < stack->n_entries; i++){
-            fus_state_stack_entry_cleanup(&stack->entries[i]);
-        }
-    }
-
-    stack->n_entries = new_n_entries;
-    return 0;
-}
-
-void fus_state_stack_entry_get(struct fus_state_stack_entry_t *entry, struct fus_value_t *value_ptr){
-    *value_ptr = entry->value;
-    fus_value_attach(entry->value, 1);
-}
-
-void fus_state_stack_entry_set(struct fus_state_stack_entry_t *entry, struct fus_value_t value){
-    entry->value = value;
-    fus_value_attach(value, 1);
-}
-
-void fus_state_stack_get(struct fus_state_stack_t *stack, int i, struct fus_value_t *value_ptr){
-    fus_state_stack_entry_get(&stack->entries[i], value_ptr);
-}
-
-void fus_state_stack_set(struct fus_state_stack_t *stack, int i, struct fus_value_t value){
-    fus_state_stack_entry_set(&stack->entries[i], value);
-}
-
-int fus_state_stack_push(struct fus_state_stack_t *stack, struct fus_value_t value){
-    int old_n_entries = stack->n_entries;
-    int new_n_entries = old_n_entries + 1;
-    if(fus_state_stack_resize(stack, new_n_entries))return 1;
-    fus_state_stack_set(stack, new_n_entries - 1, value);
-    return 0;
-}
-
-int fus_state_stack_pop(struct fus_state_stack_t *stack, struct fus_value_t *value_ptr){
-    int old_n_entries = stack->n_entries;
-    if(old_n_entries < 1){
-        return 1;
-    }
-    int new_n_entries = old_n_entries - 1;
-    struct fus_value_t value = stack->entries[old_n_entries - 1].value;
-    fus_value_attach(value, 1);
-    if(fus_state_stack_resize(stack, new_n_entries)){
-        fus_value_detach(value, 1);
-        return 1;
-    }
-    *value_ptr = value;
-    return 0;
-}
-
-void fus_state_stack_print(FILE *file, struct fus_state_stack_t *stack){
-    fprintf(file, "state_stack");
-    if(stack == NULL){fprintf(file, " NULL"); return;}
-    fprintf(file, " %i / %i entries", stack->n_entries, stack->entries_size);
-}
-
-
-
-
-
-/*************
- * STATE ENV *
- *************/
-
-void fus_state_env_entry_init(struct fus_state_env_entry_t *entry){
-    if(entry == NULL)return;
-    entry->sym_i = -1;
-    entry->value = fus_value_void(0);
-}
-
-void fus_state_env_entry_cleanup(struct fus_state_env_entry_t *entry){
-    if(entry == NULL)return;
-    fus_value_detach(entry->value, 1);
-    fus_state_env_entry_init(entry);
-}
-
-
-void fus_state_env_init(struct fus_state_env_t *env){
-    if(env == NULL)return;
-    env->n_entries = 0;
-    env->entries_size = 0;
-    env->entries = NULL;
-}
-
-void fus_state_env_cleanup(struct fus_state_env_t *env){
-    if(env == NULL)return;
-    for(int i = 0; i < env->n_entries; i++){
-        fus_state_env_entry_cleanup(&env->entries[i]);
-    }
-    free(env->entries);
-    fus_state_env_init(env);
-}
-
-
-int fus_state_env_resize(struct fus_state_env_t *env, int new_n_entries){
-
-    if(new_n_entries > env->entries_size){
-        /* reallocate env->entries, doubling its length */
-        int new_entries_size = env->entries_size * 2;
-        struct fus_state_env_entry_t *new_entries = realloc(
-            env->entries, sizeof(*new_entries) * new_entries_size);
-        if(new_entries == NULL)return 1;
-
-        for(int i = env->entries_size; i < new_entries_size; i++){
-            fus_state_env_entry_init(&new_entries[i]);
-        }
-
-        env->entries = new_entries;
-        env->entries_size = new_entries_size;
-    }
-
-    int diff = new_n_entries - env->n_entries;
-    if(diff < 0){
-        for(int i = env->n_entries + diff; i < env->n_entries; i++){
-            fus_state_env_entry_cleanup(&env->entries[i]);
-        }
-    }
-
-    env->n_entries = new_n_entries;
-    return 0;
-}
-
-void fus_state_env_print(FILE *file, struct fus_state_env_t *env){
-    fprintf(file, "state_env");
-    if(env == NULL){fprintf(file, " NULL"); return;}
-    fprintf(file, " %i / %i entries", env->n_entries, env->entries_size);
-}
-
-
-
-
-
-
-
-
-
-/*********
- * STATE *
- *********/
+/*******************
+ * STATE INTERNALS *
+ *******************/
 
 
 void fus_state_init(struct fus_state_t *state, FILE *stderr, struct fus_nametable_t *nametable){
@@ -215,15 +25,15 @@ void fus_state_init(struct fus_state_t *state, FILE *stderr, struct fus_nametabl
     state->stderr = stderr;
     state->nametable = nametable;
     fus_state_stack_init(&state->stack);
-    fus_state_env_init(&state->var_env);
-    fus_state_env_init(&state->upval_env);
+    fus_state_stack_init(&state->var_env);
+    fus_state_stack_init(&state->upval_env);
 }
 
 void fus_state_cleanup(struct fus_state_t *state){
     if(state == NULL)return;
     fus_state_stack_cleanup(&state->stack);
-    fus_state_env_cleanup(&state->var_env);
-    fus_state_env_cleanup(&state->upval_env);
+    fus_state_stack_cleanup(&state->var_env);
+    fus_state_stack_cleanup(&state->upval_env);
 }
 
 void fus_state_print(struct fus_state_t *state, FILE *file){
@@ -238,9 +48,9 @@ void fus_state_print(struct fus_state_t *state, FILE *file){
     fprintf(file, " stack=(");
     fus_state_stack_print(file, &state->stack);
     fprintf(file, ") var_env=(");
-    fus_state_env_print(file, &state->var_env);
+    fus_state_stack_print(file, &state->var_env);
     fprintf(file, ") upval_env=(");
-    fus_state_env_print(file, &state->upval_env);
+    fus_state_stack_print(file, &state->upval_env);
     fprintf(file, ")");
 }
 

@@ -15,7 +15,6 @@
  *********************/
 
 void fus_state_stack_entry_init(struct fus_state_stack_entry_t *entry){
-    if(entry == NULL)return;
     entry->y = -1;
     entry->value = fus_value_void(0);
 }
@@ -42,8 +41,11 @@ void fus_state_stack_entry_set(struct fus_state_stack_entry_t *entry, struct fus
  * STATE STACK *
  ***************/
 
+/* TODO: Figure out the best way to set up entry names.
+ * Push them one at a time? Specify them all along with a resize?
+ */
+
 void fus_state_stack_init(struct fus_state_stack_t *stack){
-    if(stack == NULL)return;
     stack->n_entries = 0;
     stack->entries_size = 0;
     stack->entries = NULL;
@@ -59,13 +61,13 @@ void fus_state_stack_cleanup(struct fus_state_stack_t *stack){
 }
 
 int fus_state_stack_resize(struct fus_state_stack_t *stack, int new_n_entries){
+    int diff = new_n_entries - stack->n_entries;
 
-    if(new_n_entries > stack->entries_size){
-        /* reallocate stack->entries, doubling its length */
+    if(diff > 0){
+        /* reallocate stack->entries, doubling the length of its array until large enough */
 
-        const int default_initial_size = 1;
-        int new_entries_size = stack->entries_size > 0?
-            stack->entries_size * 2: default_initial_size;
+        int new_entries_size = stack->n_entries || 1;
+        while(new_entries_size < new_n_entries)new_entries_size *= 2;
 
         struct fus_state_stack_entry_t *new_entries = realloc(
             stack->entries, sizeof(*new_entries) * new_entries_size);
@@ -79,7 +81,6 @@ int fus_state_stack_resize(struct fus_state_stack_t *stack, int new_n_entries){
         stack->entries_size = new_entries_size;
     }
 
-    int diff = new_n_entries - stack->n_entries;
     if(diff < 0){
         for(int i = stack->n_entries + diff; i < stack->n_entries; i++){
             fus_state_stack_entry_cleanup(&stack->entries[i]);

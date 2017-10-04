@@ -12,10 +12,12 @@
 #define DEFINE_FUS_ATTACH_DETACH(fus_t, uu) \
     \
     void fus_##fus_t##_attach(struct fus_##fus_t##_t *uu, int refcount){ \
+        if(uu == NULL)return; \
         uu->refcount += refcount; \
     } \
     \
     bool fus_##fus_t##_detach(struct fus_##fus_t##_t *uu, int refcount){ \
+        if(uu == NULL)return false; \
         uu->refcount -= refcount; \
         if(uu->refcount < 0){ \
             fprintf(stderr, "WARNING: Negative " #fus_t " refcount: %i - %i = %i\n", \

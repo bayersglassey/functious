@@ -15,7 +15,7 @@ struct fus_state_t {
     struct fus_state_stack_t var_env;
     struct fus_state_stack_t upval_env;
 
-    int errors;
+    int n_errors;
     const char *last_error;
 
     // some kind of stats object...
@@ -36,6 +36,11 @@ int fus_state_pop(struct fus_state_t *state, struct fus_value_t *value_ptr);
 int fus_state_dup(struct fus_state_t *state);
 int fus_state_drop(struct fus_state_t *state);
 int fus_state_swap(struct fus_state_t *state);
+
+/* var/upval ops */
+int fus_state_vars_resize(struct fus_state_t *state, int n_vars);
+int fus_state_getvar(struct fus_state_t *state, int i);
+int fus_state_setvar(struct fus_state_t *state, int i);
 
 
 #define DECLARE_STATE_FUNCTIONS(FUS_T, fus_t, t_uu, uu) \

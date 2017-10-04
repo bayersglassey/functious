@@ -27,6 +27,24 @@ void fus_state_test_title(const char *title){
 }
 
 
+#define TEST_POP(FUSTYPE, CTYPE, fmt, expected) { \
+    int e; CTYPE i; \
+    e=fus_state_pop_##FUSTYPE(&state, &i); \
+    printf("%i POPPED " #FUSTYPE ": " fmt " EXPECTED: %i   ", e, i, expected); \
+    if(e || i != expected){printf("*** FAIL\n"); return 1;} \
+    else{printf("OK\n");} \
+} \
+
+#define TEST_POP_FAIL(CTYPE, FUSTYPE) { \
+    int e; CTYPE i; \
+    e=fus_state_pop_##FUSTYPE(&state, &i); \
+    printf("%i POPPED " #FUSTYPE " (EXPECT FAIL)   ", e); \
+    if(!e){printf("*** FAIL\n"); return 1;} \
+    else{printf("OK\n");} \
+    fus_state_reset_errors(&state); \
+} \
+
+
 /**************
  * TEST SUITE *
  **************/
@@ -42,22 +60,6 @@ int fus_state_test_suite(){
     #endif
 
     fus_state_test_title("push/pop various values");
-
-    #define TEST_POP(FUSTYPE, CTYPE, fmt, expected) { \
-        int e; CTYPE i; \
-        e=fus_state_pop_##FUSTYPE(&state, &i); \
-        printf("%i POPPED " #FUSTYPE ": " fmt " EXPECTED: %i   ", e, i, expected); \
-        if(e || i != expected){printf("*** FAIL\n"); return 1;} \
-        else{printf("OK\n");} \
-    }
-    #define TEST_POP_FAIL(CTYPE, FUSTYPE) { \
-        int e; CTYPE i; \
-        e=fus_state_pop_##FUSTYPE(&state, &i); \
-        printf("%i POPPED " #FUSTYPE " (EXPECT FAIL)   ", e); \
-        if(!e){printf("*** FAIL\n"); return 1;} \
-        else{printf("OK\n");} \
-        fus_state_reset_errors(&state); \
-    }
 
     fus_state_push_int(&state, 1);
     fus_state_push_int(&state, 2);
@@ -84,6 +86,34 @@ int fus_state_test_suite(){
     fus_state_push_int(&state, 5);
     fus_state_is_void(&state);
     TEST_POP(bool, bool, "%i", false);
+
+    fus_state_push_str(&state, NULL);
+    fus_state_is_str(&state);
+    TEST_POP(bool, bool, "%i", true);
+
+
+    fus_state_test_title("variables");
+
+    fus_state_vars_resize(&state, 2);
+    /* TODO: Add tests for when not resized enough.
+     * ...in general, make sure behaviour after these errors is known,
+     * and that we can recover from such errors (and therefore include tests for them).
+     */
+
+    fus_state_push_int(&state, 3);
+    fus_state_push_int(&state, 4);
+    fus_state_push_int(&state, 5);
+    fus_state_setvar(&state, 0);
+    fus_state_setvar(&state, 1);
+    TEST_POP(int, int, "%i", 3);
+    TEST_POP_FAIL(int, int);
+    fus_state_getvar(&state, 0);
+    fus_state_getvar(&state, 0);
+    fus_state_getvar(&state, 1);
+    TEST_POP(int, int, "%i", 4);
+    TEST_POP(int, int, "%i", 5);
+    TEST_POP(int, int, "%i", 5);
+    TEST_POP_FAIL(int, int);
 
 
     fus_state_test_title("fus_state_print at exit");

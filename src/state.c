@@ -20,6 +20,7 @@ void fus_state_init(struct fus_state_t *state, FILE *stderr, struct fus_nametabl
     if(state == NULL)return;
     state->stderr = stderr;
     state->nametable = nametable;
+    fus_state_reset_errors(state);
     fus_state_stack_init(&state->stack);
     fus_state_stack_init(&state->var_env);
     fus_state_stack_init(&state->upval_env);
@@ -35,9 +36,9 @@ void fus_state_cleanup(struct fus_state_t *state){
 void fus_state_print(struct fus_state_t *state, FILE *file){
     fprintf(file, "state");
     if(state == NULL){fprintf(file, " NULL"); return;}
-    if(state->errors > 0){
+    if(state->n_errors > 0){
         fprintf(file, " errors=%i last_error=(%s)",
-            state->errors,
+            state->n_errors,
             string_or_NULL(state->last_error)
         );
     }
@@ -51,7 +52,7 @@ void fus_state_print(struct fus_state_t *state, FILE *file){
 }
 
 void fus_state_error(struct fus_state_t *state, const char *caller, const char *error){
-    state->errors += 1;
+    state->n_errors += 1;
     state->last_error = error;
     fprintf(state->stderr, "STATE ERROR: %s: ", caller);
     fus_state_print(state, state->stderr);
@@ -66,7 +67,7 @@ void fus_state_error_caller(struct fus_state_t *state, const char *caller){
 }
 
 void fus_state_reset_errors(struct fus_state_t *state){
-    state->errors = 0;
+    state->n_errors = 0;
     state->last_error = NULL;
 }
 
@@ -111,10 +112,6 @@ int fus_state_dup(struct fus_state_t *state){
 
     struct fus_value_t value = fus_value_void(0);
     fus_state_stack_get(&state->stack, state->stack.n_entries - 1, &value);
-    if(!fus_value_is_valid(value)){
-        fus_state_error(state, __func__, "Could not get value from stack");
-        return 1;
-    }
 
     if(fus_state_stack_push(&state->stack, value)){
         fus_state_error(state, __func__, "Could not push value to stack");
@@ -145,6 +142,48 @@ int fus_state_swap(struct fus_state_t *state){
 
 
 
+/*****************
+ * VAR/UPVAL OPS *
+ *****************/
+
+int fus_state_vars_resize(struct fus_state_t *state, int n_vars){
+    if(fus_state_stack_resize(&state->var_env, n_vars)){
+        fus_state_error(state, __func__, "Could not resize var_env");
+        return 1;
+    }
+    return 0;
+}
+
+int fus_state_getvar(struct fus_state_t *state, int i){
+    struct fus_value_t value = fus_value_void(0);
+    if(i < 0 || i >= state->var_env.n_entries){
+        fus_state_error(state, __func__, "Could not get value from var_env: index out of range");
+        return 1;
+    }
+    fus_state_stack_get(&state->var_env, i, &value);
+    if(fus_state_stack_push(&state->stack, value)){
+        fus_state_error(state, __func__, "Could not push value to stack");
+        return 1;
+    }
+    return 0;
+}
+
+int fus_state_setvar(struct fus_state_t *state, int i){
+    struct fus_value_t value = fus_value_void(0);
+    if(fus_state_stack_pop(&state->stack, &value)){
+        fus_state_error(state, __func__, "Could not drop value from stack");
+        return 1;
+    }
+    if(i < 0 || i >= state->var_env.n_entries){
+        fus_state_error(state, __func__, "Could not set value to var_env: index out of range");
+        return 1;
+    }
+    fus_state_stack_set(&state->var_env, i, value);
+    return 0;
+}
+
+
+
 /*****
  * T *
  *****/
@@ -161,6 +200,7 @@ int fus_state_swap(struct fus_state_t *state){
     } \
     \
     int fus_state_pop_##fus_t(struct fus_state_t *state, t_uu *uu){ \
+        if(fus_state_assert_stack_size(state, __func__, 1))return 1; \
         struct fus_value_t value = fus_value_void(0); \
         if(fus_state_stack_pop(&state->stack, &value)){ \
             fus_state_error(state, __func__, "Could not pop " #fus_t " value from stack"); \

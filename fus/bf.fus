@@ -7,7 +7,9 @@ rec = f -> f @ f
 Y = f -> rec @ x -> z -> f @ (rec @ x) @ z
 
 # '((* -> %bool) %fun) -> *
-while = '(cond step) -> |
+#
+#while = '(cond step) -> state -> state |
+while = '(cond step) -> -> |
     Y @ loop -> state ->
         cond @ state?
             loop @ (step @ state)
@@ -45,7 +47,7 @@ Arr = $
         => '(value arr)
     # %arr -> %arr
     drop_l = arr ->
-        '(* arr) = pop_l @ '(arr)
+        '(* arr) = pop_l @ '(arr %void)
         => arr
 
     # '(%arr *) -> '(%arr >> *)
@@ -56,7 +58,7 @@ Arr = $
         => '(value arr)
     # %arr -> %arr
     drop_r = arr ->
-        '(* arr) = pop_r @ '(arr)
+        '(* arr) = pop_r @ '(arr %void)
         => arr
 
 

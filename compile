@@ -12,10 +12,8 @@ SRC_FNAMES=$(
     src_fnames src \
         value bigint str fun arr err obj \
         code state state_stack nametable \
-        state_test
+        state_test main
 
-    src_fnames . \
-        main
 )
 
 "$GCC" -o main $CFLAGS $SRC_FNAMES

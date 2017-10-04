@@ -10,14 +10,11 @@ SRC_FNAMES=$(
         util string_utils
 
     src_fnames src \
-        main action value state repl compiler compiler_compile runtime
+        value bigint str fun arr err obj \
+        code state nametable
+
+    src_fnames . \
+        main
 )
 
-# NOTE: For now I'm using a program, "makeheaders", to generate includes.h.
-# Not everyone has that, so it's not really portable, but maintaining C headers by hand is awful...
-#
-rm src/auto_includes.h
-makeheaders -h src/*.[ch] > src/auto_includes.h
-sed -i '1i/* This file was generated automatically by makeheader.c (see http://www.hwaci.com/sw/mkhdr/) */' src/auto_includes.h
-
-"$GCC" -o fusi $CFLAGS $SRC_FNAMES
+"$GCC" -o main $CFLAGS $SRC_FNAMES

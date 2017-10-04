@@ -11,7 +11,7 @@
 
 
 
-#define FUS_STATE_VERBOSE_TEST 1
+#define FUS_STATE_VERBOSE_TEST 2
 
 
 
@@ -20,7 +20,7 @@
  ******************/
 
 void fus_state_test_title(const char *title){
-#if FUS_STATE_VERBOSE_TEST >= 1
+#if FUS_STATE_VERBOSE_TEST >= 2
     printf("\n");
     printf("# %s:\n", title);
 #endif
@@ -36,6 +36,10 @@ int fus_state_test_suite(){
     struct fus_state_t state;
 
     fus_state_init(&state, stderr, nametable);
+
+    #if FUS_STATE_VERBOSE_TEST >= 1
+        printf("### STATE TEST\n");
+    #endif
 
     fus_state_test_title("push/pop various values");
 

@@ -9,6 +9,20 @@ ACTUALLY TODO:
 
 
 
+Oct 8
+-----
+
+fus_state_stack_resize - does the "size * 2" thing.
+Right now DEFINE_FUS_RESIZE is much simpler -- it always does a malloc for exactly what you requested.
+Also, we want to be able to resize "on the right" and "on the left".
+Shall we make a beefier version of DEFINE_FUS_RESIZE?..
+Also, we want a version which will work with things that have both a size and a n_whatever.
+And which works with a whatever_start and whatever_end.
+Replace n_whatever with whatever_start and whatever_end! So "size" is malloced sized, "len" is "end" - "start"
+
+* All "return 1" failures need to output something to stderr.
+
+
 Oct 1 2017
 ----------
 

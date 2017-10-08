@@ -1,0 +1,86 @@
+
+$(nil new say listen par choose stdin stdout stderr open) = picalc
+
+# nil does nothing:
+#   nil
+
+# new creates a new channel:
+#   new @ x -> ...
+
+# say sends a message:
+#   say @ x @ "Hello"
+
+# listen receives a message:
+#   listen @ x @ msg -> ...
+
+# par takes an arr and does its contents in parallel:
+#   par @ '
+#     say @ x @ "Hello"
+#     listen @ x @ msg -> ...
+
+# choose takes an arr and does at most one of its contents (they must all be listens):
+#   choose @ '
+#     listen @ x @ msg -> ...
+#     listen @ y @ msg -> ...
+
+# stdin is a channel on which a process is broadcasting the contents of stdin:
+#   listen @ stdin @ msg -> ...
+
+# stdout/err are channels on which processes are listening and writing the contents of received messages to stdout/err:
+#   say @ stdout @ "Hello"
+
+# open is a channel on which a process is listening for messages like '(channel filename).
+# It attempts to open the filename as file; on success, it says '(%false file) on channel.
+# On failure it says '(%true errmsg) on channel (with a relevant errmsg).
+
+# A file is an object like: $(read=read_channel write=write_channel close=close_channel ALL=`ALL)
+# Where read/write_channel behave like stdin/out, and close_channel closes the file.
+
+
+
+call = '(chan arg) -> next ->
+    new @ temp_chan -> par @ '
+        say @ chan @ '(temp_chan args)
+        listen @ temp_chan @ response ->
+            next @ response
+
+filename = "test.txt"
+
+call @ '(open filename) @ '(err file) -> err?
+        say @ stdout @ %concat '
+            "Could not open " filename "."
+    : par @ '
+        call @ '(file.read file.ALL) @ data -> par @ '
+            say @ stdout @ %concat '
+                "Got data from " filename ": " data
+            say @ (file.close) @ %void
+
+
+listen @ open @ '(file_chan filename) ->
+    ALL = `ALL
+    new @ read ->
+    new @ write ->
+    new @ close ->
+    file = $(read write close ALL)
+
+    initial_data = "Test file data."
+
+    process = Y @ process -> data -> choose @ '
+        listen @ read @ '(chan bytes) ->
+            bytes != ALL? par @ '
+                errmsg = %concat '
+                    filename ": Only reading ALL is implemented."
+                say @ chan @ '(%true errmsg)
+                say @ stderr @ errmsg
+                process @ data
+            : par @ '
+                say @ chan @ data
+                process @ data
+        listen @ write @ new_data ->
+            process @ new_data
+        listen @ close @ * -> nil
+
+    par @ '
+        say @ file_chan @ file
+        process @ initial_data
+

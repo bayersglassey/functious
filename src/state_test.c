@@ -68,6 +68,8 @@ int fus_state_test_suite(){
     fus_state_push_void(&state, 0);
     fus_state_push_int(&state, 3);
 
+    fus_state_repr(stdout, &state, 2, 0, true); printf("\n");
+
     TEST_POP(int, int, "%i", 3);
     TEST_POP(void, int, "%i", 0);
     TEST_POP(bool, bool, "%i", false);

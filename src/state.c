@@ -103,6 +103,19 @@ int fus_state_pop(struct fus_state_t *state, struct fus_value_t *value_ptr){
 
 
 
+/********
+ * REPR *
+ ********/
+
+void fus_state_repr(FILE *f, struct fus_state_t *state, int indent, int depth, bool is_fusb){
+    if(!indent)fus_repr_tabs(f, indent, depth);
+    for(int i = 0; i < state->stack.n_entries; i++){
+        if(i > 0)fus_repr_separator(f, indent, depth);
+        fus_value_repr(f, state->stack.entries[i].value, indent, 0, is_fusb);
+    }
+}
+
+
 /*************
  * STACK OPS *
  *************/

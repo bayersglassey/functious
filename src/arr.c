@@ -24,4 +24,17 @@ void fus_arr_cleanup(struct fus_arr_t *a){
     fus_arr_init(a);
 }
 
+void fus_arr_repr(FILE *f, struct fus_arr_t *a, int indent, int depth, bool is_fusb){
+    fprintf(f, is_fusb? "('": "'(");
+    fus_repr_break(f, indent, depth);
+    for(int i = 0; i < a->n_values; i++){
+        if(i == 0)fus_repr_break(f, indent, depth);
+        else fus_repr_separator(f, indent, depth);
+        fus_value_repr(f, a->values[i], indent, depth+1, is_fusb);
+        if(is_fusb)fprintf(f, " =>>");
+    }
+    fus_repr_tabs(f, indent, depth);
+    fprintf(f, ")");
+}
+
 

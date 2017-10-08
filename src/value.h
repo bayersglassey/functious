@@ -1,6 +1,7 @@
 #ifndef _FUS_VALUE_H_
 #define _FUS_VALUE_H_
 
+#include <stdio.h>
 #include <stdbool.h>
 
 #include "bigint.h"
@@ -53,6 +54,9 @@ struct fus_value_t {
     void fus_##fus_t##_attach(struct fus_##fus_t##_t *uu, int refcount); \
     bool fus_##fus_t##_detach(struct fus_##fus_t##_t *uu, int refcount); \
 
+#define DECLARE_FUS_REPR(fus_t, uu) \
+    void fus_##fus_t##_repr(FILE *f, struct fus_##fus_t##_t *uu, int indent, int depth, bool is_fusb); \
+
 #define DECLARE_FUS_VALUE_METHODS(fus_t, t_uu, uu) \
     struct fus_value_t fus_value_##fus_t(t_uu uu); \
 
@@ -79,6 +83,8 @@ DECLARE_FUS_MEM_METHODS(fun, f)
 DECLARE_FUS_MEM_METHODS(obj_type, type)
 DECLARE_FUS_MEM_METHODS(code, code)
 
+DECLARE_FUS_REPR(arr, a)
+
 DECLARE_FUS_RESIZE(bigint, bi, int, i, i_len, 0)
 DECLARE_FUS_RESIZE(str, s, char, s, size, '\0')
 DECLARE_FUS_RESIZE(arr, a, struct fus_value_t, values, values_size, fus_value_void(0))
@@ -90,10 +96,15 @@ DECLARE_FUS_RESIZE(code, code, struct fus_code_t *, codes, n_codes, NULL)
 DECLARE_FUS_RESIZE(code, code, union fus_codepoint_u, codepoints, codepoints_size, fus_codepoint_none())
 
 
+void fus_repr_tabs(FILE *f, int indent, int depth);
+void fus_repr_break(FILE *f, int indent, int depth);
+void fus_repr_separator(FILE *f, int indent, int depth);
+
+
 /* value */
 void fus_value_attach(struct fus_value_t value, int refcount);
 bool fus_value_detach(struct fus_value_t value, int refcount);
-
+void fus_value_repr(FILE *f, struct fus_value_t value, int indent, int depth, bool is_fusb);
 
 bool fus_value_is_valid(struct fus_value_t value);
 

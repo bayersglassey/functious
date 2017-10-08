@@ -138,6 +138,39 @@ bool fus_value_detach(struct fus_value_t value, int refcount){
 }
 
 
+
+void fus_repr_tabs(FILE *f, int indent, int depth){
+    int spaces = indent * depth;
+    for(int i = 0; i < spaces; i++)fprintf(f, " ");
+}
+
+void fus_repr_break(FILE *f, int indent, int depth){
+    if(indent)fprintf(f, "\n");
+}
+
+void fus_repr_separator(FILE *f, int indent, int depth){
+    if(indent)fprintf(f, "\n");
+    else fprintf(f, " ");
+}
+
+void fus_value_repr(FILE *f, struct fus_value_t value, int indent, int depth, bool is_fusb){
+    fus_repr_tabs(f, indent, depth);
+    switch(value.type){
+        case FUS_TYPE_BIGINT: fprintf(f, "<BIGINT>"); return;
+        case FUS_TYPE_STR: fprintf(f, "<STR>"); return;
+        case FUS_TYPE_FUN: fprintf(f, "<FUN>"); return;
+        case FUS_TYPE_ARR: fus_arr_repr(f, value.u.a, indent, depth, is_fusb);  return;
+        case FUS_TYPE_ERR: fprintf(f, "<ERR>"); return;
+        case FUS_TYPE_OBJ: fprintf(f, "<OBJ>"); return;
+        case FUS_TYPE_VOID: fprintf(f, "%s", "%void"); return;
+        case FUS_TYPE_BOOL: fprintf(f, "%s", value.u.b? "%true": "%false"); return;
+        case FUS_TYPE_INT: fprintf(f, "%i", value.u.i); return;
+        case FUS_TYPE_SYM: fprintf(f, "<SYM: %i>", value.u.y); return;
+        default: fprintf(f, "<UNKNOWN>"); return;
+    }
+}
+
+
 bool fus_value_is_valid(struct fus_value_t value){
     return value.type > FUS_TYPE_VOID && value.type < FUS_TYPES;
 }

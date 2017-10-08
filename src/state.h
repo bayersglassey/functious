@@ -29,6 +29,8 @@ void fus_state_print(struct fus_state_t *state, FILE *file);
 
 void fus_state_reset_errors(struct fus_state_t *state);
 
+void fus_state_repr(FILE *f, struct fus_state_t *state, int indent, int depth, bool is_fusb);
+
 
 /* stack ops */
 int fus_state_push(struct fus_state_t *state, struct fus_value_t value);
@@ -58,6 +60,7 @@ DECLARE_STATE_FUNCTIONS(ARR, arr, struct fus_arr_t *, a)
 DECLARE_STATE_FUNCTIONS(ERR, err, struct fus_err_t *, e)
 DECLARE_STATE_FUNCTIONS(OBJ, obj, struct fus_obj_t *, o)
 DECLARE_STATE_FUNCTIONS(FUN, fun, struct fus_fun_t *, f)
+
 
 
 #endif

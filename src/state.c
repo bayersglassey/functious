@@ -226,7 +226,6 @@ int fus_state_setvar(struct fus_state_t *state, int i){
             return 1; \
         } \
         *uu = value.u.uu; \
-        /* fus_value_detach(value, 1); BUT THIS COULD INVALIDATE *uu RIGHT?.. */ \
         return 0; \
     } \
     \
@@ -247,6 +246,8 @@ int fus_state_setvar(struct fus_state_t *state, int i){
     } \
 
 
+
+
 DEFINE_STATE_FUNCTIONS(VOID, void, int, v)
 DEFINE_STATE_FUNCTIONS(BOOL, bool, bool, b)
 DEFINE_STATE_FUNCTIONS(INT, int, int, i)
@@ -257,4 +258,49 @@ DEFINE_STATE_FUNCTIONS(ARR, arr, struct fus_arr_t *, a)
 DEFINE_STATE_FUNCTIONS(ERR, err, struct fus_err_t *, e)
 DEFINE_STATE_FUNCTIONS(OBJ, obj, struct fus_obj_t *, o)
 DEFINE_STATE_FUNCTIONS(FUN, fun, struct fus_fun_t *, f)
+
+
+/*******
+ * ARR *
+ *******/
+
+int fus_state_arr_push_r(struct fus_state_t *state){
+    struct fus_arr_t *a;
+    struct fus_value_t value;
+
+    int step = 0;
+    if(
+        (step++, fus_state_pop(state, &value)) ||
+        (step++, fus_state_pop_arr(state, &a)) ||
+        (step++, fus_arr_alloc(&a)) ||
+        (step++, fus_arr_push_r(a, value)) ||
+        (step++, fus_state_push_arr(state, a))
+    ){
+        fprintf(stderr, "Failed on step %i\n", step);
+        fus_state_error(state, __func__, "TODO: use varargs to get the step into this error message?..");
+        return 1;
+    }
+
+    return 0;
+}
+
+int fus_state_arr_pop_r(struct fus_state_t *state){
+    struct fus_arr_t *a;
+    struct fus_value_t value;
+
+    int step = 0;
+    if(
+        (step++, fus_state_pop_arr(state, &a)) ||
+        (step++, fus_arr_alloc(&a)) ||
+        (step++, fus_arr_pop_r(a, &value)) ||
+        (step++, fus_state_push_arr(state, a)) ||
+        (step++, fus_state_push(state, value))
+    ){
+        fprintf(stderr, "Failed on step %i\n", step);
+        fus_state_error(state, __func__, "TODO: use varargs to get the step into this error message?..");
+        return 1;
+    }
+
+    return 0;
+}
 

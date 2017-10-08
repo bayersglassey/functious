@@ -53,6 +53,7 @@ struct fus_value_t {
     void fus_##fus_t##_cleanup(struct fus_##fus_t##_t *uu); \
     void fus_##fus_t##_attach(struct fus_##fus_t##_t *uu, int refcount); \
     bool fus_##fus_t##_detach(struct fus_##fus_t##_t *uu, int refcount); \
+    int fus_##fus_t##_alloc(struct fus_##fus_t##_t **uu##_ptr); \
 
 #define DECLARE_FUS_REPR(fus_t, uu) \
     void fus_##fus_t##_repr(FILE *f, struct fus_##fus_t##_t *uu, int indent, int depth, bool is_fusb); \

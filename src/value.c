@@ -30,6 +30,16 @@
         } \
         return false; \
     } \
+    int fus_##fus_t##_alloc(struct fus_##fus_t##_t **uu##_ptr){ \
+        struct fus_##fus_t##_t *uu= *uu##_ptr; \
+        if(uu == NULL){ \
+            uu = malloc(sizeof(*uu)); \
+            if(uu == NULL)return 1; \
+            fus_##fus_t##_init(uu); \
+            *uu##_ptr = uu; \
+        } \
+        return 0; \
+    } \
 
 DEFINE_FUS_ATTACH_DETACH(bigint, bi)
 DEFINE_FUS_ATTACH_DETACH(str, s)
@@ -73,18 +83,22 @@ DEFINE_FUS_VALUE_METHODS(FUN, fun, struct fus_fun_t *, f)
     int fus_##fus_t##_resize_##array(struct fus_##fus_t##_t *uu, int new_##size){ \
         int diff = new_##size - uu->size; \
         \
-        t_array *new_##array = realloc(uu->array, sizeof(*new_##array) * new_##size); \
-        if(new_##array == NULL)return 1; \
-        \
-        if(diff > 0){ \
-            for(int j = uu->size; j < new_##size; j++){ \
-                new_##array[j] = zero; \
+        if(new_##size == 0){ \
+            free(uu->array);\
+            uu->array = NULL; \
+        }else{ \
+            t_array *new_##array = realloc(uu->array, sizeof(*new_##array) * new_##size); \
+            if(new_##array == NULL)return 1; \
+            \
+            if(diff > 0){ \
+                for(int j = uu->size; j < new_##size; j++){ \
+                    new_##array[j] = zero; \
+                } \
             } \
+            uu->array = new_##array; \
         } \
         \
-        uu->array = new_##array; \
         uu->size = new_##size; \
-        \
         return 0; \
     } \
 

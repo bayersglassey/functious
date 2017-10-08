@@ -9,5 +9,9 @@ struct fus_arr_t {
     struct fus_value_t *values;
 };
 
+void fus_arr_get(struct fus_arr_t *a, int i, struct fus_value_t *value_ptr);
+void fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value);
+int fus_arr_push_r(struct fus_arr_t *a, struct fus_value_t value);
+int fus_arr_pop_r(struct fus_arr_t *a, struct fus_value_t *value_ptr);
 
 #endif

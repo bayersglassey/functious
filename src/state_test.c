@@ -118,9 +118,39 @@ int fus_state_test_suite(){
     TEST_POP_FAIL(int, int);
 
 
+    fus_state_test_title("arrays");
+
+    fus_state_push_arr(&state, NULL);
+    fus_state_push_int(&state, 99);
+    fus_state_arr_push_r(&state);
+    fus_state_push_int(&state, 66);
+    fus_state_arr_push_r(&state);
+    fus_state_push_int(&state, 34);
+    fus_state_arr_push_r(&state);
+    fus_state_push_int(&state, 11);
+    fus_state_arr_push_r(&state);
+
+    // TODO: Add "copy" or whatever it will be called, and then the
+    // following won't be an infinite loop:
+    //
+    // fus_state_dup(&state);
+    // fus_state_arr_push_r(&state);
+
+    fus_state_repr(stdout, &state, 2, 0, true); printf("\n");
+    fus_state_print(&state, stdout); printf("\n");
+
+    fus_state_arr_pop_r(&state);
+    TEST_POP(int, int, "%i", 11);
+    fus_state_arr_pop_r(&state);
+    TEST_POP(int, int, "%i", 34);
+    fus_state_arr_pop_r(&state);
+    TEST_POP(int, int, "%i", 66);
+    fus_state_arr_pop_r(&state);
+    TEST_POP(int, int, "%i", 99);
+
+
     fus_state_test_title("fus_state_print at exit");
-    fus_state_print(&state, stdout);
-    printf("\n");
+    fus_state_print(&state, stdout); printf("\n");
 
     fus_state_cleanup(&state);
     fus_nametable_destroy(nametable);

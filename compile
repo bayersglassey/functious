@@ -2,7 +2,7 @@
 source ./scripts/fnames.sh # import: get_fnames
 
 GCC=gcc
-CFLAGS="-Wall -g -std=c99 -D DEBUG -rdynamic"
+CFLAGS="-Wall -g -std=c99 -Werror -D DEBUG -rdynamic"
 
 SRC_FNAMES=$(
 

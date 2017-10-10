@@ -264,6 +264,62 @@ DEFINE_STATE_FUNCTIONS(FUN, fun, struct fus_fun_t *, f)
  * ARR *
  *******/
 
+int fus_state_arr_len(struct fus_state_t *state){
+    struct fus_arr_t *a;
+    int len;
+    if(
+        fus_state_pop_arr(state, &a) ||
+        (fus_arr_len(a, &len), fus_state_push_int(state, len))
+    ){
+        fus_state_error_caller(state, __func__);
+        return 1;
+    }
+
+    return 0;
+}
+
+
+int fus_state_arr_push_l(struct fus_state_t *state){
+    struct fus_arr_t *a;
+    struct fus_value_t value;
+
+    int step = 0;
+    if(
+        (step++, fus_state_pop(state, &value)) ||
+        (step++, fus_state_pop_arr(state, &a)) ||
+        (step++, fus_arr_alloc(&a)) ||
+        (step++, fus_arr_push_l(a, value)) ||
+        (step++, fus_state_push_arr(state, a))
+    ){
+        fprintf(stderr, "Failed on step %i\n", step);
+        fus_state_error(state, __func__, "TODO: use varargs to get the step into this error message?..");
+        return 1;
+    }
+
+    return 0;
+}
+
+int fus_state_arr_pop_l(struct fus_state_t *state){
+    struct fus_arr_t *a;
+    struct fus_value_t value;
+
+    int step = 0;
+    if(
+        (step++, fus_state_pop_arr(state, &a)) ||
+        (step++, fus_arr_alloc(&a)) ||
+        (step++, fus_arr_pop_l(a, &value)) ||
+        (step++, fus_state_push_arr(state, a)) ||
+        (step++, fus_state_push(state, value))
+    ){
+        fprintf(stderr, "Failed on step %i\n", step);
+        fus_state_error(state, __func__, "TODO: use varargs to get the step into this error message?..");
+        return 1;
+    }
+
+    return 0;
+}
+
+
 int fus_state_arr_push_r(struct fus_state_t *state){
     struct fus_arr_t *a;
     struct fus_value_t value;

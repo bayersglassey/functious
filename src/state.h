@@ -62,6 +62,9 @@ DECLARE_STATE_FUNCTIONS(OBJ, obj, struct fus_obj_t *, o)
 DECLARE_STATE_FUNCTIONS(FUN, fun, struct fus_fun_t *, f)
 
 /* arr ops */
+int fus_state_arr_len(struct fus_state_t *state);
+int fus_state_arr_push_l(struct fus_state_t *state);
+int fus_state_arr_pop_l(struct fus_state_t *state);
 int fus_state_arr_push_r(struct fus_state_t *state);
 int fus_state_arr_pop_r(struct fus_state_t *state);
 

@@ -9,6 +9,17 @@ ACTUALLY TODO:
 
 
 
+Oct 10
+------
+
+Naming system for state's action methods.
+E.g. fus_state_arr_len should be more like fus_state_action_len,
+fus_state_arr_push_r should be... fus_state_action_arr_push_r?.. etc
+
+Simpler state_t methods for asserting type of TOS.
+And better yet, for getting TOS. (for values - already have for "uu"s?..)
+
+
 Oct 8
 -----
 

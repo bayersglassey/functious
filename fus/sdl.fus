@@ -1,0 +1,31 @@
+
+libs ->
+$(say listen call) = libs.picalc
+
+sdl_syscall = %str:name -> data -> $
+    type = `syscall
+    lib = `SDL
+    name data
+
+point = %tup(%int %int)
+color = %tup(%int %int %int)
+
+getpixel = %tup(point:p):data ->
+    sdl_syscall @ `getpixel @ data
+
+setpixel = %tup(point:p color:c):data ->
+    sdl_syscall @ `setpixel @ data
+
+test = %tup:* ->
+    call @ (SDL.getpixel @ '(p)) @ color:c ->
+        say @ stdout @ %concat '
+            "Got a color: "
+            SDL.color_to_str @ c
+            %newline
+
+SDL = $
+    getpixel
+    setpixel
+
+SDL
+

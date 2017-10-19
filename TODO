@@ -9,6 +9,42 @@ ACTUALLY TODO:
 
 
 
+Oct 18
+------
+
+Simpler state methods for asserting type of TOS?
+How about stack signatures! Yay.
+For instance, "ii" is 2 ints on top of stack.
+
+
+# TYPES AND/OR PATTERNS:
+
+point = %type '(%int:x|0 %int:y|0)
+color = %type '(%int:r|0 %int:g|0 %int:b|0)
+int = %type %int  
+
+point @ '(1 2) # '(1 2)
+point @ '(1) # %err
+int @ 1 # 1
+int @ "x" # %err
+
+%typeof point # %type
+
+# ...or is it %pat?.. that is, patterns are first-class?..
+# Not quite; for instance, the x, y, r, g, b in point and color are discarded.
+# Or anyway, we can keep them for nicer output, but they have no effect on
+# the pattern's behaviour.
+# Patterns can be used as functions (??) and in LHS of "->", "="
+# Can all functions be used as patterns?
+#   point = '(%int:x|0 %int:y|0):data -> data
+
+getpixel = '(point:p):data ->
+    sdl_syscall @ `getpixel @ data
+
+setpixel = '(point:p color:c):data ->
+    sdl_syscall @ `setpixel @ data
+
+
 Oct 10
 ------
 

@@ -57,31 +57,10 @@ void fus_arr_debug_repr(FILE *f, struct fus_arr_t *a, int indent, int depth, boo
 
 
 
+
 /*
- * NOTE: The following methods are completely unsafe.
- * They check for out-of-memory errors, but don't check array bounds, NULLs, etc.
- * Where should such checks go?
- * In the value methods? So we want fus_value_arr_get, etc?..
- * Or in the state methods? So fus_state_arr_get?..
- * (Otherwise where would we put the error messages etc.)
+ * INTERNAL UTILITY FUNCTIONS:
  */
-
-void fus_arr_len(struct fus_arr_t *a, int *len_ptr){
-    *len_ptr = a->values_end - a->values_start;
-}
-
-void fus_arr_get(struct fus_arr_t *a, int i, struct fus_value_t *value_ptr){
-    *value_ptr = a->values[a->values_start + i];
-    fus_value_attach(*value_ptr, 1);
-}
-
-void fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value){
-    a->values[a->values_start + i] = value;
-    fus_value_attach(value, 1);
-}
-
-
-
 
 int fus_arr_resize_values_start(struct fus_arr_t *a, int new_values_start){
     int diff = new_values_start - a->values_start;
@@ -155,6 +134,28 @@ int fus_arr_resize_values_end(struct fus_arr_t *a, int new_values_end){
 
 
 
+
+/*
+ * ACTIONS:
+ */
+
+
+int fus_arr_len(struct fus_arr_t *a, int *len_ptr){
+    *len_ptr = a->values_end - a->values_start;
+    return 0;
+}
+
+int fus_arr_get(struct fus_arr_t *a, int i, struct fus_value_t *value_ptr){
+    *value_ptr = a->values[a->values_start + i];
+    fus_value_attach(*value_ptr, 1);
+    return 0;
+}
+
+int fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value){
+    a->values[a->values_start + i] = value;
+    fus_value_attach(value, 1);
+    return 0;
+}
 
 int fus_arr_push_l(struct fus_arr_t *a, struct fus_value_t value){
     if(fus_arr_resize_values_start(a, a->values_start-1))return 1;

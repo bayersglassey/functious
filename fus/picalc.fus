@@ -1,5 +1,5 @@
 
-$(nil new say listen par choose stdin stdout stderr open) = picalc
+$(nil new say listen choose par stdin stdout stderr open) = picalc
 
 # nil does nothing:
 #   nil
@@ -13,15 +13,15 @@ $(nil new say listen par choose stdin stdout stderr open) = picalc
 # listen receives a message:
 #   listen @ x @ msg -> ...
 
+# choose receives a message on exactly one of several channels:
+#   choose @ '
+#     listen @ x @ msg -> ...
+#     listen @ y @ msg -> ...
+
 # par takes an arr and does its contents in parallel:
 #   par @ '
 #     say @ x @ "Hello"
 #     listen @ x @ msg -> ...
-
-# choose takes an arr and does at most one of its contents (they must all be listens):
-#   choose @ '
-#     listen @ x @ msg -> ...
-#     listen @ y @ msg -> ...
 
 # stdin is a channel on which a process is broadcasting the contents of stdin:
 #   listen @ stdin @ msg -> ...
@@ -30,57 +30,115 @@ $(nil new say listen par choose stdin stdout stderr open) = picalc
 #   say @ stdout @ "Hello"
 
 # open is a channel on which a process is listening for messages like '(channel filename).
-# It attempts to open the filename as file; on success, it says '(%false file) on channel.
-# On failure it says '(%true errmsg) on channel (with a relevant errmsg).
-
-# A file is an object like: $(read=read_channel write=write_channel close=close_channel ALL=`ALL)
-# Where read/write_channel behave like stdin/out, and close_channel closes the file.
+# It attempts to open the filename as file; on success, it says '(`OK file) on channel.
+# On failure it says '(`ERR errmsg) on channel.
 
 
 
-call = '(chan arg) -> next ->
+call = chan -> args -> next ->
     new @ temp_chan -> par @ '
         say @ chan @ '(temp_chan args)
-        listen @ temp_chan @ response ->
-            next @ response
+        listen @ temp_chan @ retval ->
+            next @ retval
+
+return = temp_chan -> retval -> next ->
+    par @ '
+        say @ temp_chan @ retval
+        next
+
+# defines a process which runs forever on the given channel, accepting calls
+def = chan -> f ->
+    rec @ self ->
+    listen @ chan @ '(temp_chan args) -> par @ '
+        say @ temp_chan @ (f @ args)
+        rec @ self
+
+
+
+# WITHOUT 'CHOOSE':
+listen @ open @ '(temp_chan '(filename)) ->
+    initial_data = "Test file data."
+
+    new @ file ->
+
+    initial_process = initial_data | Y @ process -> data ->
+        listen @ file @ '(method args) ->
+        method == `read?
+            '(chan '(bytes)) = args
+            bytes != `ALL?
+                errmsg = %concat '
+                    filename ": Only reading ALL is implemented."
+                par @ '
+                    say @ chan @ '(`ERR errmsg)
+                    say @ stderr @ errmsg
+                    process @ data
+            : par @ '
+                say @ chan @ '(`OK data)
+                process @ data
+        : method == `write?
+            '(new_data) = args
+            process @ new_data
+        : method == `close?
+            '() = args
+            nil
+        :
+            errmsg = %concat '
+                filename ": Unrecognized method: " %sym2str method
+            say @ stderr @ errmsg
+
+    return @ temp_chan @ '(`OK file) @ initial_process
 
 filename = "test.txt"
-
-call @ '(open filename) @ '(err file) -> err?
-        say @ stdout @ %concat '
-            "Could not open " filename "."
-    : par @ '
-        call @ '(file.read file.ALL) @ data -> par @ '
+call @ open @ '(filename) @ '(status file) ->
+    status == `OK? par @ '
+        call @ file @ '(`read `ALL) @ data -> par @ '
             say @ stdout @ %concat '
                 "Got data from " filename ": " data
-            say @ (file.close) @ %void
+            say @ (file.close) @ '()
+    : say @ stdout @ %concat '
+        "Could not open " filename "."
 
 
-listen @ open @ '(file_chan filename) ->
-    ALL = `ALL
+
+# WITH 'CHOOSE':
+listen @ open @ '(temp_chan '(filename)) ->
+    initial_data = "Test file data."
+
     new @ read ->
     new @ write ->
     new @ close ->
-    file = $(read write close ALL)
+    file = $(read write close)
 
-    initial_data = "Test file data."
+    initial_process = initial_data | Y @ process -> data -> choose @ '
 
-    process = Y @ process -> data -> choose @ '
-        listen @ read @ '(chan bytes) ->
-            bytes != ALL? par @ '
+        listen @ read @ '(chan '(bytes)) ->
+            bytes != `ALL?
                 errmsg = %concat '
                     filename ": Only reading ALL is implemented."
-                say @ chan @ '(%true errmsg)
-                say @ stderr @ errmsg
-                process @ data
+                par @ '
+                    say @ chan @ '(`ERR errmsg)
+                    say @ stderr @ errmsg
+                    process @ data
             : par @ '
-                say @ chan @ data
+                say @ chan @ '(`OK data)
                 process @ data
-        listen @ write @ new_data ->
-            process @ new_data
-        listen @ close @ * -> nil
 
-    par @ '
-        say @ file_chan @ file
-        process @ initial_data
+        listen @ write @ '(new_data) ->
+            process @ new_data
+
+        listen @ close @ '() ->
+            nil
+
+    return @ temp_chan @ '(`OK file) @ initial_process
+
+filename = "test.txt"
+call @ open @ '(filename) @ '(status file) ->
+    status == `OK? par @ '
+        call @ (file.read) @ '(`ALL) @ data -> par @ '
+            say @ stdout @ %concat '
+                "Got data from " filename ": " data
+            say @ (file.close) @ '()
+    : say @ stdout @ %concat '
+        "Could not open " filename "."
+
 

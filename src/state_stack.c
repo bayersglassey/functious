@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <string.h>
 
 #include "state_stack.h"
 #include "value.h"
@@ -13,6 +14,10 @@
 /*********************
  * STATE STACK ENTRY *
  *********************/
+
+/* TODO: Don't worry about attach, detach in this low-level stuff.
+Let's make this stuff as simple as possible, and move all the refcount
+stuff into fus_state_t. (...?) */
 
 void fus_state_stack_entry_init(struct fus_state_stack_entry_t *entry){
     entry->y = -1;
@@ -121,6 +126,38 @@ int fus_state_stack_pop(struct fus_state_stack_t *stack, struct fus_value_t *val
     }
     *value_ptr = value;
     return 0;
+}
+
+int index_of(const char *s, int c){
+    char *s2 = strchr(s, c);
+    if(s2 == NULL)return -1;
+    return s2 - s;
+}
+
+bool fus_state_stack_match_signature(struct fus_state_stack_t *stack, const char *s){
+    /*
+        Expects a stack signature, that is, a string s whose characters
+        represent types.
+        The string represents the stack (with TOS at right).
+    */
+    int index = 0;
+    char c;
+
+    while(c = s[index], c != '\0'){
+        if(index >= stack->n_entries)return false;
+        int type = index_of(FUS_TYPE_SIGNATURE, c);
+        struct fus_state_stack_entry_t entry = stack->entries[index];
+        if(c != '*' && type != entry.value.type)return false;
+        index++;
+    }
+    return true;
+}
+
+void fus_state_stack_print_signature(FILE *file, struct fus_state_stack_t *stack){
+    for(int i = 0; i < stack->n_entries; i++){
+        struct fus_state_stack_entry_t entry = stack->entries[i];
+        fputc(FUS_TYPE_SIGNATURE[entry.value.type], file);
+    }
 }
 
 void fus_state_stack_print(FILE *file, struct fus_state_stack_t *stack){

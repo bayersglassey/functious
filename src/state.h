@@ -29,8 +29,8 @@ void fus_state_print(struct fus_state_t *state, FILE *file);
 
 void fus_state_reset_errors(struct fus_state_t *state);
 
+/* repr */
 void fus_state_repr(FILE *f, struct fus_state_t *state, int indent, int depth, bool is_fusb);
-
 
 /* stack ops */
 int fus_state_push(struct fus_state_t *state, struct fus_value_t value);

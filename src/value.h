@@ -22,8 +22,11 @@ enum fus_type_e {
     FUS_TYPE_VOID,
     FUS_TYPE_BOOL, FUS_TYPE_INT, FUS_TYPE_BIGINT, FUS_TYPE_SYM,
     FUS_TYPE_STR, FUS_TYPE_FUN, FUS_TYPE_ARR, FUS_TYPE_ERR, FUS_TYPE_OBJ,
-    FUS_TYPES
+    FUS_TYPES,
 };
+
+/* maps chars to FUS_TYPE_ ints */
+#define FUS_TYPE_SIGNATURE "vbiIysfaeo"
 
 struct fus_value_t {
     enum fus_type_e type;

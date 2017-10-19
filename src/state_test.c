@@ -44,6 +44,14 @@ void fus_state_test_title(const char *title){
     fus_state_reset_errors(&state); \
 } \
 
+#define TEST_SIGNATURE(s) { \
+    printf("MATCHED STACK \""); \
+    fus_state_stack_print_signature(stdout, &state.stack); \
+    printf("\" AGAINST \"%s\"   ", s); \
+    if(!fus_state_stack_match_signature(&state.stack, s)){printf("*** FAIL\n"); return 1;} \
+    else{printf("OK\n");} \
+} \
+
 
 /**************
  * TEST SUITE *
@@ -69,6 +77,7 @@ int fus_state_test_suite(){
     fus_state_push_int(&state, 3);
 
     fus_state_repr(stdout, &state, 2, 0, true); printf("\n");
+    TEST_SIGNATURE("iibbvi");
 
     TEST_POP(int, int, "%i", 3);
     TEST_POP(void, int, "%i", 0);
@@ -77,6 +86,7 @@ int fus_state_test_suite(){
     TEST_POP(int, int, "%i", 2);
     TEST_POP(int, int, "%i", 1);
     TEST_POP_FAIL(int, int);
+    TEST_SIGNATURE("");
 
 
     fus_state_test_title("is_ various values");
@@ -141,6 +151,7 @@ int fus_state_test_suite(){
     // fus_state_arr_push_r(&state);
 
     fus_state_repr(stdout, &state, 2, 0, true); printf("\n");
+    TEST_SIGNATURE("a");
 
     fus_state_dup(&state);
     fus_state_arr_len(&state);

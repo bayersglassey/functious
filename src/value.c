@@ -2,8 +2,27 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "value.h"
+
+
+/* Types & Signatures */
+
+int index_of(const char *s, char c){
+    char *s2 = strchr(s, c);
+    if(s2 == NULL)return -1;
+    return s2 - s;
+}
+
+enum fus_type_e fus_type_from_c(char c){
+    return index_of(FUS_TYPE_SIGNATURE, c);
+}
+
+int fus_type_to_c(enum fus_type_e type){
+    if(type < 0 || type >= FUS_TYPES)return '!';
+    return FUS_TYPE_SIGNATURE[type];
+}
 
 
 
@@ -53,7 +72,7 @@ DEFINE_FUS_ATTACH_DETACH(code, code)
 
 /* General methods */
 
-#define DEFINE_FUS_VALUE_METHODS(FUS_T, fus_t, t_uu, uu) \
+#define DEFINE_FUS_VALUE_METHODS(FUS_T, fus_t, t_uu, uu, default_uu) \
     \
     /* creation: */ \
     struct fus_value_t fus_value_##fus_t(t_uu uu){ \
@@ -62,18 +81,24 @@ DEFINE_FUS_ATTACH_DETACH(code, code)
         value.u.uu = uu; \
         return value; \
     } \
+    \
+    struct fus_value_t fus_value_##fus_t##_default(){ \
+        struct fus_value_t value; \
+        value.type = FUS_TYPE_##FUS_T; \
+        value.u.uu = default_uu; \
+        return value; \
+    } \
 
-DEFINE_FUS_VALUE_METHODS(VOID, void, int, v)
-DEFINE_FUS_VALUE_METHODS(BOOL, bool, bool, b)
-DEFINE_FUS_VALUE_METHODS(INT, int, int, i)
-DEFINE_FUS_VALUE_METHODS(SYM, sym, int, y)
-DEFINE_FUS_VALUE_METHODS(BIGINT, bigint, struct fus_bigint_t *, bi)
-DEFINE_FUS_VALUE_METHODS(STR, str, struct fus_str_t *, s)
-DEFINE_FUS_VALUE_METHODS(ARR, arr, struct fus_arr_t *, a)
-DEFINE_FUS_VALUE_METHODS(ERR, err, struct fus_err_t *, e)
-DEFINE_FUS_VALUE_METHODS(OBJ, obj, struct fus_obj_t *, o)
-DEFINE_FUS_VALUE_METHODS(FUN, fun, struct fus_fun_t *, f)
-
+DEFINE_FUS_VALUE_METHODS(VOID, void, int, v, 0)
+DEFINE_FUS_VALUE_METHODS(BOOL, bool, bool, b, false)
+DEFINE_FUS_VALUE_METHODS(INT, int, int, i, 0)
+DEFINE_FUS_VALUE_METHODS(SYM, sym, int, y, -1)
+DEFINE_FUS_VALUE_METHODS(BIGINT, bigint, struct fus_bigint_t *, bi, NULL)
+DEFINE_FUS_VALUE_METHODS(STR, str, struct fus_str_t *, s, NULL)
+DEFINE_FUS_VALUE_METHODS(ARR, arr, struct fus_arr_t *, a, NULL)
+DEFINE_FUS_VALUE_METHODS(ERR, err, struct fus_err_t *, e, NULL)
+DEFINE_FUS_VALUE_METHODS(OBJ, obj, struct fus_obj_t *, o, NULL)
+DEFINE_FUS_VALUE_METHODS(FUN, fun, struct fus_fun_t *, f, NULL)
 
 
 
@@ -117,6 +142,22 @@ DEFINE_FUS_RESIZE(code, code, union fus_codepoint_u, codepoints, codepoints_size
 
 
 /* fus_value_t */
+
+struct fus_value_t fus_value(enum fus_type_e type){
+    switch(type){
+        case FUS_TYPE_BIGINT: return fus_value_bigint_default();
+        case FUS_TYPE_STR: return fus_value_str_default();
+        case FUS_TYPE_FUN: return fus_value_fun_default();
+        case FUS_TYPE_ARR: return fus_value_arr_default();
+        case FUS_TYPE_ERR: return fus_value_err_default();
+        case FUS_TYPE_BOOL: return fus_value_bool_default();
+        case FUS_TYPE_INT: return fus_value_int_default();
+        case FUS_TYPE_SYM: return fus_value_sym_default();
+
+        default:
+        case FUS_TYPE_VOID: return fus_value_void_default();
+    }
+}
 
 void fus_value_attach(struct fus_value_t value, int refcount){
     switch(value.type){

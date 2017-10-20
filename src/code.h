@@ -1,7 +1,13 @@
 #ifndef _FUS_CODE_H_
 #define _FUS_CODE_H_
 
-#include "action.h"
+enum fus_action_e {
+    FUS_ACTION_NONE,
+    FUS_ACTION_DUP, FUS_ACTION_DROP, FUS_ACTION_SWAP,
+    FUS_ACTION_NIP, FUS_ACTION_TUCK, FUS_ACTION_OVER,
+    FUS_ACTION_INT_LITERAL, FUS_ACTION_INT_ADD,
+    FUS_ACTIONS
+};
 
 union fus_codepoint_u {
     enum fus_action_e action;

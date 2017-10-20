@@ -5,6 +5,7 @@
 
 #include "util/util.h"
 #include "util/string_utils.h"
+#include "action_info.h"
 #include "state.h"
 #include "value.h"
 #include "nametable.h"
@@ -117,6 +118,74 @@ void fus_state_repr(FILE *f, struct fus_state_t *state, int indent, int depth, b
         if(i > 0)fus_repr_separator(f, indent, depth);
         fus_value_repr(f, state->stack.entries[i].value, indent, 0, is_fusb);
     }
+}
+
+
+/******************************
+ * SIGNATURE-GENERATED ACTION *
+ ******************************/
+
+/* !!! UNDER CONSTRUCTION!!! */
+
+int fus_state_action(struct fus_state_t *state, struct fus_action_info_t *action_info){
+    bool match = fus_state_stack_match_signature(&state->stack, action_info->signature_in);
+    if(!match){
+        fus_state_error(state, __func__, "Stack signature mismatch");
+        return 1;
+    }
+
+    /* We need to get the length of the signatures, because for instance that's
+    how the "stack effect" is determined (and we'll use that to resize the stack) */
+
+    struct fus_state_stack_t *stack = &state->stack;
+    struct fus_value_t ins[3];
+    struct fus_value_t outs[3];
+
+    /* Copy the "ins" to a local array */
+    {
+        const char *signature_in = action_info->signature_in;
+        char c;
+        for(int i = 0; c = signature_in[i], c != '\0'; i++){
+            struct fus_value_t value = stack->entries[stack->n_entries - 1 - i].value;
+            ins[i] = value;
+        }
+    }
+
+    /* Resize state->stack to whatever it's supposed to be, without doing any detaches... */
+
+    {
+        /* Overwrite state->stack entries  */
+        const char *signature_out = action_info->signature_out;
+        char c;
+        for(int i = 0; c = signature_out[i], c != '\0'; i++){
+            struct fus_value_t value;
+            if(c >= '0' && c <= '9'){
+                int index = c - '0';
+                struct fus_state_stack_entry_t *entry = &stack->entries[stack->n_entries - 1 - index];
+                value = entry->value;
+                fus_value_attach(value, 1);
+            }else{
+                /* NOTE: Instead of pushing voids on '*', we could do nothing?.. */
+                enum fus_type_e type = c == '*'? FUS_TYPE_VOID: fus_type_from_c(c);
+                value = fus_value(type);
+            }
+            stack->entries[stack->n_entries - i].value = value;
+        }
+    }
+
+    /* Call the callback */
+    if(action_info->callback != NULL){
+
+        /* NOTE: This is just for debugging purposes until we figure out how
+        to pass code to this function: */
+        int args[3] = {0, 0, 0};
+
+        RET_IF_NZ((*action_info->callback)(state, ins, outs, args))
+    }
+
+    /* Detach the "ins" in the local array */
+
+    return 0;
 }
 
 

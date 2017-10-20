@@ -5,6 +5,7 @@
 #include <stdio.h>
 
 #include "state_stack.h"
+#include "action_info.h"
 #include "value.h"
 
 

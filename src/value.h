@@ -46,6 +46,13 @@ struct fus_value_t {
 
 
 
+/**********************
+ * TYPES & SIGNATURES *
+ **********************/
+
+enum fus_type_e fus_type_from_c(char c);
+int fus_type_to_c(enum fus_type_e type);
+
 
 /***********************
  * METHOD DECLARATIONS *
@@ -63,6 +70,7 @@ struct fus_value_t {
 
 #define DECLARE_FUS_VALUE_METHODS(fus_t, t_uu, uu) \
     struct fus_value_t fus_value_##fus_t(t_uu uu); \
+    struct fus_value_t fus_value_##fus_t##_default(); \
 
 #define DECLARE_FUS_RESIZE(fus_t, uu, t_array, array, size, zero) \
     int fus_##fus_t##_resize_##array(struct fus_##fus_t##_t *uu, int new_##size); \
@@ -106,6 +114,7 @@ void fus_repr_separator(FILE *f, int indent, int depth);
 
 
 /* value */
+struct fus_value_t fus_value(enum fus_type_e type);
 void fus_value_attach(struct fus_value_t value, int refcount);
 bool fus_value_detach(struct fus_value_t value, int refcount);
 void fus_value_repr(FILE *f, struct fus_value_t value, int indent, int depth, bool is_fusb);

@@ -9,6 +9,16 @@ ACTUALLY TODO:
 
 
 
+Oct 19
+------
+
+src/state.c:
+fus_state_action is under construction.
+It looks like all the stack ops (dup, drop, etc) can be implemented by it.
+A lot of other actions (int addition, etc) become one-liners with it.
+Pretty fly...
+
+
 Oct 18
 ------
 

@@ -11,7 +11,7 @@ SRC_FNAMES=$(
 
     src_fnames src \
         value bigint str fun arr err obj \
-        code state state_stack nametable \
+        action code state state_stack nametable \
         state_test main
 
 )

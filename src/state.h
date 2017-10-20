@@ -15,6 +15,8 @@ struct fus_state_t {
     struct fus_state_stack_t var_env;
     struct fus_state_stack_t upval_env;
 
+    struct fus_action_info_t action_infos[FUS_ACTIONS];
+
     int n_errors;
     const char *last_error;
 

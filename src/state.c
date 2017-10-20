@@ -24,6 +24,8 @@ void fus_state_init(struct fus_state_t *state, FILE *stderr, struct fus_nametabl
     fus_state_stack_init(&state->stack);
     fus_state_stack_init(&state->var_env);
     fus_state_stack_init(&state->upval_env);
+
+    fus_action_infos_init(state->action_infos);
 }
 
 void fus_state_cleanup(struct fus_state_t *state){
@@ -31,6 +33,8 @@ void fus_state_cleanup(struct fus_state_t *state){
     fus_state_stack_cleanup(&state->stack);
     fus_state_stack_cleanup(&state->var_env);
     fus_state_stack_cleanup(&state->upval_env);
+
+    fus_action_infos_cleanup(state->action_infos);
 }
 
 void fus_state_print(struct fus_state_t *state, FILE *file){

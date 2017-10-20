@@ -13,87 +13,74 @@
 
 
 
-[=std
+std ->
 
 ###############################################################################
 # GET UTILITY FUNCTIONS FROM STANDARD LIBRARY
 
-std .Y =Y
-std .map =map
-std .foldr =foldr
-std .flatten =flatten
-std .any =any
+$(Y map foldr flatten any) = std
 
 
 ###############################################################################
 # STREAM
 
-($
-    [%str2arr =arr ($ arr =.arr 0 =.start arr %len =.end)] =.new
-    [=stream stream .end stream .start --] =.len
-    [=stream stream .arr stream .start .'] =.head
-    [=stream stream (stream .start 1 ++) =.start] =.tail
-) =Stream
+Stream = $
+    new = str ->
+        arr = %str2arr str => $
+            arr  start = 0  end = %len arr
+    len = stream -> stream .end -- stream .start
+    head = stream -> stream .arr & stream .start
+    tail = stream -> stream $=
+        start = ++ 1
 
 
 ###############################################################################
 # "FINAL" REGEXES
 
-`regex__success =sym_success
+sym_success = `regex__success
 
-[=stream (' sym_success =>>)] =success
-[=stream Stream .len stream @ 0 > ? (') : (' sym_success =>>) ;] =empty
+success = stream -> '(sym_success)
+empty = stream -> Stream .len @ stream > 0 ? '() ; '(sym_success)
 
 
 ###############################################################################
 # CORE NODE-BUILDING FUNCTIONS
 
-# exact:
-[%str2arr 0 .' =c [=next [=stream
-    Stream .len stream @ 0 <= ? (') :
-        Stream .head stream @ c != ? (') :
-            Stream .tail stream @ =stream
-            (' ($ next =.regex stream =.stream) =>>)
-        ;
-    ;
-]]] =exact
+exact = str -> c = %str2arr str & 0 =>
+    next -> stream ->
+        Stream .len @ stream <= 0 ? '() ;
+            Stream .head @ stream != c ? '() ;
+                stream = Stream .tail @ stream
+                => '($(regex = next  stream))
 
-# seq:
-[=nodes [=next
-    foldr next @
-        [=node [=next node next @]]
-    @ nodes @ =regex
-    [=stream
-        regex stream @
-    ]
-]] =seq
+seq = nodes -> next ->
+    foldr @ next @
+        node -> next -> node @ next
+    @ nodes
 
-# choice:
-[=nodes [=next [=stream
-    flatten
-        map [next @ stream @] @ nodes @
-    @
-]]] =choice
+choice = nodes -> next -> stream ->
+    flatten @
+        map @ node -> node @ next @ stream
+    @ nodes
 
-# split:
-[=node1 [=node2 [=next
-    node1 next @ =regex1
-    node2 next @ =regex2
-    [=stream
-        regex1 stream @
-        regex2 stream @
-        %concat
-    ]
-]]] =split
+split = node1 -> node2 -> next ->
+    regex1 = node1 @ next
+    regex2 = node2 @ next
+    stream -> %join '
+        regex1 @ stream
+        regex2 @ stream
 
-# star:
-[=node1 [=next
-    Y [=regex1 [=stream
-        next stream @
-        ($ node1 regex1 @ =.regex stream =.stream) =>>
-    ]] @
-]] =star
+star = node1 -> next ->
+    Y @ regex1 -> stream -> '
+        next @ stream >>
+        $(regex = node1 @ regex1  stream)
 
+
+#
+#
+# THE REST OF THIS FILE IS IN FUSB ... (todo: finish converting to fus?)
+#
+#
 
 ###############################################################################
 # RUN, MATCH, FULLMATCH

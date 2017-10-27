@@ -45,9 +45,9 @@ void fus_state_test_title(const char *title){
 } \
 
 #define TEST_SIGNATURE(s) { \
-    printf("MATCHED STACK \""); \
+    printf("MATCHED STACK ["); \
     fus_state_stack_print_signature(stdout, &state.stack); \
-    printf("\" AGAINST \"%s\"   ", s); \
+    printf("] AGAINST [%s]   ", s); \
     if(!fus_state_stack_match_signature(&state.stack, s)){printf("*** FAIL\n"); return 1;} \
     else{printf("OK\n");} \
 } \

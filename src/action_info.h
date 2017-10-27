@@ -7,13 +7,15 @@
 struct fus_state_t;
 
 typedef int fus_action_callback_f(struct fus_state_t *state,
-    struct fus_value_t ins[], struct fus_value_t outs[], int args[]);
+    struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args);
 
 
 struct fus_action_info_t {
     const char *name;
     const char *token;
+    int signature_in_len;
     const char *signature_in;
+    int signature_out_len;
     const char *signature_out;
     fus_action_callback_f *callback;
 };
@@ -21,5 +23,6 @@ struct fus_action_info_t {
 
 void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]);
 void fus_action_infos_cleanup(struct fus_action_info_t action_infos[FUS_ACTIONS]);
+void fus_action_info_print(FILE *f, struct fus_action_info_t *action_info);
 
 #endif

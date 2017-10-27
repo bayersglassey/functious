@@ -12,7 +12,7 @@ struct fus_arr_t {
 
 void fus_arr_debug_repr(FILE *f, struct fus_arr_t *a, int indent, int depth, bool is_fusb);
 
-int fus_arr_len(struct fus_arr_t *a, int *len_ptr);
+int fus_arr_len(struct fus_arr_t *a);
 int fus_arr_get(struct fus_arr_t *a, int i, struct fus_value_t *value_ptr);
 int fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value);
 int fus_arr_push_l(struct fus_arr_t *a, struct fus_value_t value);

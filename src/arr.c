@@ -12,7 +12,7 @@
  *********************/
 
 void fus_arr_init(struct fus_arr_t *a){
-    a->refcount = 0;
+    a->refcount = 1;
     a->values_size = 0;
     a->values_start = 0;
     a->values_end = 0;
@@ -28,6 +28,7 @@ void fus_arr_cleanup(struct fus_arr_t *a){
 void fus_arr_repr(FILE *f, struct fus_arr_t *a, int indent, int depth, bool is_fusb){
     fprintf(f, is_fusb? "('": "'(");
     if(a != NULL){
+        fprintf(f, "<%i> ", a->refcount);
         for(int i = a->values_start; i < a->values_end; i++){
             if(i == a->values_start)fus_repr_break(f, indent, depth);
             else fus_repr_separator(f, indent, depth);
@@ -140,9 +141,8 @@ int fus_arr_resize_values_end(struct fus_arr_t *a, int new_values_end){
  */
 
 
-int fus_arr_len(struct fus_arr_t *a, int *len_ptr){
-    *len_ptr = a->values_end - a->values_start;
-    return 0;
+int fus_arr_len(struct fus_arr_t *a){
+    return a == NULL? 0: (a->values_end - a->values_start);
 }
 
 int fus_arr_get(struct fus_arr_t *a, int i, struct fus_value_t *value_ptr){

@@ -1,8 +1,12 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "action_info.h"
+#include "arr.h"
+#include "state.h"
+#include "util/string_utils.h"
 
 
 void fus_action_info_init(struct fus_action_info_t *action_info,
@@ -12,7 +16,9 @@ void fus_action_info_init(struct fus_action_info_t *action_info,
 ){
     action_info->name = name;
     action_info->token = token;
+    action_info->signature_in_len = signature_in == NULL? 0: strlen(signature_in);
     action_info->signature_in = signature_in;
+    action_info->signature_out_len = signature_out == NULL? 0: strlen(signature_out);
     action_info->signature_out = signature_out;
     action_info->callback = callback;
 }
@@ -20,13 +26,46 @@ void fus_action_info_init(struct fus_action_info_t *action_info,
 void fus_action_info_cleanup(struct fus_action_info_t *action_info){
 }
 
-
-int fus_action_callback_int_literal(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], int args[]){
-    outs[0].u.i = args[0]; return 0;
+void fus_action_info_print(FILE *f, struct fus_action_info_t *action_info){
+    fprintf(f, "%s", string_or_NULL(action_info->name));
+    fprintf(f, " (%s):", string_or_NULL(action_info->token));
+    fprintf(f, " [%s] -> [%s]", string_or_NULL(action_info->signature_in), string_or_NULL(action_info->signature_out));
 }
 
-int fus_action_callback_int_add(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], int args[]){
+
+
+int fus_action_callback_getvar(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+    fus_state_stack_get(&state->var_env, args[0].arg, &outs[0]); return 0;
+}
+int fus_action_callback_setvar(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+    fus_state_stack_set(&state->var_env, args[0].arg, ins[0]); return 0;
+}
+
+
+int fus_action_callback_int_literal(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+    outs[0].u.i = args[0].arg; return 0;
+}
+
+int fus_action_callback_int_add(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     outs[0].u.i += ins[0].u.i; return 0;
+}
+
+int fus_action_callback_arr_len(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+    outs[0].u.i = fus_arr_len(ins[0].u.a); return 0;
+}
+int fus_action_callback_arr_push_l(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+    return fus_arr_alloc(&outs[0].u.a) || fus_arr_push_l(outs[0].u.a, ins[0]);
+}
+int fus_action_callback_arr_pop_l (struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+    if(fus_arr_len(outs[1].u.a) == 0){/* outs[0] = fus_value_void(0); */ outs[1] = fus_value_void(0);};
+    return fus_arr_pop_l(outs[1].u.a, &outs[0]);
+}
+int fus_action_callback_arr_push_r(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+    return fus_arr_alloc(&outs[0].u.a) || fus_arr_push_r(outs[0].u.a, ins[0]);
+}
+int fus_action_callback_arr_pop_r (struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+    if(fus_arr_len(outs[1].u.a) == 0){/* outs[0] = fus_value_void(0); */ outs[1] = fus_value_void(0);};
+    return fus_arr_pop_r(outs[1].u.a, &outs[0]);
 }
 
 void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
@@ -41,14 +80,32 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     /* NOTE: the signatures are 'backwards', that is, TOS is at left.
     That's because C strings are silly and we can't easily iterate over
     them right-to-left. */
+
+    FUS_ACTION_INFO_INIT(NONE, "", "", "", NULL)
+
+    FUS_ACTION_INFO_INIT(GETVAR, "x", "", "*", &fus_action_callback_getvar)
+    FUS_ACTION_INFO_INIT(GETUPVAL, "x", "", "*", NULL)
+    FUS_ACTION_INFO_INIT(SETVAR, "=x", "*", "", &fus_action_callback_setvar)
+
     FUS_ACTION_INFO_INIT(DUP, "%dup", "*", "00", NULL)
     FUS_ACTION_INFO_INIT(DROP, "%drop", "*", "", NULL)
     FUS_ACTION_INFO_INIT(SWAP, "%swap", "**", "10", NULL)
     FUS_ACTION_INFO_INIT(NIP, "%nip", "**", "0", NULL)
     FUS_ACTION_INFO_INIT(TUCK, "%tuck", "**", "010", NULL)
     FUS_ACTION_INFO_INIT(OVER, "%over", "**", "101", NULL)
+
     FUS_ACTION_INFO_INIT(INT_LITERAL, "", "", "i", &fus_action_callback_int_literal)
     FUS_ACTION_INFO_INIT(INT_ADD, "++", "ii", "1", &fus_action_callback_int_add)
+
+    FUS_ACTION_INFO_INIT(ARR_LEN, "%len", "a", "i", &fus_action_callback_arr_len)
+    FUS_ACTION_INFO_INIT(ARR_PUSH_L, "=<<", "*a", "1", &fus_action_callback_arr_push_l)
+    FUS_ACTION_INFO_INIT(ARR_POP_L,   "<<", "a", "*0", &fus_action_callback_arr_pop_l )
+    FUS_ACTION_INFO_INIT(ARR_PUSH_R, "=>>", "*a", "1", &fus_action_callback_arr_push_r)
+    FUS_ACTION_INFO_INIT(ARR_POP_R,   ">>", "a", "*0", &fus_action_callback_arr_pop_r )
+
+    for(int i = 0; i < FUS_ACTIONS; i++){
+        fus_action_info_print(stdout, &action_infos[i]); printf("\n");
+    }
 }
 
 void fus_action_infos_cleanup(struct fus_action_info_t action_infos[FUS_ACTIONS]){

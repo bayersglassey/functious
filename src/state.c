@@ -129,8 +129,9 @@ void fus_state_repr(FILE *f, struct fus_state_t *state, int indent, int depth, b
 
 #define DEBUG_STATE_ACTION false
 
-int fus_state_action(struct fus_state_t *state, struct fus_action_info_t *action_info, union fus_codepoint_u *args){
+int fus_state_action(struct fus_state_t *state, enum fus_action_e action, union fus_codepoint_u *args){
     struct fus_state_stack_t *stack = &state->stack;
+    struct fus_action_info_t *action_info = &state->action_infos[action];
 
     int signature_in_len = action_info->signature_in_len;
     const char *signature_in = action_info->signature_in;
@@ -226,22 +227,22 @@ int fus_state_action(struct fus_state_t *state, struct fus_action_info_t *action
  *************/
 
 int fus_state_dup(struct fus_state_t *state){
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_DUP], NULL);
+    return fus_state_action(state, FUS_ACTION_DUP, NULL);
 }
 int fus_state_drop(struct fus_state_t *state){
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_DROP], NULL);
+    return fus_state_action(state, FUS_ACTION_DROP, NULL);
 }
 int fus_state_swap(struct fus_state_t *state){
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_SWAP], NULL);
+    return fus_state_action(state, FUS_ACTION_SWAP, NULL);
 }
 int fus_state_nip(struct fus_state_t *state){
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_NIP], NULL);
+    return fus_state_action(state, FUS_ACTION_NIP, NULL);
 }
 int fus_state_tuck(struct fus_state_t *state){
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_TUCK], NULL);
+    return fus_state_action(state, FUS_ACTION_TUCK, NULL);
 }
 int fus_state_over(struct fus_state_t *state){
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_OVER], NULL);
+    return fus_state_action(state, FUS_ACTION_OVER, NULL);
 }
 
 /*****************
@@ -258,11 +259,11 @@ int fus_state_vars_resize(struct fus_state_t *state, int n_vars){
 
 int fus_state_getvar(struct fus_state_t *state, int i){
     union fus_codepoint_u args[1]; args[0].arg = i;
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_GETVAR], args);
+    return fus_state_action(state, FUS_ACTION_GETVAR, args);
 }
 int fus_state_setvar(struct fus_state_t *state, int i){
     union fus_codepoint_u args[1]; args[0].arg = i;
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_SETVAR], args);
+    return fus_state_action(state, FUS_ACTION_SETVAR, args);
 }
 
 
@@ -335,17 +336,17 @@ DEFINE_STATE_FUNCTIONS(FUN, fun, struct fus_fun_t *, f)
  *******/
 
 int fus_state_arr_len(struct fus_state_t *state){
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_ARR_LEN], NULL);
+    return fus_state_action(state, FUS_ACTION_ARR_LEN, NULL);
 }
 int fus_state_arr_push_l(struct fus_state_t *state){
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_ARR_PUSH_L], NULL);
+    return fus_state_action(state, FUS_ACTION_ARR_PUSH_L, NULL);
 }
 int fus_state_arr_pop_l(struct fus_state_t *state){
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_ARR_POP_L], NULL);
+    return fus_state_action(state, FUS_ACTION_ARR_POP_L, NULL);
 }
 int fus_state_arr_push_r(struct fus_state_t *state){
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_ARR_PUSH_R], NULL);
+    return fus_state_action(state, FUS_ACTION_ARR_PUSH_R, NULL);
 }
 int fus_state_arr_pop_r(struct fus_state_t *state){
-    return fus_state_action(state, &state->action_infos[FUS_ACTION_ARR_POP_R], NULL);
+    return fus_state_action(state, FUS_ACTION_ARR_POP_R, NULL);
 }

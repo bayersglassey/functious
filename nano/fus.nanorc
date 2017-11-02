@@ -19,7 +19,7 @@ color magenta "`[[:alpha:]_][[:alnum:]_]*\>"
 color brightmagenta "~[^[:space:]]*"
 
 # Strings
-color green "\"(\\"|[^"])*\""
+color green "\"(\\"|[^"])*(\"|$)"
 
 # Parens, brackets, braces
 color blue "\[|\]" "\(|\)" "\{|\}"

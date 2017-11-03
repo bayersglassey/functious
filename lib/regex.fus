@@ -25,55 +25,77 @@ $(Y map foldr flatten any) = std
 # STREAM
 
 Stream = $
-    new = str ->
-        arr = %str2arr str => $
-            arr  start = 0  end = %len arr
-    len = stream -> stream .end -- stream .start
-    head = stream -> stream .arr & stream .start
-    tail = stream -> stream $=
-        start = ++ 1
+    new = %str: str -> stream: $
+        str
+        start = 0
+        end = %len @ str
+    len = stream: s -> s .end -- s .start
+    head = stream: s -> s .str .& s .start
+    tail = stream: s -> s .
+        start = _ ++ 1
 
 
 ###############################################################################
 # "FINAL" REGEXES
 
-sym_success = `regex__success
+result_success = result: `success
 
-success = stream -> '(sym_success)
-empty = stream -> Stream .len @ stream > 0 ? '() ; '(sym_success)
+success = regex:
+    stream: stream -> results: '(result_success)
+
+empty = regex:
+    stream: stream ->
+        Stream .len @ stream > 0 ? results: '()
+        ; results: '(result_success)
 
 
 ###############################################################################
 # CORE NODE-BUILDING FUNCTIONS
 
-exact = str -> c = %str2arr str & 0 =>
-    next -> stream ->
-        Stream .len @ stream <= 0 ? '() ;
-            Stream .head @ stream != c ? '() ;
-                stream = Stream .tail @ stream
-                => '($(regex = next  stream))
+exact = %str: str ->
+    c = str .& 0
+    => node:
+        regex: next -> regex:
+            stream: stream ->
+                Stream .len @ stream <= 0 ?
+                    results: '()
+                ; Stream .head @ stream != c ?
+                    results: '()
+                ; stream = Stream .tail @ stream
+                => results: ' $
+                    regex = next
+                    stream
 
-seq = nodes -> next ->
-    foldr @ next @
-        node -> next -> node @ next
-    @ nodes
+seq = nodes -> node:
+    regex: next -> regex:
+        Fun .foldr @ next @
+            '(node next) -> regex:
+                node @ next
+        @ nodes
 
-choice = nodes -> next -> stream ->
-    flatten @
-        map @ node -> node @ next @ stream
-    @ nodes
+choice = nodes -> node:
+    regex: next -> regex:
+        stream: stream -> results:
+            Arr .flatten @
+                Fun .map @
+                    node -> results: node @ next @ stream
+            @ nodes
 
-split = node1 -> node2 -> next ->
-    regex1 = node1 @ next
-    regex2 = node2 @ next
-    stream -> %join '
-        regex1 @ stream
-        regex2 @ stream
+split = '(node1 node2) -> node:
+    regex: next -> regex:
+        regex1 = node1 @ next @ stream
+        regex2 = node2 @ next @ stream
+        stream: stream -> results:
+            Arr .flatten @ '
+                regex1 @ stream
+                regex2 @ stream
 
-star = node1 -> next ->
-    Y @ regex1 -> stream -> '
-        next @ stream >>
-        $(regex = node1 @ regex1  stream)
+star = node -> node:
+    regex: next -> regex:
+        Y @ regex -> stream: stream -> results:
+            next @ stream >> result: $
+                regex = node @ regex
+                stream
 
 
 #
@@ -103,7 +125,7 @@ star = node1 -> next ->
             new_state %len 0 == ?
                 %false
             :
-                any (map [sym_success ==] @ new_state @) @ ?
+                any (map [result_success ==] @ new_state @) @ ?
                     %true
                 :
                     loop new_state @

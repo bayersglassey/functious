@@ -1,25 +1,31 @@
 syntax "Functious" "\.fusb?$"
 
+# Syntax Errors
+color red "."
+
 # Integers
 color yellow "\<\-?[0-9]+\>"
 
 # Names
 color white "(=|\<)[[:alpha:]_][[:alnum:]_]*\>"
 
-# Builtins
-color brightblue "(\$|\?|:|;|@|=(=|\.)|!=?|''?|\+\+?|<(|<|=)|>(|>|=)|--?|//?|\*\*?|%%?|\^\^?|\.@?)" "%[[:alpha:]_][[:alnum:]_]*\>"
-
-# Properties and methods
-color magenta "(=?\.(|@|\.))[[:alpha:]_][[:alnum:]_]*\>"
+# Ops
+color brightblue "(\$\$?|\?\??|;|@@?|==?|!=?|''?|\+\+?|<(|<|=)|>(|>|=)|--?|//?|\*\*?|%%|\^\^?|\.(@|&|)|(\|\|?)|&&|,)"
 
 # Symbols
-color magenta "`[[:alpha:]_][[:alnum:]_]*\>"
+color magenta "(`|=?\.(|@|\.))[[:alpha:]_][[:alnum:]_]*\>"
+
+# Tags
+color brightmagenta "\<[[:alpha:]_][[:alnum:]_]*:"
+
+# Builtins
+color brightblue "(`|=?\.(|@|\.)|)%[[:alpha:]_][[:alnum:]_]*(:|\>)"
 
 # Imports
-color brightmagenta "~[^[:space:]]*"
+color brightred "~[^[:space:]]*"
 
 # Strings
-color green "\"(\\"|[^"])*(\"|$)"
+color green "\"(\\\\|\\"|[^"])*\""
 
 # Parens, brackets, braces
 color blue "\[|\]" "\(|\)" "\{|\}"

@@ -1,0 +1,206 @@
+
+libs ->
+
+$(Stream Array Geom) = libs
+$(Pattern Color Vertex Edge Face) = Geom
+
+
+c0 = Color .new @ '( 30  30  30)
+c1 = Color .new @ '(120 120 120)
+c2 = Color .new @ '(250 250 250)
+
+Pattern .parse = '(dict: vars  str) -> $() |
+    Y @ loop -> $
+        stream / (Stream .new @ str)
+        vars / Dict .extend @ '
+            vars
+            '
+                no_shape = NoShape .new @ *
+                =>
+                " ",  no_shape
+                "-",  no_shape
+                "|",  no_shape
+                "/",  no_shape
+                "\\", no_shape
+                " ",  no_shape
+                "+",  Vert .new @ *
+        patterns / '()
+        counts / $(v=0 e=0 f=0)
+    ->
+        err = *
+        '(stream c) = Stream .pop @ stream
+
+        shape: x = Dict .get @ '(vars c)
+
+        %if NoShape .is @ x %then
+        %if Vertex .is @ x %then
+            counts = _ . (v = _ ++ 1)
+        %elif Edge .is @ x %then
+            counts = _ . (e = _ ++ 1)
+        %elif Face .is @ x %then
+            counts = _ . (f = _ ++ 1)
+        %else err = %err .new @
+            %str .join @ '
+                "Unrecognized character: "  c  %str .newline
+                "Rest of stream: "  Stream .str @ stream
+
+        => %err .is @ err ? err
+        ; loop @ $(stream vars patterns counts)
+
+patterns = Pattern .parse @ '
+
+    Dict .new @ '
+
+        '("v"  Vertex .new @ $(c = c0))
+        '("w"  Vertex .new @ $(c = c1))
+
+        '("e"  Edge .new @ $(c = c0))
+        '("f"  Edge .new @ $(c = c1))
+
+        '("A"  Face .new @ $(c = c0))
+        '("B"  Face .new @ $(c = c1))
+        '("C"  Face .new @ $(c = c2))
+
+    %str .joinlines @ '
+
+        "                        v e v         "
+        "          v           e   A   e       "
+        "        e           v  Aff ffA  v     "
+        "      v    e          f       f       "
+        "         C         e f  vBvBv  f e    "
+        "     e f    v       A  B     B  A     "
+        "      B   f       v f v  GGG  v f v   "
+        "    v f w  Ce       f B G   G B f     "
+        "          f       eA  v G w G v  Ae   "
+        "    e A fB  v       f B G   G B f     "
+        "          e       v f v  GGG  v f v   "
+        "    v e v           A  B     A  A     "
+        "                   e f  vBvBv  f e    "
+        "                      f       f       "
+        "                    v  Aff ffA  v     "
+        "                      e   A   e       "
+        "                        v e v         "
+
+        "                       -v-e-v-        "
+        "         -v           e | A | e       "
+        "        e |         v- Aff ffA -v     "
+        "      v-   e        | f | | | f |     "
+        "      |  C  |      e f -vBvBv- f e    "
+        "     e f   -v     | A |B| | |B| A |   "
+        "    | B | f |     v-f-v- GGG -v-f-v   "
+        "    v-f-w- Ce     | f B G | G B f |   "
+        "    |   | f |     eA -v-G-w-G-v- Ae   "
+        "    e A fB -v     | f B G | G B f |   "
+        "    |   | e       v-f-v- GGG -v-f-v   "
+        "    v-e-v-        | A |B| | |A| A |   "
+        "                   e f -vBvBv- f e    "
+        "                    | f | | | f |     "
+        "                    v- Aff ffA -v     "
+        "                      e | A | e       "
+        "                       -v-e-v-        "
+
+        "                       -+---+-        "
+        "         -+           / | A | \       "
+        "        / |         +- A|\ /|A -+     "
+        "      +-   \        | \ | | | / |     "
+        "      |  C  |      / \ -+B+B+- / \    "
+        "     / \   -+     | A |B| | |B| A |   "
+        "    | B | / |     +---+- \|/ -+---+   "
+        "    +---+- C|     | \ B \ | / B / |   "
+        "    |   | \ |     |A -+---+---+- A|   "
+        "    | A |B -+     | / B / | \ B \ |   "
+        "    |   | /       +---+- /|\ -+---+   "
+        "    +---+-        | A |B| | |A| A |   "
+        "                   \ / -+B+B+- \ /    "
+        "                    | / | | | \ |     "
+        "                    +- A|/ \|A -+     "
+        "                      \ | A | /       "
+        "                       -+---+-        "
+
+        "                       -+---+-        "
+        "         -+           / |   | \       "
+        "        / |         +-  |\ /|  -+     "
+        "      +-   \        | \ | | | / |     "
+        "      |     |      / \ -+ + +- / \    "
+        "     / \   -+     |   | | | | |   |   "
+        "    |   | / |     +---+- \|/ -+---+   "
+        "    +---+-  |     | \   \ | /   / |   "
+        "    |   | \ |     |  -+---+---+-  |   "
+        "    |   |  -+     | /   / | \   \ |   "
+        "    |   | /       +---+- /|\ -+---+   "
+        "    +---+-        |   | | | | |   |   "
+        "                   \ / -+ + +- \ /    "
+        "                    | / | | | \ |     "
+        "                    +-  |/ \|  -+     "
+        "                      \ |   | /       "
+        "                       -+---+-        "
+
+        "                        +---+         "
+        "          +          /-/|\ /|\-\      "
+        "       /-/ |        +   || ||   +     "
+        "      +    |       / \-\|\ /|/-/ \    "
+        "     / \   |       | |  + + +  | |    "
+        "     | |    +      / \   \|/   / \    "
+        "     / \ /-/|     +---+  |||  +---+   "
+        "    +---+   |     |\-\ \-\|/-/ /-/|   "
+        "    |   |\-\|     |   +---+---+   |   "
+        "    |   |   +     |/-/ /-/|\-\ \-\|   "
+        "    |   |/-/      +---+  |||  +---+   "
+        "    +---+          \ /   /|\   \ /    "
+        "                   | |  + + +  | |    "
+        "                   \ /-/|/ \|\-\ /    "
+        "                    +   || ||   +     "
+        "                     \-\|/ \|/-/      "
+        "                        +---+         "
+
+        "                        +---+         "
+        "          +          /-/|\ /|\-\      "
+        "       /-/ \        + A ||A|| A +     "
+        "      +    |       / \-\|\ /|/-/ \    "
+        "     / \ C \       |A|  +B+B+  |A|    "
+        "     |B|    +      / \ B \|/ B / \    "
+        "     / \ /-/|     +---+  |||  +---+   "
+        "    +---+ C |     |\-\B\-\|/-/B/-/|   "
+        "    |   |\-\|     | A +---+---+ A |   "
+        "    | A | B +     |/-/B/-/|\-\B\-\|   "
+        "    |   |/-/      +---+  |||  +---+   "
+        "    +---+          \ / B /|\ B \ /    "
+        "                   |A|  +B+B+  |A|    "
+        "                   \ /-/|/ \|\-\ /    "
+        "                    + A ||A|| A +     "
+        "                     \-\|/ \|/-/      "
+        "                        +---+         "
+
+        "                        v-e-v         "
+        "          v          /e/|\ /|\e\      "
+        "       /e/ \        v A ffAff A v     "
+        "      v    e       / \f\|\ /|/f/ \    "
+        "     / \ C \       eAf  vBvBv  fAe    "
+        "     eBf    v      / \ B \|/ B / \    "
+        "     / \ /f/|     v-f-v  fff  v-f-v   "
+        "    v-f-w C e     |\f\B\f\|/f/B/f/|   "
+        "    |   |\f\|     e A v-f-v-f-v A e   "
+        "    e A f B v     |/f/B/f/|\f\B\f\|   "
+        "    |   |/e/      v-f-v  fff  v-f-v   "
+        "    v-e-v          \ / B /|\ B \ /    "
+        "                   eAf  vBvBv  fAe    "
+        "                   \ /f/|/ \|\f\ /    "
+        "                    v A ffAff A v     "
+        "                     \e\|/ \|/e/      "
+        "                        v-e-v         "
+
+
+boxes = Array .slice @ '
+    patterns
+    Array .range @ '
+        `all
+        0
+
+dodecas = Array .slice @ '
+    patterns
+    Array .range @ '
+        `all
+        1
+
+
+$(boxes patterns)

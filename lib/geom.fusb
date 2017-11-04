@@ -20,17 +20,10 @@ Color .new ' {120 120 120} @ =c1
 Color .new ' {250 250 250} @ =c2
 
 # Pattern .parse:
-Pattern [<< :dict =vars << =str %drop ($)
-    Y [=loop [
-        # NOTE: The following "/.." things mean that the captured variables
-        # like str cannot be freed.
-        # (We can't guarantee that something won't pass "loop" an obj which is
-        # missing some of the keys, forcing the {...} to be executed.)
-        # So even though it's less sexy, the correct way to do this is to
-        # explicitly pass an initial object to the recursive function.
-        # The captured values used to create this initial object can be freed.
-        /..stream {Stream .new str @} =stream
-        /..vars {Dict .extend ' {
+Pattern [<< :dict =vars << =str %drop
+    ($
+        (Stream .new str @) =stream
+        (Dict .extend ' {
             vars
             ' {
                 NoShape .new * @ =no_shape
@@ -41,10 +34,12 @@ Pattern [<< :dict =vars << =str %drop ($)
                 "\\" no_shape =,
                 "+" Vert .new * @ =,
             }
-        }} =vars
-        /..patterns {' {}} =patterns
-        /..counts {0 =.v 0 =.e 0 =.f} =counts
-        %drop
+        }) =vars
+        (' {}) =patterns
+        ($ 0 =.v 0 =.e 0 =.f) =counts
+    )
+    Y [=loop [
+        ..stream =stream ..vars =vars ..patterns =patterns ..counts =counts %drop
 
         * =err
         Stream .pop stream @ << =stream << =c %drop
@@ -55,9 +50,9 @@ Pattern [<< :dict =vars << =str %drop ($)
             Vertex .is x @ ? {counts ..v 1 ++ =.v =counts} {
                 Edge .is x @ ? {counts ..e 1 ++ =.e =counts} {
                     Face .is x @ ? {counts ..f 1 ++ =.f =counts} {
-                        %err.new
-                            %str.join ' {
-                                "Unrecognized character: "  c  %str.newline
+                        %err .new
+                            %str .join ' {
+                                "Unrecognized character: "  c  %str .newline
                                 "Rest of stream: "  Stream .str stream @
                             } @
                         @
@@ -66,7 +61,7 @@ Pattern [<< :dict =vars << =str %drop ($)
             }
         }
 
-        %err.is err @ ? {err} {
+        %err .is err @ ? {err} {
             loop ($ stream =.stream vars =.vars patterns =.patterns counts =.counts) @
         }
     ]] @ |
@@ -87,7 +82,7 @@ Pattern .parse ' {
         "C"  Face .new ($ c2 =c) @ ,
     } @
 
-    %str.joinlines ' {
+    %str .joinlines ' {
 
         "                        v e v         "
         "          v           e   A   e       "

@@ -9,10 +9,10 @@ c0 = Color .new @ '( 30  30  30)
 c1 = Color .new @ '(120 120 120)
 c2 = Color .new @ '(250 250 250)
 
-Pattern .parse = '(dict: vars  str) -> $() |
-    Y @ loop -> $
-        stream / (Stream .new @ str)
-        vars / Dict .extend @ '
+Pattern .parse = '(dict: vars  str) ->
+    $
+        stream = (Stream .new @ str)
+        vars = Dict .extend @ '
             vars
             '
                 no_shape = NoShape .new @ *
@@ -24,28 +24,29 @@ Pattern .parse = '(dict: vars  str) -> $() |
                 "\\", no_shape
                 " ",  no_shape
                 "+",  Vert .new @ *
-        patterns / '()
-        counts / $(v=0 e=0 f=0)
-    ->
-        err = *
-        '(stream c) = Stream .pop @ stream
+        patterns = '()
+        counts = $(v=0 e=0 f=0)
+    |
+        Y @ loop -> $(stream vars patterns counts) ->
+            err = *
+            '(stream c) = Stream .pop @ stream
 
-        shape: x = Dict .get @ '(vars c)
+            shape: x = Dict .get @ '(vars c)
 
-        %if NoShape .is @ x %then
-        %if Vertex .is @ x %then
-            counts = _ . (v = _ ++ 1)
-        %elif Edge .is @ x %then
-            counts = _ . (e = _ ++ 1)
-        %elif Face .is @ x %then
-            counts = _ . (f = _ ++ 1)
-        %else err = %err .new @
-            %str .join @ '
-                "Unrecognized character: "  c  %str .newline
-                "Rest of stream: "  Stream .str @ stream
+            %if NoShape .is @ x %then
+            %if Vertex .is @ x %then
+                counts = _ . (v = _ ++ 1)
+            %elif Edge .is @ x %then
+                counts = _ . (e = _ ++ 1)
+            %elif Face .is @ x %then
+                counts = _ . (f = _ ++ 1)
+            %else err = %err .new @
+                %str .join @ '
+                    "Unrecognized character: "  c  %str .newline
+                    "Rest of stream: "  Stream .str @ stream
 
-        => %err .is @ err ? err
-        ; loop @ $(stream vars patterns counts)
+            => %err .is @ err ? err
+            ; loop @ $(stream vars patterns counts)
 
 patterns = Pattern .parse @ '
 

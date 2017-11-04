@@ -192,15 +192,11 @@ patterns = Pattern .parse @ '
 
 boxes = Array .slice @ '
     patterns
-    Array .range @ '
-        `all
-        0
+    range: '(`all 0)
 
 dodecas = Array .slice @ '
     patterns
-    Array .range @ '
-        `all
-        1
+    range: '(`all 1)
 
 
 $(boxes patterns)

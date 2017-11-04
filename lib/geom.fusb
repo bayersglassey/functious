@@ -1,0 +1,130 @@
+
+[=libs
+
+libs
+    ..Stream =Stream
+    ..Array =Array
+    ..Geom =Geom
+%drop
+
+Geom
+    ..Pattern =Pattern
+    ..Color =Color
+    ..Vertex = Vertex
+    ..Edge =Edge
+    ..Face = Face
+%drop
+
+Color .new ' { 30  30  30} @ =c0
+Color .new ' {120 120 120} @ =c1
+Color .new ' {250 250 250} @ =c2
+
+# Pattern .parse:
+Pattern [<< :dict =vars << =str %drop ($)
+    Y [=loop [
+        # NOTE: The following "/.." things mean that the captured variables
+        # like str cannot be freed.
+        # (We can't guarantee that something won't pass "loop" an obj which is
+        # missing some of the keys, forcing the {...} to be executed.)
+        # So even though it's less sexy, the correct way to do this is to
+        # explicitly pass an initial object to the recursive function.
+        # The captured values used to create this initial object can be freed.
+        /..stream {Stream .new str @} =stream
+        /..vars {Dict .extend ' {
+            vars
+            ' {
+                NoShape .new * @ =no_shape
+                " " no_shape =,
+                "-" no_shape =,
+                "|" no_shape =,
+                "/" no_shape =,
+                "\\" no_shape =,
+                "+" Vert .new * @ =,
+            }
+        }} =vars
+        /..patterns {' {}} =patterns
+        /..counts {0 =.v 0 =.e 0 =.f} =counts
+        %drop
+
+        * =err
+        Stream .pop stream @ << =stream << =c %drop
+
+        Dict .get ' {vars c} @ :shape =x
+
+        NoShape .is x @ ? {} {
+            Vertex .is x @ ? {counts ..v 1 ++ =.v =counts} {
+                Edge .is x @ ? {counts ..e 1 ++ =.e =counts} {
+                    Face .is x @ ? {counts ..f 1 ++ =.f =counts} {
+                        %err.new
+                            %str.join ' {
+                                "Unrecognized character: "  c  %str.newline
+                                "Rest of stream: "  Stream .str stream @
+                            } @
+                        @
+                    }
+                }
+            }
+        }
+
+        %err.is err @ ? {err} {
+            loop ($ stream =.stream vars =.vars patterns =.patterns counts =.counts) @
+        }
+    ]] @ |
+] =.parse =Pattern
+
+# patterns:
+Pattern .parse ' {
+
+    Dict .new ' {
+        "v"  Vertex .new ($ c0 =c) @ ,
+        "w"  Vertex .new ($ c1 =c) @ ,
+
+        "e"  Edge .new ($ c0 =c) @ ,
+        "f"  Edge .new ($ c1 =c) @ ,
+
+        "A"  Face .new ($ c0 =c) @ ,
+        "B"  Face .new ($ c1 =c) @ ,
+        "C"  Face .new ($ c2 =c) @ ,
+    } @
+
+    %str.joinlines ' {
+
+        "                        v e v         "
+        "          v           e   A   e       "
+        "        e           v  Aff ffA  v     "
+        "      v    e          f       f       "
+        "         C         e f  vBvBv  f e    "
+        "     e f    v       A  B     B  A     "
+        "      B   f       v f v  GGG  v f v   "
+        "    v f w  Ce       f B G   G B f     "
+        "          f       eA  v G w G v  Ae   "
+        "    e A fB  v       f B G   G B f     "
+        "          e       v f v  GGG  v f v   "
+        "    v e v           A  B     A  A     "
+        "                   e f  vBvBv  f e    "
+        "                      f       f       "
+        "                    v  Aff ffA  v     "
+        "                      e   A   e       "
+        "                        v e v         "
+
+        # etc...
+
+    } @
+
+} @ =patterns
+
+
+
+Array .slice ' {
+    patterns
+    ' {`all 0} =:range
+} @ =boxes
+
+Array .slice ' {
+    patterns
+    ' {`all 1} =:range
+} @ =dodecas
+
+($ boxes =.boxes patterns =.patterns)
+
+]

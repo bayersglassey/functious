@@ -13,10 +13,11 @@ color white "(=|\<)[[:alpha:]_][[:alnum:]_]*\>"
 color brightblue "(\$\$?|\?\??|;|@@?|==?|!=?|''?|\+\+?|<(|<|=)|>(|>|=)|--?|//?|\*\*?|%%|\^\^?|\.(@|&|)|(\|\|?)|&&|,)"
 
 # Symbols
-color magenta "(`|=?\.(|@|\.))[[:alpha:]_][[:alnum:]_]*\>"
+color magenta "(`|=?\.(|@|\.)|(/\.?|\?)\.)[[:alpha:]_][[:alnum:]_]*\>"
 
 # Tags
 color brightmagenta "\<[[:alpha:]_][[:alnum:]_]*:"
+color brightmagenta "=?:[[:alpha:]_][[:alnum:]_]*\>"
 
 # Builtins
 color brightblue "(`|=?\.(|@|\.)|)%[[:alpha:]_][[:alnum:]_]*(:|\>)"

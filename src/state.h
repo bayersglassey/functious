@@ -13,6 +13,7 @@ struct fus_frame_t {
      * upval_env is a "reference" in the sense that it's copied over by value, and
      * then never modified.
      * !!! The effects of that on value refcounts needs to be thought out... */
+    int code_index;
     struct fus_code_t *code;
     struct fus_state_stack_t stack;
     struct fus_state_stack_t var_env;
@@ -53,6 +54,7 @@ void fus_state_repr(FILE *f, struct fus_state_t *state, int indent, int depth, b
 
 /* signature-generated action */
 int fus_state_action(struct fus_state_t *state, enum fus_action_e action, union fus_codepoint_u *args);
+int fus_state_step(struct fus_state_t *state);
 
 /* stack ops */
 int fus_state_dup(struct fus_state_t *state);

@@ -18,6 +18,7 @@ struct fus_action_info_t {
     const char *signature_in;
     int signature_out_len;
     const char *signature_out;
+    int n_args;
     fus_action_callback_f *callback;
 };
 

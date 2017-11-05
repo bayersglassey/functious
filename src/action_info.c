@@ -12,7 +12,7 @@
 void fus_action_info_init(struct fus_action_info_t *action_info,
     const char *name, const char *token,
     const char *signature_in, const char *signature_out,
-    fus_action_callback_f *callback
+    int n_args, fus_action_callback_f *callback
 ){
     action_info->name = name;
     action_info->token = token;
@@ -20,6 +20,7 @@ void fus_action_info_init(struct fus_action_info_t *action_info,
     action_info->signature_in = signature_in;
     action_info->signature_out_len = signature_out == NULL? 0: strlen(signature_out);
     action_info->signature_out = signature_out;
+    action_info->n_args = n_args;
     action_info->callback = callback;
 }
 
@@ -115,54 +116,61 @@ int fus_action_callback_arr_pop_r (struct fus_state_t *state, struct fus_frame_t
     return fus_arr_pop_r(outs[1].u.a, &outs[0]);
 }
 
+int fus_action_callback_print_stack(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+    fus_state_repr(stdout, state, 2, 0, true); printf("\n");
+    return 0;
+}
+
 void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     for(int i = 0; i < FUS_ACTIONS; i++){
-        fus_action_info_init(&action_infos[i], NULL, NULL, NULL, NULL, NULL);
+        fus_action_info_init(&action_infos[i], NULL, NULL, NULL, NULL, 0, NULL);
     }
 
-    #define FUS_ACTION_INFO_INIT(NAME, token, signature_in, signature_out, callback) \
+    #define FUS_ACTION_INFO_INIT(NAME, token, signature_in, signature_out, n_args, callback) \
         fus_action_info_init(&action_infos[FUS_ACTION_##NAME], #NAME, token, \
-        signature_in, signature_out, callback); \
+        signature_in, signature_out, n_args, callback); \
 
     /* NOTE: the signatures are 'backwards', that is, TOS is at left.
     That's because C strings are silly and we can't easily iterate over
     them right-to-left. */
 
-    FUS_ACTION_INFO_INIT(NONE, "", "", "", NULL)
+    FUS_ACTION_INFO_INIT(NONE, "", "", "", 0, NULL)
 
-    FUS_ACTION_INFO_INIT(MKVOID, "", "", "v", &fus_action_callback_mkvoid)
-    FUS_ACTION_INFO_INIT(MKBOOL, "", "", "b", &fus_action_callback_mkbool)
-    FUS_ACTION_INFO_INIT(MKINT , "", "", "i", &fus_action_callback_mkint )
-    FUS_ACTION_INFO_INIT(MKSYM , "", "", "y", &fus_action_callback_mksym )
-    FUS_ACTION_INFO_INIT(MKARR , "", "", "a", NULL)
+    FUS_ACTION_INFO_INIT(MKVOID, "", "", "v", 1, &fus_action_callback_mkvoid)
+    FUS_ACTION_INFO_INIT(MKBOOL, "", "", "b", 1, &fus_action_callback_mkbool)
+    FUS_ACTION_INFO_INIT(MKINT , "", "", "i", 1, &fus_action_callback_mkint )
+    FUS_ACTION_INFO_INIT(MKSYM , "", "", "y", 1, &fus_action_callback_mksym )
+    FUS_ACTION_INFO_INIT(MKARR , "", "", "a", 0, NULL)
 
-    FUS_ACTION_INFO_INIT(ISVOID, "", "*", "b", &fus_action_callback_isvoid)
-    FUS_ACTION_INFO_INIT(ISBOOL, "", "*", "b", &fus_action_callback_isbool)
-    FUS_ACTION_INFO_INIT(ISINT , "", "*", "b", &fus_action_callback_isint )
-    FUS_ACTION_INFO_INIT(ISSYM , "", "*", "b", &fus_action_callback_issym )
+    FUS_ACTION_INFO_INIT(ISVOID, "", "*", "b", 0, &fus_action_callback_isvoid)
+    FUS_ACTION_INFO_INIT(ISBOOL, "", "*", "b", 0, &fus_action_callback_isbool)
+    FUS_ACTION_INFO_INIT(ISINT , "", "*", "b", 0, &fus_action_callback_isint )
+    FUS_ACTION_INFO_INIT(ISSYM , "", "*", "b", 0, &fus_action_callback_issym )
 
-    FUS_ACTION_INFO_INIT(GETVAR, "x", "", "*", &fus_action_callback_getvar)
-    FUS_ACTION_INFO_INIT(GETUPVAL, "x", "", "*", NULL)
-    FUS_ACTION_INFO_INIT(SETVAR, "=x", "*", "", &fus_action_callback_setvar)
+    FUS_ACTION_INFO_INIT(GETVAR, "x", "", "*", 1, &fus_action_callback_getvar)
+    FUS_ACTION_INFO_INIT(GETUPVAL, "x", "", "*", 1, NULL)
+    FUS_ACTION_INFO_INIT(SETVAR, "=x", "*", "", 1, &fus_action_callback_setvar)
 
-    FUS_ACTION_INFO_INIT(DUP, "%dup", "*", "00", NULL)
-    FUS_ACTION_INFO_INIT(DROP, "%drop", "*", "", NULL)
-    FUS_ACTION_INFO_INIT(SWAP, "%swap", "**", "01", NULL)
-    FUS_ACTION_INFO_INIT(NIP, "%nip", "**", "0", NULL)
-    FUS_ACTION_INFO_INIT(TUCK, "%tuck", "**", "010", NULL)
-    FUS_ACTION_INFO_INIT(OVER, "%over", "**", "101", NULL)
+    FUS_ACTION_INFO_INIT(DUP, "%dup", "*", "00", 0, NULL)
+    FUS_ACTION_INFO_INIT(DROP, "%drop", "*", "", 0, NULL)
+    FUS_ACTION_INFO_INIT(SWAP, "%swap", "**", "01", 0, NULL)
+    FUS_ACTION_INFO_INIT(NIP, "%nip", "**", "0", 0, NULL)
+    FUS_ACTION_INFO_INIT(TUCK, "%tuck", "**", "010", 0, NULL)
+    FUS_ACTION_INFO_INIT(OVER, "%over", "**", "101", 0, NULL)
 
-    FUS_ACTION_INFO_INIT(INT_LITERAL, "", "", "i", &fus_action_callback_int_literal)
-    FUS_ACTION_INFO_INIT(INT_ADD, "++", "ii", "1", &fus_action_callback_int_add)
+    FUS_ACTION_INFO_INIT(INT_LITERAL, "", "", "i", 1, &fus_action_callback_int_literal)
+    FUS_ACTION_INFO_INIT(INT_ADD, "++", "ii", "1", 0, &fus_action_callback_int_add)
 
-    FUS_ACTION_INFO_INIT(ARR_LEN, "%len", "a", "i", &fus_action_callback_arr_len)
-    FUS_ACTION_INFO_INIT(ARR_PUSH_L, "=<<", "a*", "1", &fus_action_callback_arr_push_l)
-    FUS_ACTION_INFO_INIT(ARR_POP_L,   "<<", "a", "0*", &fus_action_callback_arr_pop_l )
-    FUS_ACTION_INFO_INIT(ARR_PUSH_R, "=>>", "a*", "1", &fus_action_callback_arr_push_r)
-    FUS_ACTION_INFO_INIT(ARR_POP_R,   ">>", "a", "0*", &fus_action_callback_arr_pop_r )
+    FUS_ACTION_INFO_INIT(ARR_LEN, "%len", "a", "i", 0, &fus_action_callback_arr_len)
+    FUS_ACTION_INFO_INIT(ARR_PUSH_L, "=<<", "a*", "1", 0, &fus_action_callback_arr_push_l)
+    FUS_ACTION_INFO_INIT(ARR_POP_L,   "<<", "a", "0*", 0, &fus_action_callback_arr_pop_l )
+    FUS_ACTION_INFO_INIT(ARR_PUSH_R, "=>>", "a*", "1", 0, &fus_action_callback_arr_push_r)
+    FUS_ACTION_INFO_INIT(ARR_POP_R,   ">>", "a", "0*", 0, &fus_action_callback_arr_pop_r )
+
+    FUS_ACTION_INFO_INIT(PRINT_STACK, "", "", "", 0, &fus_action_callback_print_stack)
 
     for(int i = 0; i < FUS_ACTIONS; i++){
-        fus_action_info_print(stdout, &action_infos[i]); printf("\n");
+        // fus_action_info_print(stdout, &action_infos[i]); printf("\n");
     }
 }
 

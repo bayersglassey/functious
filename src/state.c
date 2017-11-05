@@ -20,6 +20,7 @@
 
 void fus_frame_init(struct fus_frame_t *frame, struct fus_code_t *code, struct fus_state_stack_t *upval_env){
     if(frame == NULL)return;
+    frame->code_index = 0;
     frame->code = code;
     fus_state_stack_init(&frame->stack);
     fus_state_stack_init(&frame->var_env);
@@ -259,6 +260,29 @@ int fus_state_action(struct fus_state_t *state, enum fus_action_e action, union 
 
     if(DEBUG_STATE_ACTION){printf("~ STACK @ END: "); fus_state_repr(stdout, state, 0, 0, true); printf("\n");}
 
+    return 0;
+}
+
+int fus_state_step(struct fus_state_t *state){
+    if(state->n_frames <= 0){
+        fprintf(stderr, "%s: state has no frames\n", __func__);
+        return 2;
+    }
+    struct fus_frame_t *frame = &state->frames[state->n_frames - 1];
+    struct fus_code_t *code = frame->code;
+    if(code == NULL){
+        fprintf(stderr, "%s: frame has no code\n", __func__);
+        return 2;
+    }
+    if(frame->code_index
+        >= code->n_codepoints){
+        fprintf(stderr, "%s: frame's code index is past end of code\n", __func__);
+        return 2;
+    }
+    enum fus_action_e action = code->codepoints[frame->code_index].action;
+    union fus_codepoint_u *args = &code->codepoints[frame->code_index + 1];
+    frame->code_index += 1 + state->action_infos[action].n_args;
+    RET_IF_NZ(fus_state_action(state, action, args));
     return 0;
 }
 

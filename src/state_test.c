@@ -187,18 +187,29 @@ int fus_state_test_suite2(){
 
     struct fus_code_t code;
     fus_code_init(&code);
+    fus_state_push_frame(&state, &code, NULL);
 
-    fus_code_push_action(&code, FUS_ACTION_NONE);
+    fus_state_test_title("code");
+
+    fus_code_push_action(&code, FUS_ACTION_MKINT);
     fus_code_push_arg(&code, 5);
+    fus_state_step(&state);
 
-    //fus_state_push_frame(&state, &code, NULL);
-    //struct fus_frame_t *frame = &state.frames[0];
+    fus_code_push_action(&code, FUS_ACTION_MKINT);
+    fus_code_push_arg(&code, 8);
+    fus_state_step(&state);
+
+    fus_code_push_action(&code, FUS_ACTION_INT_ADD);
+    fus_state_step(&state);
+
+    fus_code_push_action(&code, FUS_ACTION_PRINT_STACK);
+    fus_state_step(&state);
 
     return 0;
 }
 
 int fus_state_test_suite(){
-    // RET_IF_NZ(fus_state_test_suite1());
+    RET_IF_NZ(fus_state_test_suite1());
     RET_IF_NZ(fus_state_test_suite2());
     return 0;
 }

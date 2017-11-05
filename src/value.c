@@ -135,7 +135,6 @@ DEFINE_FUS_RESIZE(obj_type, type, int, ys, n_ys, -1)
 DEFINE_FUS_RESIZE(obj, o, struct fus_value_t, values, n_values, fus_value_void(0))
 DEFINE_FUS_RESIZE(fun, f, struct fus_value_t, upvals, n_upvals, fus_value_void(0))
 DEFINE_FUS_RESIZE(code, code, struct fus_value_t, values, n_values, fus_value_void(0))
-DEFINE_FUS_RESIZE(code, code, struct fus_code_t *, codes, n_codes, NULL)
 DEFINE_FUS_RESIZE(code, code, union fus_codepoint_u, codepoints, codepoints_size, fus_codepoint_none())
 
 

@@ -29,8 +29,6 @@ struct fus_code_t {
     int refcount;
     int n_values;
     struct fus_value_t *values;
-    int n_codes;
-    struct fus_code_t **codes;
     int codepoints_size;
     int n_codepoints;
     union fus_codepoint_u *codepoints;

@@ -99,10 +99,6 @@ int fus_state_test_suite(){
     fus_state_is_void(&state);
     TEST_POP(bool, bool, "%i", false);
 
-    fus_state_push_str(&state, NULL);
-    fus_state_is_str(&state);
-    TEST_POP(bool, bool, "%i", true);
-
 
     fus_state_test_title("variables");
 
@@ -130,7 +126,7 @@ int fus_state_test_suite(){
 
     fus_state_test_title("arrays");
 
-    fus_state_push_arr(&state, NULL);
+    fus_state_action(&state, FUS_ACTION_MKARR, NULL);
 
     fus_state_push_int(&state, 99);
     fus_state_arr_push_r(&state);

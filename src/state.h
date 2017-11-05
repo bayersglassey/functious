@@ -35,12 +35,16 @@ void fus_state_reset_errors(struct fus_state_t *state);
 /* repr */
 void fus_state_repr(FILE *f, struct fus_state_t *state, int indent, int depth, bool is_fusb);
 
+/* signature-generated action */
+int fus_state_action(struct fus_state_t *state, enum fus_action_e action, union fus_codepoint_u *args);
+
 /* stack ops */
-int fus_state_push(struct fus_state_t *state, struct fus_value_t value);
-int fus_state_pop(struct fus_state_t *state, struct fus_value_t *value_ptr);
 int fus_state_dup(struct fus_state_t *state);
 int fus_state_drop(struct fus_state_t *state);
 int fus_state_swap(struct fus_state_t *state);
+int fus_state_nip(struct fus_state_t *state);
+int fus_state_tuck(struct fus_state_t *state);
+int fus_state_over(struct fus_state_t *state);
 
 /* var/upval ops */
 int fus_state_vars_resize(struct fus_state_t *state, int n_vars);
@@ -57,12 +61,6 @@ DECLARE_STATE_FUNCTIONS(VOID, void, int, v)
 DECLARE_STATE_FUNCTIONS(BOOL, bool, bool, b)
 DECLARE_STATE_FUNCTIONS(INT, int, int, i)
 DECLARE_STATE_FUNCTIONS(SYM, sym, int, y)
-DECLARE_STATE_FUNCTIONS(BIGINT, bigint, struct fus_bigint_t *, bi)
-DECLARE_STATE_FUNCTIONS(STR, str, struct fus_str_t *, s)
-DECLARE_STATE_FUNCTIONS(ARR, arr, struct fus_arr_t *, a)
-DECLARE_STATE_FUNCTIONS(ERR, err, struct fus_err_t *, e)
-DECLARE_STATE_FUNCTIONS(OBJ, obj, struct fus_obj_t *, o)
-DECLARE_STATE_FUNCTIONS(FUN, fun, struct fus_fun_t *, f)
 
 /* arr ops */
 int fus_state_arr_len(struct fus_state_t *state);

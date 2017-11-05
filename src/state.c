@@ -84,30 +84,6 @@ const char *fus_state_pop_last_error(struct fus_state_t *state){
     return last_error;
 }
 
-int fus_state_assert_stack_size(struct fus_state_t *state, const char *caller, int size){
-    if(state->stack.n_entries < size){
-        fus_state_error(state, caller, "Stack too small");
-        return 1;
-    }
-    return 0;
-}
-
-int fus_state_push(struct fus_state_t *state, struct fus_value_t value){
-    if(fus_state_stack_push(&state->stack, value)){
-        fus_state_error(state, __func__, "Could not push value to stack");
-        return 1;
-    }
-    return 0;
-}
-
-int fus_state_pop(struct fus_state_t *state, struct fus_value_t *value_ptr){
-    if(fus_state_stack_pop(&state->stack, value_ptr)){
-        fus_state_error(state, __func__, "Could not pop value from stack");
-        return 1;
-    }
-    return 0;
-}
-
 
 
 /********
@@ -116,9 +92,9 @@ int fus_state_pop(struct fus_state_t *state, struct fus_value_t *value_ptr){
 
 void fus_state_repr(FILE *f, struct fus_state_t *state, int indent, int depth, bool is_fusb){
     if(!indent)fus_repr_tabs(f, indent, depth);
-    for(int i = 0; i < state->stack.n_entries; i++){
+    for(int i = 0; i < state->stack.n_values; i++){
         if(i > 0)fus_repr_separator(f, indent, depth);
-        fus_value_repr(f, state->stack.entries[i].value, indent, 0, is_fusb);
+        fus_value_repr(f, state->stack.values[i], indent, 0, is_fusb);
     }
 }
 
@@ -159,7 +135,7 @@ int fus_state_action(struct fus_state_t *state, enum fus_action_e action, union 
     /* Copy the "ins" to a local array */
     {
         for(int i = 0; i < signature_in_len; i++){
-            struct fus_value_t *value = &stack->entries[stack->n_entries - 1 - i].value;
+            struct fus_value_t *value = &stack->values[stack->n_values - 1 - i];
             ins[i] = *value;
 
             /* void it so it doesn't get detached by the stack resize */
@@ -169,7 +145,7 @@ int fus_state_action(struct fus_state_t *state, enum fus_action_e action, union 
 
     /* Resize state->stack to whatever it's supposed to be, without doing any detaches... */
     {
-        RET_IF_NZ(fus_state_stack_resize(stack, stack->n_entries - signature_in_len + signature_out_len));
+        RET_IF_NZ(fus_state_stack_resize(stack, stack->n_values - signature_in_len + signature_out_len));
     }
 
     /* Set up the "outs" according to the signature */
@@ -205,14 +181,15 @@ int fus_state_action(struct fus_state_t *state, enum fus_action_e action, union 
     }
 
     /* Write the "outs" back onto the stack */
-    /* !!! NOTE: We only have to do this because stack is using "entries"
-    instead of raw values... turn state_stack code into a macro so it can use
-    raw values for stack, entries for env?.. */
+    /* !!! NOTE: We only have to do this because we're trying to treat the stack as
+    an array indexed with positive numbers, and TOS at 0.
+    In fact, the stack grows to the right, and is indexed with negative numbers.
+    So instead of ins[3], outs[3], we should just use pointers or something. */
     {
         if(DEBUG_STATE_ACTION){printf("~ GETTING OUTS:\n");}
         for(int i = 0; i < signature_out_len; i++){
             if(DEBUG_STATE_ACTION){printf("~  "); fus_value_repr(stdout, outs[i], 0, 0, true); printf("\n");}
-            stack->entries[stack->n_entries - 1 - i].value = outs[i];
+            stack->values[stack->n_values - 1 - i] = outs[i];
         }
     }
 
@@ -272,48 +249,38 @@ int fus_state_setvar(struct fus_state_t *state, int i){
  * T *
  *****/
 
+/* I don't think we need the whole state->error mechanism!..
+   We're going to try to do everything via FUS code instead of
+   having a billion utility functions.
+   But to make it testable, we'll therefore want to return 1
+   on memory error, 2 on stack size error, etc -- so we can
+   test for specific errors. */
+
 #define DEFINE_STATE_FUNCTIONS(FUS_T, fus_t, t_uu, uu) \
     \
     int fus_state_push_##fus_t(struct fus_state_t *state, t_uu uu){ \
-        struct fus_value_t value = fus_value_##fus_t(uu); \
-        if(fus_state_push(state, value)){ \
-            fus_state_error_caller(state, __func__); \
-            return 1; \
-        } \
-        return 0; \
+        union fus_codepoint_u args[1]; args[0].arg = uu; \
+        return fus_state_action(state, FUS_ACTION_MK##FUS_T, args); \
     } \
     \
     int fus_state_pop_##fus_t(struct fus_state_t *state, t_uu *uu){ \
-        if(fus_state_assert_stack_size(state, __func__, 1))return 1; \
-        struct fus_value_t value = fus_value_void(0); \
-        if(fus_state_stack_pop(&state->stack, &value)){ \
-            fus_state_error(state, __func__, "Could not pop " #fus_t " value from stack"); \
-            return 1; \
+        if(state->stack.n_values <= 0){ \
+            fprintf(stderr, "Cannot pop " #fus_t " from empty stack\n"); \
+            return 2; \
+        } \
+        struct fus_value_t value = state->stack.values[state->stack.n_values - 1]; \
+        if(value.type != FUS_TYPE_##FUS_T){ \
+            fprintf(stderr, "Popped a non-" #fus_t " value [%c]\n", fus_type_to_c(value.type)); \
+            return 3; \
         } \
         \
-        if(value.type != FUS_TYPE_##FUS_T){ \
-            fus_state_error(state, __func__, "Popped a non-" #fus_t " value"); \
-            fus_value_detach(value, 1); \
-            return 1; \
-        } \
+        RET_IF_NZ(fus_state_action(state, FUS_ACTION_DROP, NULL)); \
         *uu = value.u.uu; \
         return 0; \
     } \
     \
     int fus_state_is_##fus_t(struct fus_state_t *state){ \
-        struct fus_value_t value = fus_value_void(0); \
-        if(fus_state_stack_pop(&state->stack, &value)){ \
-            fus_state_error(state, __func__, "Could not pop " #fus_t " value from stack"); \
-            /* fus_value_detach(value, 1) ...???? */ \
-            return 1; \
-        } \
-        struct fus_value_t value_is = fus_value_bool(value.type == FUS_TYPE_##FUS_T); \
-        if(fus_state_stack_push(&state->stack, value_is)){ \
-            fus_state_error(state, __func__, "Could not push value to stack"); \
-            return 1; \
-        } \
-        fus_value_detach(value, 1); \
-        return 0; \
+        return fus_state_action(state, FUS_ACTION_IS##FUS_T, NULL); \
     } \
 
 
@@ -323,12 +290,6 @@ DEFINE_STATE_FUNCTIONS(VOID, void, int, v)
 DEFINE_STATE_FUNCTIONS(BOOL, bool, bool, b)
 DEFINE_STATE_FUNCTIONS(INT, int, int, i)
 DEFINE_STATE_FUNCTIONS(SYM, sym, int, y)
-DEFINE_STATE_FUNCTIONS(BIGINT, bigint, struct fus_bigint_t *, bi)
-DEFINE_STATE_FUNCTIONS(STR, str, struct fus_str_t *, s)
-DEFINE_STATE_FUNCTIONS(ARR, arr, struct fus_arr_t *, a)
-DEFINE_STATE_FUNCTIONS(ERR, err, struct fus_err_t *, e)
-DEFINE_STATE_FUNCTIONS(OBJ, obj, struct fus_obj_t *, o)
-DEFINE_STATE_FUNCTIONS(FUN, fun, struct fus_fun_t *, f)
 
 
 /*******

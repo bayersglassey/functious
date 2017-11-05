@@ -10,123 +10,65 @@
 
 
 
-/*********************
- * STATE STACK ENTRY *
- *********************/
-
-/* TODO: Don't worry about attach, detach in this low-level stuff.
-Let's make this stuff as simple as possible, and move all the refcount
-stuff into fus_state_t. (...?) */
-
-void fus_state_stack_entry_init(struct fus_state_stack_entry_t *entry){
-    entry->y = -1;
-    entry->value = fus_value_void(0);
-}
-
-void fus_state_stack_entry_cleanup(struct fus_state_stack_entry_t *entry){
-    if(entry == NULL)return;
-    fus_value_detach(entry->value, 1);
-    fus_state_stack_entry_init(entry);
-}
-
-void fus_state_stack_entry_get(struct fus_state_stack_entry_t *entry, struct fus_value_t *value_ptr){
-    *value_ptr = entry->value;
-    fus_value_attach(entry->value, 1);
-}
-
-void fus_state_stack_entry_set(struct fus_state_stack_entry_t *entry, struct fus_value_t value){
-    entry->value = value;
-    fus_value_attach(value, 1);
-}
-
-
-
 /***************
  * STATE STACK *
  ***************/
 
-/* TODO: Figure out the best way to set up entry names.
- * Push them one at a time? Specify them all along with a resize?
- */
-
 void fus_state_stack_init(struct fus_state_stack_t *stack){
-    stack->n_entries = 0;
-    stack->entries_size = 0;
-    stack->entries = NULL;
+    stack->n_values = 0;
+    stack->values_size = 0;
+    stack->values = NULL;
+}
+
+void fus_state_stack_clear(struct fus_state_stack_t *stack){
+    /* clears stack without deallocating the array of values */
+    for(int i = 0; i < stack->n_values; i++){
+        fus_value_detach(stack->values[i], 1);
+        stack->values[i] = fus_value_void(0);
+    }
+    stack->n_values = 0;
 }
 
 void fus_state_stack_cleanup(struct fus_state_stack_t *stack){
     if(stack == NULL)return;
-    for(int i = 0; i < stack->n_entries; i++){
-        fus_state_stack_entry_cleanup(&stack->entries[i]);
+    for(int i = 0; i < stack->n_values; i++){
+        fus_value_detach(stack->values[i], 1);
+        stack->values[i] = fus_value_void(0);
     }
-    free(stack->entries);
+    free(stack->values);
     fus_state_stack_init(stack);
 }
 
-int fus_state_stack_resize(struct fus_state_stack_t *stack, int new_n_entries){
-    int diff = new_n_entries - stack->n_entries;
+int fus_state_stack_resize(struct fus_state_stack_t *stack, int new_n_values){
+    int diff = new_n_values - stack->n_values;
 
     if(diff > 0){
-        /* reallocate stack->entries, doubling the length of its array until large enough */
+        /* reallocate stack->values, doubling the length of its array until large enough */
 
-        int new_entries_size = stack->n_entries || 1;
-        while(new_entries_size < new_n_entries)new_entries_size *= 2;
+        int new_values_size = stack->n_values || 1;
+        while(new_values_size < new_n_values)new_values_size *= 2;
 
-        struct fus_state_stack_entry_t *new_entries = realloc(
-            stack->entries, sizeof(*new_entries) * new_entries_size);
-        if(new_entries == NULL)return 1;
+        struct fus_value_t *new_values = realloc(
+            stack->values, sizeof(*new_values) * new_values_size);
+        if(new_values == NULL)return 1;
 
-        for(int i = stack->entries_size; i < new_entries_size; i++){
-            fus_state_stack_entry_init(&new_entries[i]);
+        for(int i = stack->values_size; i < new_values_size; i++){
+            new_values[i] = fus_value_void(0);
         }
 
-        stack->entries = new_entries;
-        stack->entries_size = new_entries_size;
+        stack->values = new_values;
+        stack->values_size = new_values_size;
     }
 
     if(diff < 0){
-        for(int i = stack->n_entries + diff; i < stack->n_entries; i++){
-            fus_state_stack_entry_cleanup(&stack->entries[i]);
+        for(int i = stack->n_values + diff; i < stack->n_values; i++){
+            fus_value_detach(stack->values[i], 1);
         }
     }
 
-    stack->n_entries = new_n_entries;
+    stack->n_values = new_n_values;
     return 0;
 }
-
-void fus_state_stack_get(struct fus_state_stack_t *stack, int i, struct fus_value_t *value_ptr){
-    fus_state_stack_entry_get(&stack->entries[i], value_ptr);
-}
-
-void fus_state_stack_set(struct fus_state_stack_t *stack, int i, struct fus_value_t value){
-    fus_state_stack_entry_set(&stack->entries[i], value);
-}
-
-int fus_state_stack_push(struct fus_state_stack_t *stack, struct fus_value_t value){
-    int old_n_entries = stack->n_entries;
-    int new_n_entries = old_n_entries + 1;
-    if(fus_state_stack_resize(stack, new_n_entries))return 1;
-    fus_state_stack_set(stack, new_n_entries - 1, value);
-    return 0;
-}
-
-int fus_state_stack_pop(struct fus_state_stack_t *stack, struct fus_value_t *value_ptr){
-    int old_n_entries = stack->n_entries;
-    if(old_n_entries < 1){
-        return 1;
-    }
-    int new_n_entries = old_n_entries - 1;
-    struct fus_value_t value = stack->entries[old_n_entries - 1].value;
-    fus_value_attach(value, 1);
-    if(fus_state_stack_resize(stack, new_n_entries)){
-        fus_value_detach(value, 1);
-        return 1;
-    }
-    *value_ptr = value;
-    return 0;
-}
-
 
 bool fus_state_stack_match_signature(struct fus_state_stack_t *stack, const char *signature){
     /*
@@ -136,24 +78,24 @@ bool fus_state_stack_match_signature(struct fus_state_stack_t *stack, const char
     */
     char c;
     for(int i = 0; c = signature[i], c != '\0'; i++){
-        if(i >= stack->n_entries)return false;
+        if(i >= stack->n_values)return false;
         enum fus_type_e type = fus_type_from_c(c);
-        struct fus_state_stack_entry_t entry = stack->entries[stack->n_entries - 1 - i];
-        if(c != '*' && type != entry.value.type)return false;
+        struct fus_value_t value = stack->values[stack->n_values - 1 - i];
+        if(c != '*' && type != value.type)return false;
     }
     return true;
 }
 
 void fus_state_stack_print_signature(FILE *file, struct fus_state_stack_t *stack){
-    for(int i = stack->n_entries - 1; i >= 0; i--){
-        struct fus_state_stack_entry_t entry = stack->entries[i];
-        fputc(fus_type_to_c(entry.value.type), file);
+    for(int i = stack->n_values - 1; i >= 0; i--){
+        struct fus_value_t value = stack->values[i];
+        fputc(fus_type_to_c(value.type), file);
     }
 }
 
 void fus_state_stack_print(FILE *file, struct fus_state_stack_t *stack){
     fprintf(file, "state_stack");
     if(stack == NULL){fprintf(file, " NULL"); return;}
-    fprintf(file, " %i / %i entries", stack->n_entries, stack->entries_size);
+    fprintf(file, " %i / %i values", stack->n_values, stack->values_size);
 }
 

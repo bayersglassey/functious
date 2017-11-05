@@ -7,6 +7,7 @@
 #include "util/util.h"
 #include "util/string_utils.h"
 #include "state.h"
+#include "code.h"
 #include "value.h"
 #include "nametable.h"
 
@@ -58,7 +59,7 @@ void fus_state_test_title(const char *title){
  * TEST SUITE *
  **************/
 
-int fus_state_test_suite(){
+int fus_state_test_suite1(){
     struct fus_nametable_t *nametable = fus_nametable_create();
     struct fus_state_t state;
 
@@ -178,4 +179,28 @@ int fus_state_test_suite(){
 
     return 0;
 }
+
+int fus_state_test_suite2(){
+    struct fus_nametable_t *nametable = fus_nametable_create();
+    struct fus_state_t state;
+    fus_state_init(&state, stderr, nametable);
+
+    struct fus_code_t code;
+    fus_code_init(&code);
+
+    fus_code_push_action(&code, FUS_ACTION_NONE);
+    fus_code_push_arg(&code, 5);
+
+    //fus_state_push_frame(&state, &code, NULL);
+    //struct fus_frame_t *frame = &state.frames[0];
+
+    return 0;
+}
+
+int fus_state_test_suite(){
+    // RET_IF_NZ(fus_state_test_suite1());
+    RET_IF_NZ(fus_state_test_suite2());
+    return 0;
+}
+
 

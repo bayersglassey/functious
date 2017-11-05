@@ -34,6 +34,14 @@ struct fus_code_t {
     union fus_codepoint_u *codepoints;
 };
 
+
 union fus_codepoint_u fus_codepoint_none();
+
+void fus_code_init(struct fus_code_t *code);
+void fus_code_cleanup(struct fus_code_t *code);
+
+int fus_code_push_codepoint(struct fus_code_t *code, union fus_codepoint_u codepoint);
+int fus_code_push_action(struct fus_code_t *code, enum fus_action_e action);
+int fus_code_push_arg(struct fus_code_t *code, int arg);
 
 #endif

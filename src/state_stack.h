@@ -23,7 +23,7 @@ int fus_state_stack_push(struct fus_state_stack_t *stack, struct fus_value_t val
 int fus_state_stack_pop(struct fus_state_stack_t *stack, struct fus_value_t *value_ptr);
 void fus_state_stack_get(struct fus_state_stack_t *stack, int i, struct fus_value_t *value_ptr);
 void fus_state_stack_set(struct fus_state_stack_t *stack, int i, struct fus_value_t value);
-bool fus_state_stack_match_signature(struct fus_state_stack_t *stack, const char *s);
+bool fus_state_stack_match_signature(struct fus_state_stack_t *stack, int signature_len, const char *signature);
 void fus_state_stack_print_signature(FILE *file, struct fus_state_stack_t *stack);
 void fus_state_stack_print(FILE *file, struct fus_state_stack_t *stack);
 

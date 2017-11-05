@@ -70,15 +70,15 @@ int fus_state_stack_resize(struct fus_state_stack_t *stack, int new_n_values){
     return 0;
 }
 
-bool fus_state_stack_match_signature(struct fus_state_stack_t *stack, const char *signature){
+bool fus_state_stack_match_signature(struct fus_state_stack_t *stack, int signature_len, const char *signature){
     /*
-        Expects a stack signature, that is, a string s whose characters
+        Expects a stack signature, that is, a string whose characters
         represent types.
         The string represents the stack (with TOS at right).
     */
-    char c;
-    for(int i = 0; c = signature[i], c != '\0'; i++){
-        if(i >= stack->n_values)return false;
+    if(signature_len > stack->n_values)return false;
+    for(int i = 0; i < signature_len; i++){
+        char c = signature[signature_len - 1 - i];
         enum fus_type_e type = fus_type_from_c(c);
         struct fus_value_t value = stack->values[stack->n_values - 1 - i];
         if(c != '*' && type != value.type)return false;
@@ -87,7 +87,7 @@ bool fus_state_stack_match_signature(struct fus_state_stack_t *stack, const char
 }
 
 void fus_state_stack_print_signature(FILE *file, struct fus_state_stack_t *stack){
-    for(int i = stack->n_values - 1; i >= 0; i--){
+    for(int i = 0; i < stack->n_values; i++){
         struct fus_value_t value = stack->values[i];
         fputc(fus_type_to_c(value.type), file);
     }

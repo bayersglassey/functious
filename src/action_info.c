@@ -147,7 +147,7 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
 
     FUS_ACTION_INFO_INIT(DUP, "%dup", "*", "00", NULL)
     FUS_ACTION_INFO_INIT(DROP, "%drop", "*", "", NULL)
-    FUS_ACTION_INFO_INIT(SWAP, "%swap", "**", "10", NULL)
+    FUS_ACTION_INFO_INIT(SWAP, "%swap", "**", "01", NULL)
     FUS_ACTION_INFO_INIT(NIP, "%nip", "**", "0", NULL)
     FUS_ACTION_INFO_INIT(TUCK, "%tuck", "**", "010", NULL)
     FUS_ACTION_INFO_INIT(OVER, "%over", "**", "101", NULL)
@@ -156,10 +156,10 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(INT_ADD, "++", "ii", "1", &fus_action_callback_int_add)
 
     FUS_ACTION_INFO_INIT(ARR_LEN, "%len", "a", "i", &fus_action_callback_arr_len)
-    FUS_ACTION_INFO_INIT(ARR_PUSH_L, "=<<", "*a", "1", &fus_action_callback_arr_push_l)
-    FUS_ACTION_INFO_INIT(ARR_POP_L,   "<<", "a", "*0", &fus_action_callback_arr_pop_l )
-    FUS_ACTION_INFO_INIT(ARR_PUSH_R, "=>>", "*a", "1", &fus_action_callback_arr_push_r)
-    FUS_ACTION_INFO_INIT(ARR_POP_R,   ">>", "a", "*0", &fus_action_callback_arr_pop_r )
+    FUS_ACTION_INFO_INIT(ARR_PUSH_L, "=<<", "a*", "1", &fus_action_callback_arr_push_l)
+    FUS_ACTION_INFO_INIT(ARR_POP_L,   "<<", "a", "0*", &fus_action_callback_arr_pop_l )
+    FUS_ACTION_INFO_INIT(ARR_PUSH_R, "=>>", "a*", "1", &fus_action_callback_arr_push_r)
+    FUS_ACTION_INFO_INIT(ARR_POP_R,   ">>", "a", "0*", &fus_action_callback_arr_pop_r )
 
     for(int i = 0; i < FUS_ACTIONS; i++){
         fus_action_info_print(stdout, &action_infos[i]); printf("\n");

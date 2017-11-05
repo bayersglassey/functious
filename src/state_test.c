@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <string.h>
 
 #include "util/util.h"
 #include "util/string_utils.h"
@@ -38,8 +39,8 @@ void fus_state_test_title(const char *title){
 #define TEST_POP_FAIL(CTYPE, FUSTYPE) { \
     int e; CTYPE i; \
     e=fus_state_pop_##FUSTYPE(&state, &i); \
-    printf("%i POPPED " #FUSTYPE " (EXPECT FAIL)   ", e); \
-    if(!e){printf("*** FAIL\n"); return 1;} \
+    printf("%i POPPED " #FUSTYPE " EXPECTED ERR CODE 2   ", e); \
+    if(e != 2){printf("*** FAIL\n"); return 1;} \
     else{printf("OK\n");} \
     fus_state_reset_errors(&state); \
 } \
@@ -48,7 +49,7 @@ void fus_state_test_title(const char *title){
     printf("MATCHED STACK ["); \
     fus_state_stack_print_signature(stdout, &state.stack); \
     printf("] AGAINST [%s]   ", s); \
-    if(!fus_state_stack_match_signature(&state.stack, s)){printf("*** FAIL\n"); return 1;} \
+    if(!fus_state_stack_match_signature(&state.stack, strlen(s), s)){printf("*** FAIL\n"); return 1;} \
     else{printf("OK\n");} \
 } \
 
@@ -77,7 +78,7 @@ int fus_state_test_suite(){
     fus_state_push_int(&state, 3);
 
     fus_state_repr(stdout, &state, 2, 0, true); printf("\n");
-    TEST_SIGNATURE("ivbbii");
+    TEST_SIGNATURE("iibbvi");
 
     TEST_POP(int, int, "%i", 3);
     TEST_POP(void, int, "%i", 0);

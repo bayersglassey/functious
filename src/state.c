@@ -125,7 +125,7 @@ int fus_state_action(struct fus_state_t *state, enum fus_action_e action, union 
 
     /* Make sure stack has correct signature */
     {
-        bool match = fus_state_stack_match_signature(stack, signature_in);
+        bool match = fus_state_stack_match_signature(stack, signature_in_len, signature_in);
         if(!match){
             fus_state_error(state, __func__, "Stack signature mismatch");
             return 1;
@@ -152,7 +152,7 @@ int fus_state_action(struct fus_state_t *state, enum fus_action_e action, union 
     {
         if(DEBUG_STATE_ACTION){printf("~ SETTING OUTS:\n");}
         for(int i = 0; i < signature_out_len; i++){
-            char c = signature_out[i];
+            char c = signature_out[signature_out_len - 1 - i];
             struct fus_value_t value;
             if(c >= '0' && c <= '9'){
                 int in_i = c - '0';

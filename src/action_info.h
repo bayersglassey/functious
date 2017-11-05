@@ -5,8 +5,9 @@
 
 
 struct fus_state_t;
+struct fus_frame_t;
 
-typedef int fus_action_callback_f(struct fus_state_t *state,
+typedef int fus_action_callback_f(struct fus_state_t *state, struct fus_frame_t *frame,
     struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args);
 
 

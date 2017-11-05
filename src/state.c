@@ -15,6 +15,49 @@
 
 
 /*******************
+ * FRAME INTERNALS *
+ *******************/
+
+void fus_frame_init(struct fus_frame_t *frame, struct fus_code_t *code, struct fus_state_stack_t *upval_env){
+    if(frame == NULL)return;
+    frame->code = code;
+    fus_state_stack_init(&frame->stack);
+    fus_state_stack_init(&frame->var_env);
+    if(upval_env != NULL){
+        frame->upval_env = *upval_env;
+    }else{
+        fus_state_stack_init(&frame->upval_env);
+    }
+}
+
+void fus_frame_cleanup(struct fus_frame_t *frame){
+    if(frame == NULL)return;
+    fus_state_stack_cleanup(&frame->stack);
+    fus_state_stack_cleanup(&frame->var_env);
+    // fus_state_stack_cleanup(&frame->upval_env);
+}
+
+void fus_frame_clear(struct fus_frame_t *frame){
+    if(frame == NULL)return;
+    fus_state_stack_clear(&frame->stack);
+    fus_state_stack_clear(&frame->var_env);
+    // fus_state_stack_clear(&frame->upval_env);
+}
+
+void fus_frame_print(struct fus_frame_t *frame, FILE *file){
+    fprintf(file, "frame");
+    if(frame == NULL){fprintf(file, " NULL"); return;}
+    fprintf(file, " stack=(");
+    fus_state_stack_print(file, &frame->stack);
+    fprintf(file, ") var_env=(");
+    fus_state_stack_print(file, &frame->var_env);
+    fprintf(file, ") upval_env=(");
+    fus_state_stack_print(file, &frame->upval_env);
+    fprintf(file, ")");
+}
+
+
+/*******************
  * STATE INTERNALS *
  *******************/
 
@@ -23,20 +66,20 @@ void fus_state_init(struct fus_state_t *state, FILE *stderr, struct fus_nametabl
     if(state == NULL)return;
     state->stderr = stderr;
     state->nametable = nametable;
-    fus_state_reset_errors(state);
-    fus_state_stack_init(&state->stack);
-    fus_state_stack_init(&state->var_env);
-    fus_state_stack_init(&state->upval_env);
 
+    state->n_frames = 0;
+    state->frames_size = 0;
+    state->frames = NULL;
+
+    fus_state_reset_errors(state);
     fus_action_infos_init(state->action_infos);
 }
 
 void fus_state_cleanup(struct fus_state_t *state){
     if(state == NULL)return;
-    fus_state_stack_cleanup(&state->stack);
-    fus_state_stack_cleanup(&state->var_env);
-    fus_state_stack_cleanup(&state->upval_env);
-
+    for(int i = 0; i < state->n_frames; i++){
+        fus_frame_cleanup(&state->frames[i]);
+    }
     fus_action_infos_cleanup(state->action_infos);
 }
 
@@ -49,14 +92,26 @@ void fus_state_print(struct fus_state_t *state, FILE *file){
             string_or_NULL(state->last_error)
         );
     }
-    fprintf(file, " stack=(");
-    fus_state_stack_print(file, &state->stack);
-    fprintf(file, ") var_env=(");
-    fus_state_stack_print(file, &state->var_env);
-    fprintf(file, ") upval_env=(");
-    fus_state_stack_print(file, &state->upval_env);
-    fprintf(file, ")");
+    for(int i = 0; i < state->n_frames; i++){
+        fprintf(file, " ");
+        fus_frame_print(&state->frames[i], file);
+    }
 }
+
+
+int fus_state_push_frame(struct fus_state_t *state, struct fus_code_t *code, struct fus_state_stack_t *upval_env){
+    int new_n_frames = state->n_frames + 1;
+    if(new_n_frames > state->frames_size){
+        struct fus_frame_t *new_frames = realloc(state->frames, sizeof(*new_frames) * new_n_frames);
+        if(new_frames == NULL)return 1;
+        state->frames = new_frames;
+        state->frames_size = new_n_frames;
+    }
+    state->n_frames = new_n_frames;
+    fus_frame_init(&state->frames[new_n_frames - 1], code, upval_env);
+    return 0;
+}
+
 
 void fus_state_error(struct fus_state_t *state, const char *caller, const char *error){
     state->n_errors += 1;
@@ -91,10 +146,13 @@ const char *fus_state_pop_last_error(struct fus_state_t *state){
  ********/
 
 void fus_state_repr(FILE *f, struct fus_state_t *state, int indent, int depth, bool is_fusb){
+    if(state->n_frames <= 0)return;
+    struct fus_frame_t *frame = &state->frames[state->n_frames - 1];
+
     if(!indent)fus_repr_tabs(f, indent, depth);
-    for(int i = 0; i < state->stack.n_values; i++){
+    for(int i = 0; i < frame->stack.n_values; i++){
         if(i > 0)fus_repr_separator(f, indent, depth);
-        fus_value_repr(f, state->stack.values[i], indent, 0, is_fusb);
+        fus_value_repr(f, frame->stack.values[i], indent, 0, is_fusb);
     }
 }
 
@@ -106,7 +164,13 @@ void fus_state_repr(FILE *f, struct fus_state_t *state, int indent, int depth, b
 #define DEBUG_STATE_ACTION false
 
 int fus_state_action(struct fus_state_t *state, enum fus_action_e action, union fus_codepoint_u *args){
-    struct fus_state_stack_t *stack = &state->stack;
+    if(state->n_frames <= 0){
+        fprintf(stderr, "%s: state has no frames\n", __func__);
+        return 2;
+    }
+    struct fus_frame_t *frame = &state->frames[state->n_frames - 1];
+
+    struct fus_state_stack_t *stack = &frame->stack;
     struct fus_action_info_t *action_info = &state->action_infos[action];
 
     int signature_in_len = action_info->signature_in_len;
@@ -143,7 +207,7 @@ int fus_state_action(struct fus_state_t *state, enum fus_action_e action, union 
         }
     }
 
-    /* Resize state->stack to whatever it's supposed to be, without doing any detaches... */
+    /* Resize frame->stack to whatever it's supposed to be, without doing any detaches... */
     {
         RET_IF_NZ(fus_state_stack_resize(stack, stack->n_values - signature_in_len + signature_out_len));
     }
@@ -170,7 +234,7 @@ int fus_state_action(struct fus_state_t *state, enum fus_action_e action, union 
 
     /* Call the callback */
     if(action_info->callback != NULL){
-        RET_IF_NZ((*action_info->callback)(state, ins, outs, args))
+        RET_IF_NZ((*action_info->callback)(state, frame, ins, outs, args))
     }
 
     /* Detach the "ins" */
@@ -227,7 +291,12 @@ int fus_state_over(struct fus_state_t *state){
  *****************/
 
 int fus_state_vars_resize(struct fus_state_t *state, int n_vars){
-    if(fus_state_stack_resize(&state->var_env, n_vars)){
+    if(state->n_frames <= 0){
+        fprintf(stderr, "%s: state has no frames\n", __func__);
+        return 2;
+    }
+    struct fus_frame_t *frame = &state->frames[state->n_frames - 1];
+    if(fus_state_stack_resize(&frame->var_env, n_vars)){
         fus_state_error(state, __func__, "Could not resize var_env");
         return 1;
     }
@@ -264,11 +333,16 @@ int fus_state_setvar(struct fus_state_t *state, int i){
     } \
     \
     int fus_state_pop_##fus_t(struct fus_state_t *state, t_uu *uu){ \
-        if(state->stack.n_values <= 0){ \
+        if(state->n_frames <= 0){ \
+            fprintf(stderr, "Cannot pop " #fus_t " from state with no frames\n"); \
+            return 4; \
+        } \
+        struct fus_frame_t *frame = &state->frames[state->n_frames - 1]; \
+        if(frame->stack.n_values <= 0){ \
             fprintf(stderr, "Cannot pop " #fus_t " from empty stack\n"); \
             return 2; \
         } \
-        struct fus_value_t value = state->stack.values[state->stack.n_values - 1]; \
+        struct fus_value_t value = frame->stack.values[frame->stack.n_values - 1]; \
         if(value.type != FUS_TYPE_##FUS_T){ \
             fprintf(stderr, "Popped a non-" #fus_t " value [%c]\n", fus_type_to_c(value.type)); \
             return 3; \

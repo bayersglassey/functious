@@ -34,83 +34,83 @@ void fus_action_info_print(FILE *f, struct fus_action_info_t *action_info){
 
 
 
-int fus_action_callback_mkvoid(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_mkvoid(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     outs[0].u.v = args[0].arg; return 0;
 }
-int fus_action_callback_mkbool(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_mkbool(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     outs[0].u.b = args[0].arg; return 0;
 }
-int fus_action_callback_mkint(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_mkint(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     outs[0].u.i = args[0].arg; return 0;
 }
-int fus_action_callback_mksym(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_mksym(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     outs[0].u.y = args[0].arg; return 0;
 }
 
-int fus_action_callback_isvoid(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_isvoid(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     outs[0].u.b = ins[0].type == FUS_TYPE_VOID; return 0;
 }
-int fus_action_callback_isbool(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_isbool(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     outs[0].u.b = ins[0].type == FUS_TYPE_BOOL; return 0;
 }
-int fus_action_callback_isint(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_isint(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     outs[0].u.b = ins[0].type == FUS_TYPE_INT; return 0;
 }
-int fus_action_callback_issym(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_issym(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     outs[0].u.b = ins[0].type == FUS_TYPE_SYM; return 0;
 }
 
-int fus_action_callback_getvar(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_getvar(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     int i = args[0].arg;
     if(i < 0){
         fprintf(stderr, "Could not get negative var -%i\n", i);
         return 2;
-    }else if(i >= state->var_env.n_values){
-        fprintf(stderr, "Could not get var %i of var_env with only %i values\n", i, state->var_env.n_values);
+    }else if(i >= frame->var_env.n_values){
+        fprintf(stderr, "Could not get var %i of var_env with only %i values\n", i, frame->var_env.n_values);
         return 2;
     }
-    outs[0] = state->var_env.values[i];
+    outs[0] = frame->var_env.values[i];
     fus_value_attach(outs[0], 1);
     return 0;
 }
-int fus_action_callback_setvar(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_setvar(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     int i = args[0].arg;
     if(i < 0){
         fprintf(stderr, "Could not set negative var -%i\n", i);
         return 2;
-    }else if(i >= state->var_env.n_values){
-        fprintf(stderr, "Could not set var %i of var_env with only %i values\n", i, state->var_env.n_values);
+    }else if(i >= frame->var_env.n_values){
+        fprintf(stderr, "Could not set var %i of var_env with only %i values\n", i, frame->var_env.n_values);
         return 2;
     }
-    fus_value_detach(state->var_env.values[i], 1);
-    state->var_env.values[i] = ins[0];
+    fus_value_detach(frame->var_env.values[i], 1);
+    frame->var_env.values[i] = ins[0];
     fus_value_attach(ins[0], 1);
     return 0;
 }
 
 
-int fus_action_callback_int_literal(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_int_literal(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     outs[0].u.i = args[0].arg; return 0;
 }
 
-int fus_action_callback_int_add(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_int_add(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     outs[0].u.i += ins[0].u.i; return 0;
 }
 
-int fus_action_callback_arr_len(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_arr_len(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     outs[0].u.i = fus_arr_len(ins[0].u.a); return 0;
 }
-int fus_action_callback_arr_push_l(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_arr_push_l(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     return fus_arr_alloc(&outs[0].u.a) || fus_arr_push_l(outs[0].u.a, ins[0]);
 }
-int fus_action_callback_arr_pop_l (struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_arr_pop_l (struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     if(fus_arr_len(outs[1].u.a) == 0){/* outs[0] = fus_value_void(0); */ outs[1] = fus_value_void(0);};
     return fus_arr_pop_l(outs[1].u.a, &outs[0]);
 }
-int fus_action_callback_arr_push_r(struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_arr_push_r(struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     return fus_arr_alloc(&outs[0].u.a) || fus_arr_push_r(outs[0].u.a, ins[0]);
 }
-int fus_action_callback_arr_pop_r (struct fus_state_t *state, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
+int fus_action_callback_arr_pop_r (struct fus_state_t *state, struct fus_frame_t *frame, struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args){
     if(fus_arr_len(outs[1].u.a) == 0){/* outs[0] = fus_value_void(0); */ outs[1] = fus_value_void(0);};
     return fus_arr_pop_r(outs[1].u.a, &outs[0]);
 }

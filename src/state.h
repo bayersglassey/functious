@@ -8,15 +8,25 @@
 #include "action_info.h"
 #include "value.h"
 
+struct fus_frame_t {
+    /* stack and var_env are owned by this frame; code and upval_env are references.
+     * upval_env is a "reference" in the sense that it's copied over by value, and
+     * then never modified.
+     * !!! The effects of that on value refcounts needs to be thought out... */
+    struct fus_code_t *code;
+    struct fus_state_stack_t stack;
+    struct fus_state_stack_t var_env;
+    struct fus_state_stack_t upval_env;
+};
 
 struct fus_state_t {
     FILE *stderr;
     struct fus_nametable_t *nametable;
-    struct fus_state_stack_t stack;
-    struct fus_state_stack_t var_env;
-    struct fus_state_stack_t upval_env;
-
     struct fus_action_info_t action_infos[FUS_ACTIONS];
+
+    int n_frames;
+    int frames_size;
+    struct fus_frame_t *frames;
 
     int n_errors;
     const char *last_error;
@@ -26,9 +36,15 @@ struct fus_state_t {
 
 
 
+void fus_frame_init(struct fus_frame_t *frame, struct fus_code_t *code, struct fus_state_stack_t *upval_env);
+void fus_frame_cleanup(struct fus_frame_t *frame);
+void fus_frame_print(struct fus_frame_t *frame, FILE *file);
+
 void fus_state_init(struct fus_state_t *state, FILE *stderr, struct fus_nametable_t *nametable);
 void fus_state_cleanup(struct fus_state_t *state);
 void fus_state_print(struct fus_state_t *state, FILE *file);
+
+int fus_state_push_frame(struct fus_state_t *state, struct fus_code_t *code, struct fus_state_stack_t *upval_env);
 
 void fus_state_reset_errors(struct fus_state_t *state);
 

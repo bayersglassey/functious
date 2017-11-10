@@ -1,19 +1,12 @@
 #ifndef _FUS_OBJ_H_
 #define _FUS_OBJ_H_
 
+#include "arr.h"
+#include "value.h"
 
-struct fus_obj_type_t {
-    int refcount;
-    int n_ys;
-    int *ys;
-};
-
-struct fus_obj_t {
-    int refcount;
-    struct fus_obj_type_t *type;
-    int n_values;
-    struct fus_value_t *values;
-};
-
+int fus_obj_get_int(struct fus_arr_t *a, int i, int *y, struct fus_value_t *value){
+int fus_obj_get_sym(struct fus_arr_t *a, int *i, int y, struct fus_value_t *value){
+int fus_obj_set_int(struct fus_arr_t **a_ptr, int i, int *y, struct fus_value_t value){
+int fus_obj_set_sym(struct fus_arr_t **a_ptr, int *i, int y, struct fus_value_t value){
 
 #endif

@@ -66,9 +66,7 @@ void fus_stream_init(struct fus_stream_t *stream){
     stream->s = NULL;
 }
 
-int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s, struct fus_arr_t **code){
-    fus_compiler_push_frame(compiler);
-
+int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
     int y_literal = fus_nametable_get_y(compiler->nametable, "LITERAL", 7);
     int y_getvar = fus_nametable_get_y(compiler->nametable, "GETVAR", 6);
     int y_setvar = fus_nametable_get_y(compiler->nametable, "SETVAR", 6);
@@ -119,7 +117,6 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s, struct 
         }
     }
 
-    *code = fus_compiler_pop_frame(compiler);
     return 0;
 }
 

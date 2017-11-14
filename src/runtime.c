@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+#include "util/util.h"
 #include "value.h"
 #include "arr.h"
 #include "obj.h"
@@ -67,4 +68,33 @@ void fus_runtime_pop_frame(struct fus_runtime_t *runtime){
     runtime->frame = old_frame->parent;
 }
 
+int fus_runtime_step(struct fus_runtime_t *runtime){
+    struct fus_arr_t *code = runtime->frame->code;
+    int code_index = runtime->frame->code_index;
+    int action = fus_arr_get(code, code_index).u.y;
+
+    // fus_runtime_action(runtime, fus_arr, &code->values[code->values_start]);
+    runtime->frame->code_index++;
+
+    return 0;
+}
+
+int fus_runtime_run(struct fus_runtime_t *runtime){
+    struct fus_arr_t *code = runtime->frame->code;
+    int code_len = fus_arr_len(code);
+    int code_index = runtime->frame->code_index;
+
+    printf("RUNNING CODE: ");
+    for(int i = code_index; i < code_len; i++){
+        fus_value_repr(stdout, runtime->nametable, fus_arr_get(code, i), 0, 0, true);
+        printf(" ");
+    }
+    printf("\n");
+
+    while(runtime->frame->code_index < code_len){
+        RET_IF_NZ(fus_runtime_step(runtime));
+    }
+
+    return 0;
+}
 

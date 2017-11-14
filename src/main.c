@@ -20,24 +20,19 @@ int main(int n_args, char *args[]){
     struct fus_compiler_t *compiler = fus_compiler_create(action_infos, nametable);
     struct fus_runtime_t *runtime = fus_runtime_create(action_infos, nametable);
 
+    if(fus_compiler_push_frame(compiler)){printf("%s: %i: ERROR\n", __func__, __LINE__); return 1;}
+    if(fus_runtime_push_frame(runtime, 0, 0, compiler->frame->code)){printf("%s: %i: ERROR\n", __func__, __LINE__); return 1;}
+
     while(1){
         char line_buffer[200];
         char *line = fgets(line_buffer, 200, stdin);
-        struct fus_arr_t *code;
-
-        /* TODO: compile() right now pushes & pops a frame for us.
-        We should control that instead, so same frame is used for entire REPL session.
-        Same thing goes for the runtime, and its frame's vars/upvals should be updated
-        by those of the compiler after each compile().
-        And then we're ready to have runtime.run()!.. */
-        if(fus_compiler_compile(compiler, line, &code)){printf("%s: ERROR\n", __func__); break;}
-
-        struct fus_value_t code_value = fus_value_arr();
-        code_value.u.a = code;
-        printf("CODE: "); fus_value_repr(stdout, nametable, code_value, 0, 0, true); printf("\n");
-        fus_arr_cleanup(code);
-        free(code);
+        if(fus_compiler_compile(compiler, line)){printf("%s: %i: ERROR\n", __func__, __LINE__); return 1;}
+        if(fus_runtime_run(runtime)){printf("%s: %i: ERROR\n", __func__, __LINE__); return 1;}
     }
 
+    fus_runtime_pop_frame(runtime);
+    fus_compiler_pop_frame(compiler);
+
+    printf("OK\n");
     return 0;
 }

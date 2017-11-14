@@ -188,7 +188,7 @@ void fus_value_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_value
         case FUS_TYPE_VOID: fprintf(f, "%s", "%void"); return;
         case FUS_TYPE_BOOL: fprintf(f, "%s", value.u.b? "%true": "%false"); return;
         case FUS_TYPE_INT: fprintf(f, "%i", value.u.i); return;
-        case FUS_TYPE_SYM: fprintf(f, "%s", fus_nametable_get_name(nametable, value.u.y)); return;
+        case FUS_TYPE_SYM: fprintf(f, "`%s", fus_nametable_get_name(nametable, value.u.y)); return;
         default: fprintf(f, "<UNKNOWN: %i>", value.type); return;
     }
 }

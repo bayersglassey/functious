@@ -10,7 +10,16 @@ struct fus_arr_t {
     struct fus_value_t *values;
 };
 
+void fus_arr_init(struct fus_arr_t *a);
+void fus_arr_cleanup(struct fus_arr_t *a);
+void fus_arr_attach(struct fus_arr_t *a, int refcount);
+bool fus_arr_detach(struct fus_arr_t *a, int refcount);
+int fus_arr_alloc(struct fus_arr_t **a_ptr);
+
 void fus_arr_debug_repr(FILE *f, struct fus_arr_t *a, int indent, int depth, bool is_fusb);
+void fus_arr_repr(FILE *f, struct fus_arr_t *a, int indent, int depth, bool is_fusb);
+
+
 
 int fus_arr_len(struct fus_arr_t *a);
 int fus_arr_get(struct fus_arr_t *a, int i, struct fus_value_t *value_ptr);

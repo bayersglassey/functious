@@ -1,0 +1,48 @@
+
+state: $
+    nametable = nametable: $
+        entries = '
+            entry: $
+                type = `normal
+                name = ""
+            entry: $
+                type = `normal
+                name = "x"
+        nodes = '
+            node: $
+                char = *
+                entry = 0
+            node: $
+                char = "x"
+                next = '
+                    node: $
+                        char = *
+                        entry = 1
+    frames = '
+        frame: $
+            code_index = 0
+            code = $
+                upval_names = '(`z)
+                var_names = '(`x `y)
+                codepoints = '()
+            stack = '(1 2 3)
+            upval_names = '(`z)
+            upvals = '(4)
+            var_names = '(`x `y)
+            vars = '(5 6)
+
+template: $
+    upval_names = '(`z)
+    var_names = '(`x `y)
+    codepoints = '
+        `ARR_POP_L `SETVAR 0
+        `ARR_POP_L `SETVAR 1
+        `DROP
+        `GETVAR 0 `GETVAR 1 `ADD `GETUPVAL 0 `ADD
+
+lambda: $
+    template: $(...)
+    upvals = '(4)
+
+'(`MKLAMBDA var_indices: '(0) upval_indices: '(0 1) template: $(...))
+

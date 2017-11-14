@@ -27,6 +27,10 @@ struct fus_nametable_t *fus_nametable_create(){
     nametable->n_syms = 0;
     nametable->sym_names = NULL;
     nametable->sym_names_size = 0;
+
+    /* Add the empty name "" to guarantee that it has index 0 */
+    if(fus_nametable_get(nametable, "", 0) == NULL)return NULL;
+
     return nametable;
 }
 
@@ -104,39 +108,25 @@ int fus_nametable_add(struct fus_nametable_t *table, const char *name, int name_
 
 struct fus_nametable_node_t *fus_nametable_get(struct fus_nametable_t *table, const char *name, int name_len){
 
-    // If the nametable's names are null-temrinated, they use an extra node, which
-    // is vaguely wasteful.
-    // On the other hand, it allows us to use the empty string as a name, which might
-    // be useful.
-    #define NAMETABLE_NAMES_NULL_TERMINATED 1
-
-    #if NAMETABLE_NAMES_NULL_TERMINATED
-        #define AT_END_OF_NAME(name_i, name_len) (name_i) >= (name_len)
-    #else
-        #define AT_END_OF_NAME(name_i, name_len) (name_i)+1 >= (name_len)
-    #endif
+    /* NOTE: nametable names are null-terminated (which allows us to use the empty string as a name) */
 
     struct fus_nametable_node_t **node_ptr = &table->nodes;
     int name_i = 0;
     while(1){
-        #if NAMETABLE_NAMES_NULL_TERMINATED
-            char c = (name_i >= name_len)? '\0' : name[name_i];
-        #else
-            char c = name[name_i];
-        #endif
+        char c = (name_i >= name_len)? '\0' : name[name_i];
         struct fus_nametable_node_t *node = *node_ptr;
         if(node == NULL){
             node = fus_nametable_node_create(c);
             if(node == NULL)return NULL;
             *node_ptr = node;
-            if(AT_END_OF_NAME(name_i, name_len)){
+            if(name_i >= name_len){
                 if(fus_nametable_add(table, name, name_len, node))return NULL;
                 return node;
             }
             node_ptr = &node->hit;
             name_i++;
         }else if(node->c == c){
-            if(AT_END_OF_NAME(name_i, name_len))return node;
+            if(name_i >= name_len)return node;
             node_ptr = &node->hit;
             name_i++;
         }else{

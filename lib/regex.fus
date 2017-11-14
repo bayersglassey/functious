@@ -29,8 +29,8 @@ Stream = $
         str
         start = 0
         end = %len @ str
-    len = stream: s -> s .end -- s .start
-    head = stream: s -> s .str .& s .start
+    len = stream: s -> s .end -- (s .start)
+    head = stream: s -> s .str ^ (s .start)
     tail = stream: s -> s .
         start = _ ++ 1
 
@@ -53,7 +53,7 @@ empty = regex:
 # CORE NODE-BUILDING FUNCTIONS
 
 exact = %str: str ->
-    c = str .& 0
+    c = str ^ 0
     => node:
         regex: next -> regex:
             stream: stream ->
@@ -62,9 +62,10 @@ exact = %str: str ->
                 ; Stream .head @ stream != c ?
                     results: '()
                 ; stream = Stream .tail @ stream
-                => results: ' $
-                    regex = next
-                    stream
+                => results: '
+                    $
+                        regex = next
+                        stream
 
 seq = nodes -> node:
     regex: next -> regex:

@@ -1,7 +1,0 @@
-
-"abc" "abc" == %assert
-"abc" "ABC" == ! %assert
-
-# conversion between str and arr:
-("ASD" %str2arr) (' 65 =>> 83 =>> 68 =>>) == %assert
-((' 65 =>> 83 =>> 68 =>>) %arr2str) "ASD" == %assert

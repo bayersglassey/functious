@@ -27,8 +27,8 @@ struct fus_nametable_t {
 
 struct fus_nametable_t *fus_nametable_create();
 void fus_nametable_destroy(struct fus_nametable_t *nametable);
-int fus_nametable_add(struct fus_nametable_t *table, const char *name, int name_len, struct fus_nametable_node_t *node);
-struct fus_nametable_node_t *fus_nametable_get(struct fus_nametable_t *table, const char *name, int name_len);
+int fus_nametable_get_y(struct fus_nametable_t *table, const char *name, int name_len);
+const char *fus_nametable_get_name(struct fus_nametable_t *table, int y);
 
 
 #endif

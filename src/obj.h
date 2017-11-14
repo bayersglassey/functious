@@ -4,9 +4,9 @@
 #include "arr.h"
 #include "value.h"
 
-int fus_obj_get_int(struct fus_arr_t *a, int i, int *y, struct fus_value_t *value){
-int fus_obj_get_sym(struct fus_arr_t *a, int *i, int y, struct fus_value_t *value){
-int fus_obj_set_int(struct fus_arr_t **a_ptr, int i, int *y, struct fus_value_t value){
-int fus_obj_set_sym(struct fus_arr_t **a_ptr, int *i, int y, struct fus_value_t value){
+int fus_obj_get_int(struct fus_arr_t *a, int i, int *y, struct fus_value_t *value);
+int fus_obj_get_sym(struct fus_arr_t *a, int *i, int y, struct fus_value_t *value);
+int fus_obj_set_int(struct fus_arr_t **a_ptr, int i, int *y, struct fus_value_t value);
+int fus_obj_set_sym(struct fus_arr_t **a_ptr, int *i, int y, struct fus_value_t value);
 
 #endif

@@ -2,7 +2,7 @@
 source ./scripts/fnames.sh # import: get_fnames
 
 GCC=gcc
-CFLAGS="-Wall -g -std=c99 -Werror -D DEBUG -rdynamic $@"
+CFLAGS="-Wall -Wno-unused-variable -g -std=c99 -Werror -D DEBUG -rdynamic $@"
 
 SRC_FNAMES=$(
 
@@ -10,9 +10,9 @@ SRC_FNAMES=$(
         util string_utils
 
     src_fnames src \
-        value str fun arr err obj \
-        action_info code state state_stack nametable \
-        state_test main
+        value arr obj str \
+        nametable compiler runtime action_info \
+        main
 
 )
 

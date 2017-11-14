@@ -1,14 +1,35 @@
 #ifndef _FUS_ACTION_INFO_H_
 #define _FUS_ACTION_INFO_H_
 
+#include <stdio.h>
+
+#include "runtime.h"
 #include "value.h"
 
 
-struct fus_state_t;
-struct fus_frame_t;
+enum fus_action_e {
+    FUS_ACTION_NONE,
 
-typedef int fus_action_callback_f(struct fus_state_t *state, struct fus_frame_t *frame,
-    struct fus_value_t ins[], struct fus_value_t outs[], union fus_codepoint_u *args);
+    FUS_ACTION_LITERAL,
+    FUS_ACTION_ISVOID, FUS_ACTION_ISBOOL, FUS_ACTION_ISINT, FUS_ACTION_ISSYM,
+
+    FUS_ACTION_GETVAR, FUS_ACTION_GETUPVAL, FUS_ACTION_SETVAR,
+
+    FUS_ACTION_DUP, FUS_ACTION_DROP, FUS_ACTION_SWAP,
+    FUS_ACTION_NIP, FUS_ACTION_TUCK, FUS_ACTION_OVER,
+
+    FUS_ACTION_INT_ADD,
+
+    FUS_ACTION_ARR_LEN,
+    FUS_ACTION_ARR_PUSH_L, FUS_ACTION_ARR_POP_L, FUS_ACTION_ARR_PUSH_R, FUS_ACTION_ARR_POP_R,
+
+    FUS_ACTION_PRINT_STACK,
+
+    FUS_ACTIONS
+};
+
+struct fus_runtime_t;
+typedef int fus_action_callback_f(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args);
 
 
 struct fus_action_info_t {

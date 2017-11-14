@@ -1,9 +1,12 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
 
+#include "nametable.h"
 #include "arr.h"
 #include "value.h"
+#include "util/util.h"
 
 
 
@@ -12,7 +15,7 @@
  *********************/
 
 void fus_arr_init(struct fus_arr_t *a){
-    a->refcount = 1;
+    a->refcount = 0;
     a->values_size = 0;
     a->values_start = 0;
     a->values_end = 0;
@@ -45,26 +48,39 @@ bool fus_arr_detach(struct fus_arr_t *a, int refcount){
     }
     return false;
 }
+
 int fus_arr_alloc(struct fus_arr_t **a_ptr){
     struct fus_arr_t *a = *a_ptr;
     if(a == NULL){
         a = malloc(sizeof(*a));
         if(a == NULL)return 1;
         fus_arr_init(a);
+        fus_arr_attach(a, 1);
         *a_ptr = a;
     }
     return 0;
 }
 
+struct fus_arr_t *fus_arr_create(int n){
+    struct fus_arr_t *a = malloc(sizeof(*a));
+    if(a == NULL)return NULL;
+    fus_arr_init(a);
+    if(fus_arr_push_r_many(a, fus_value_void(), n)){
+        free(a);
+        return NULL;
+    }
+    return a;
+}
 
-void fus_arr_repr(FILE *f, struct fus_arr_t *a, int indent, int depth, bool is_fusb){
+
+void fus_arr_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_arr_t *a, int indent, int depth, bool is_fusb){
     fprintf(f, is_fusb? "('": "'(");
     if(a != NULL){
         fprintf(f, "<%i> ", a->refcount);
         for(int i = a->values_start; i < a->values_end; i++){
             if(i == a->values_start)fus_repr_break(f, indent, depth);
             else fus_repr_separator(f, indent, depth);
-            fus_value_repr(f, a->values[i], indent, depth+1, is_fusb);
+            fus_value_repr(f, nametable, a->values[i], indent, depth+1, is_fusb);
             if(is_fusb)fprintf(f, " =>>");
         }
         if(a->values_end - a->values_start > 0)fus_repr_break(f, indent, depth);
@@ -73,13 +89,13 @@ void fus_arr_repr(FILE *f, struct fus_arr_t *a, int indent, int depth, bool is_f
     fprintf(f, ")");
 }
 
-void fus_arr_debug_repr(FILE *f, struct fus_arr_t *a, int indent, int depth, bool is_fusb){
+void fus_arr_debug_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_arr_t *a, int indent, int depth, bool is_fusb){
     fprintf(f, is_fusb? "('": "'(");
     if(a != NULL){
         for(int i = 0; i < a->values_size; i++){
             if(i == 0)fus_repr_break(f, indent, depth);
             else fus_repr_separator(f, indent, depth);
-            fus_value_repr(f, a->values[i], indent, depth+1, is_fusb);
+            fus_value_repr(f, nametable, a->values[i], indent, depth+1, is_fusb);
             if(is_fusb)fprintf(f, " =>>");
         }
         if(a->values_size > 0)fus_repr_break(f, indent, depth);
@@ -93,6 +109,28 @@ void fus_arr_debug_repr(FILE *f, struct fus_arr_t *a, int indent, int depth, boo
 /*
  * INTERNAL UTILITY FUNCTIONS:
  */
+
+int fus_arr_resize_values(struct fus_arr_t *a, int new_values_size){
+    int diff = new_values_size - a->values_size;
+
+    if(new_values_size == 0){
+        free(a->values);
+        a->values = NULL;
+    }else{
+        struct fus_value_t *new_values = realloc(a->values, sizeof(*new_values) * new_values_size);
+        if(new_values == NULL)return 1;
+
+        if(diff > 0){
+            for(int j = a->values_size; j < new_values_size; j++){
+                new_values[j] = fus_value_void();
+            }
+        }
+        a->values = new_values;
+    }
+
+    a->values_size = new_values_size;
+    return 0;
+}
 
 int fus_arr_resize_values_start(struct fus_arr_t *a, int new_values_start){
     int diff = new_values_start - a->values_start;
@@ -172,18 +210,15 @@ int fus_arr_len(struct fus_arr_t *a){
     return a == NULL? 0: (a->values_end - a->values_start);
 }
 
-int fus_arr_get(struct fus_arr_t *a, int i, struct fus_value_t *value_ptr){
+struct fus_value_t fus_arr_get(struct fus_arr_t *a, int i){
     fus_value_attach(a->values[a->values_start + i], 1);
-    fus_value_detach(*value_ptr, 1);
-    *value_ptr = a->values[a->values_start + i];
-    return 0;
+    return a->values[a->values_start + i];
 }
 
-int fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value){
+void fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value){
     fus_value_attach(value, 1);
     fus_value_detach(a->values[a->values_start + i], 1);
     a->values[a->values_start + i] = value;
-    return 0;
 }
 
 
@@ -194,7 +229,7 @@ int fus_arr_push_l(struct fus_arr_t *a, struct fus_value_t value){
 }
 
 int fus_arr_pop_l(struct fus_arr_t *a, struct fus_value_t *value_ptr){
-    fus_arr_get(a, 0, value_ptr);
+    *value_ptr = fus_arr_get(a, 0);
     RET_IF_NZ(fus_arr_resize_values_start(a, a->values_start+1));
     return 0;
 }
@@ -216,7 +251,7 @@ int fus_arr_push_r_many(struct fus_arr_t *a, struct fus_value_t value, int n){
 }
 
 int fus_arr_pop_r(struct fus_arr_t *a, struct fus_value_t *value_ptr){
-    fus_arr_get(a, a->values_end - a->values_start - 1, value_ptr);
+    *value_ptr = fus_arr_get(a, a->values_end - a->values_start - 1);
     if(fus_arr_resize_values_end(a, a->values_end-1))return 1;
     return 0;
 }

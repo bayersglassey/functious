@@ -27,10 +27,6 @@ struct fus_nametable_t *fus_nametable_create(){
     nametable->n_syms = 0;
     nametable->sym_names = NULL;
     nametable->sym_names_size = 0;
-
-    /* Add the empty name "" to guarantee that it has index 0 */
-    if(fus_nametable_get(nametable, "", 0) == NULL)return NULL;
-
     return nametable;
 }
 
@@ -106,9 +102,10 @@ int fus_nametable_add(struct fus_nametable_t *table, const char *name, int name_
 }
 
 
-struct fus_nametable_node_t *fus_nametable_get(struct fus_nametable_t *table, const char *name, int name_len){
+struct fus_nametable_node_t *fus_nametable_get_node(struct fus_nametable_t *table, const char *name, int name_len){
 
     /* NOTE: nametable names are null-terminated (which allows us to use the empty string as a name) */
+    /* returns NULL on memory error */
 
     struct fus_nametable_node_t **node_ptr = &table->nodes;
     int name_i = 0;
@@ -133,5 +130,17 @@ struct fus_nametable_node_t *fus_nametable_get(struct fus_nametable_t *table, co
             node_ptr = &node->miss;
         }
     }
+}
+
+
+int fus_nametable_get_y(struct fus_nametable_t *table, const char *name, int name_len){
+    struct fus_nametable_node_t *node = fus_nametable_get_node(table, name, name_len);
+    if(node == NULL)return -1;
+    return node->name.sym_i;
+}
+
+const char *fus_nametable_get_name(struct fus_nametable_t *table, int y){
+    if(y < 0 || y >= table->sym_names_size)return NULL;
+    return table->sym_names[y];
 }
 

@@ -1,9 +1,10 @@
 #ifndef _FUS_STR_H_
 #define _FUS_STR_H_
 
+#include "nametable.h"
+
 struct fus_str_t {
     int refcount;
-    int size;
     int len;
     char *s;
 };
@@ -13,7 +14,9 @@ void fus_str_init(struct fus_str_t *s);
 void fus_str_cleanup(struct fus_str_t *s);
 void fus_str_attach(struct fus_str_t *s, int refcount);
 bool fus_str_detach(struct fus_str_t *s, int refcount);
-int fus_str_alloc(struct fus_str_t **s_ptr);
 
+struct fus_str_t *fus_str_create(const char *s);
+
+void fus_str_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_str_t *s, int indent, int depth, bool is_fusb);
 
 #endif

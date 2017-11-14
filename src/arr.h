@@ -1,6 +1,11 @@
 #ifndef _FUS_ARR_H_
 #define _FUS_ARR_H_
 
+#include <stdio.h>
+#include <stdbool.h>
+
+#include "nametable.h"
+
 
 struct fus_arr_t {
     int refcount;
@@ -15,18 +20,20 @@ void fus_arr_cleanup(struct fus_arr_t *a);
 void fus_arr_attach(struct fus_arr_t *a, int refcount);
 bool fus_arr_detach(struct fus_arr_t *a, int refcount);
 int fus_arr_alloc(struct fus_arr_t **a_ptr);
+struct fus_arr_t *fus_arr_create(int n);
 
-void fus_arr_debug_repr(FILE *f, struct fus_arr_t *a, int indent, int depth, bool is_fusb);
-void fus_arr_repr(FILE *f, struct fus_arr_t *a, int indent, int depth, bool is_fusb);
+void fus_arr_debug_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_arr_t *a, int indent, int depth, bool is_fusb);
+void fus_arr_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_arr_t *a, int indent, int depth, bool is_fusb);
 
 
 
 int fus_arr_len(struct fus_arr_t *a);
-int fus_arr_get(struct fus_arr_t *a, int i, struct fus_value_t *value_ptr);
-int fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value);
+struct fus_value_t fus_arr_get(struct fus_arr_t *a, int i);
+void fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value);
 int fus_arr_push_l(struct fus_arr_t *a, struct fus_value_t value);
 int fus_arr_pop_l(struct fus_arr_t *a, struct fus_value_t *value_ptr);
 int fus_arr_push_r(struct fus_arr_t *a, struct fus_value_t value);
+int fus_arr_push_r_many(struct fus_arr_t *a, struct fus_value_t value, int n);
 int fus_arr_pop_r(struct fus_arr_t *a, struct fus_value_t *value_ptr);
 
 #endif

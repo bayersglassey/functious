@@ -1,0 +1,298 @@
+
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+#include "nametable.h"
+#include "value.h"
+#include "arr.h"
+#include "obj.h"
+#include "compiler.h"
+
+
+struct fus_compiler_t *fus_compiler_create(struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable){
+    struct fus_compiler_t *compiler = malloc(sizeof(*compiler));
+    if(compiler == NULL)return NULL;
+
+    compiler->action_infos = action_infos;
+    compiler->nametable = nametable;
+    compiler->frame = NULL;
+
+    return compiler;
+}
+
+int fus_compiler_push_frame(struct fus_compiler_t *compiler){
+    struct fus_compiler_frame_t *new_frame = malloc(sizeof(*new_frame));
+    if(new_frame == NULL)return 1;
+
+    new_frame->parent = compiler->frame;
+    new_frame->vars = fus_arr_create(0);
+    new_frame->upvals = fus_arr_create(0);
+    new_frame->stack_size = 0;
+    new_frame->code = fus_arr_create(0);
+
+    if(new_frame->vars == NULL || new_frame->upvals == NULL || new_frame->code == NULL){
+        free(new_frame->vars);
+        free(new_frame->upvals);
+        free(new_frame->code);
+        free(new_frame);
+        return 1;
+    }
+
+    compiler->frame = new_frame;
+    return 0;
+}
+
+struct fus_arr_t *fus_compiler_pop_frame(struct fus_compiler_t *compiler){
+    struct fus_compiler_frame_t *old_frame = compiler->frame;
+    struct fus_arr_t *code = old_frame->code;
+
+    fus_arr_cleanup(old_frame->vars);
+    fus_arr_cleanup(old_frame->upvals);
+
+    free(old_frame->vars);
+    free(old_frame->upvals);
+    free(old_frame);
+
+    compiler->frame = old_frame->parent;
+
+    return code;
+}
+
+void fus_stream_init(struct fus_stream_t *stream){
+    stream->row = 0;
+    stream->col = 0;
+    stream->s = NULL;
+}
+
+int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s, struct fus_arr_t **code){
+    fus_compiler_push_frame(compiler);
+
+    int y_literal = fus_nametable_get_y(compiler->nametable, "LITERAL", 7);
+    int y_getvar = fus_nametable_get_y(compiler->nametable, "GETVAR", 6);
+    int y_setvar = fus_nametable_get_y(compiler->nametable, "SETVAR", 6);
+
+    struct fus_stream_t stream;
+    fus_stream_init(&stream);
+    stream.s = s;
+    while(1){
+        struct fus_token_t token = fus_stream_get_token(&stream);
+        if(token.s_len == 0)break;
+        printf("TOKEN: %.*s\n", token.s_len, token.s);
+        if(isdigit(token.s[0]) || token.s[0] == '-'){
+            int i;
+            if(parse_int(token.s, token.s_len, &i)){
+                printf("Can't parse int\n");
+            }else{
+                // printf("INT: %i\n", i);
+                fus_arr_push_r(compiler->frame->code, fus_value_sym(y_literal));
+                fus_arr_push_r(compiler->frame->code, fus_value_int(i));
+            }
+        }else if(isalpha(token.s[0])){
+            if(!check_name(token.s, token.s_len)){
+                printf("Can't parse name\n");
+            }else{
+                int y = fus_nametable_get_y(compiler->nametable, token.s, token.s_len);
+                // printf("SYM: %i\n", y);
+                fus_arr_push_r(compiler->frame->code, fus_value_sym(y_getvar));
+                fus_arr_push_r(compiler->frame->code, fus_value_sym(y));
+            }
+        }else if(token.s[0] == '='){
+            if(!check_name(token.s+1, token.s_len-1)){
+                printf("Can't parse name\n");
+            }else{
+                int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
+                // printf("SYM: %i\n", y);
+                fus_arr_push_r(compiler->frame->code, fus_value_sym(y_setvar));
+                fus_arr_push_r(compiler->frame->code, fus_value_sym(y));
+            }
+        }else if(token.s[0] == '`'){
+            if(!check_name(token.s+1, token.s_len-1)){
+                printf("Can't parse name\n");
+            }else{
+                int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
+                // printf("SYM: %i\n", y);
+                fus_arr_push_r(compiler->frame->code, fus_value_sym(y_literal));
+                fus_arr_push_r(compiler->frame->code, fus_value_sym(y));
+            }
+        }
+    }
+
+    *code = fus_compiler_pop_frame(compiler);
+    return 0;
+}
+
+
+/* LEXING */
+
+struct fus_token_t fus_stream_get_token(struct fus_stream_t *stream){
+    struct fus_token_t token;
+    const char *code = stream->s;
+    int code_len = 0;
+    char c;
+
+    // COMMENT_TOKENS == 1: each comment becomes a token
+    // COMMENT_TOKENS == 0: comments are thrown away entirely
+    #define COMMENT_TOKENS 1
+
+    while(1){
+
+        /* eat whitespace */
+        while(c = *code, c != '\0' && isspace(c)){
+            if(c == '\n'){
+                stream->row++;
+                stream->col = 0;
+            }else{
+                stream->col++;
+            }
+            code++;
+        }
+
+        c = *code;
+        #if COMMENT_TOKENS
+            /* anything that's not whitespace becomes a token */
+            break;
+        #else
+            /* treat comments like just more whitespace */
+            if(c == '#'){
+                while(c = *code, c != '\0' && c != '\n'){
+                    code++;
+                    stream->col++;
+                }
+            }else{
+                break;
+            }
+        #endif
+    }
+
+    c = code[code_len];
+    if(c == '\0'){
+        // End of string: do nothing.
+        // In other words, calling get_token() when the input is empty
+        // generates empty tokens of length 0.
+    }
+    #if COMMENT_TOKENS
+        else if(c == '#'){
+            while(c = code[code_len], c != '\0' && c != '\n'){
+                code_len++;
+                stream->col++;
+            }
+        }
+    #endif
+    else if(c == '"'){
+        /* parse string literal */
+        code_len++;
+        stream->col++;
+        while(1){
+            if(code[code_len] == '\\'){
+                code_len++;
+                stream->col++;
+                if(code[code_len] != '\0'){
+                    code_len++;
+                stream->col++;
+                }
+                continue;
+            }
+            if(code[code_len] == '\0')break;
+            if(code[code_len] == '"'){
+                code_len++;
+                stream->col++;
+                break;
+            }
+            code_len++;
+            stream->col++;
+        }
+    }else{
+        // close parens can start a token
+        if(strchr(")]}", c) != NULL){
+            code_len++;
+            stream->col++;
+        }
+
+        while(1){
+            c = code[code_len];
+            if(c == '\0')break;
+            if(!isgraph(c))break;
+
+            // close parens end a token, and are not included in it
+            if(strchr(")]}", c) != NULL)break;
+
+            // open parens are included in token, but also end it
+            if(strchr("([{", c) != NULL){
+                code_len++;
+                stream->col++;
+                break;
+            }
+
+            code_len++;
+            stream->col++;
+        }
+    }
+
+    stream->s = code + code_len;
+    token.s = code;
+    token.s_len = code_len;
+    return token;
+}
+
+int parse_int(const char *code, int code_len, int *i_ptr){
+    bool neg = false;
+    int n = 0;
+    int code_i = 0;
+    if(code_len == 0)return 2;
+
+    if(code[0] == '-'){
+        neg = true;
+        code_i++;
+    }
+
+    for(; code_i < code_len; code_i++){
+        char c = code[code_i];
+        if(!isdigit(c))return 2;
+        n = n * 10 + (c - '0');
+    }
+
+    if(neg)n = -n;
+
+    *i_ptr = n;
+    return 0;
+}
+
+bool check_name(const char *code, int code_len){
+    int code_i;
+    if(code_len == 0)return 1;
+    for(code_i = 0; code_i < code_len; code_i++){
+        char c = code[code_i];
+        if(!(
+            c == '_' ||
+            isdigit(c) ||
+            (c >= 'a' && c <= 'z') ||
+            (c >= 'A' && c <= 'Z')
+        ))return false;
+    }
+    return true;
+}
+
+char *parse_str(const char *code, int code_len){
+    char *s0 = malloc(code_len+1);
+    char *s = s0;
+    int code_i;
+    for(code_i = 0; code_i < code_len; code_i++){
+        char c = code[code_i];
+        if(c=='\\'){
+            code_i++;
+            char c2 = code[code_i];
+            // We only support \n and \t for now.
+            // If we start supporting more stuff, we have to make sure it all gets output properly too.
+            if(c2 == 'n')*s = '\n';
+            else if(c2 == 't')*s = '\t';
+            else *s = c2;
+        }else{
+            *s = c;
+        }
+        s++;
+    }
+    *s = '\0';
+    return s0;
+}

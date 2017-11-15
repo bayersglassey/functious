@@ -66,6 +66,10 @@ void fus_stream_init(struct fus_stream_t *stream){
     stream->s = NULL;
 }
 
+bool isnamechar(char c){
+    return c == '_' || isalpha(c);
+}
+
 int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
     int y_literal = fus_nametable_get_y(compiler->nametable, "LITERAL", 7);
     int y_getvar = fus_nametable_get_y(compiler->nametable, "GETVAR", 6);
@@ -78,41 +82,80 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
         struct fus_token_t token = fus_stream_get_token(&stream);
         if(token.s_len == 0)break;
         printf("TOKEN: %.*s\n", token.s_len, token.s);
-        if(isdigit(token.s[0]) || token.s[0] == '-'){
+        if(isdigit(token.s[0]) || (token.s_len >= 2 && token.s[0] == '-' && isdigit(token.s[1]))){
             int i;
             if(parse_int(token.s, token.s_len, &i)){
-                printf("Can't parse int\n");
+                fprintf(stderr, "%s: %i: Can't parse int\n", __func__, __LINE__);
             }else{
                 // printf("INT: %i\n", i);
                 fus_arr_push_r(compiler->frame->code, fus_value_sym(y_literal));
                 fus_arr_push_r(compiler->frame->code, fus_value_int(i));
             }
-        }else if(isalpha(token.s[0])){
+        }else if(isnamechar(token.s[0])){
             if(!check_name(token.s, token.s_len)){
-                printf("Can't parse name\n");
+                fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
             }else{
                 int y = fus_nametable_get_y(compiler->nametable, token.s, token.s_len);
                 // printf("SYM: %i\n", y);
                 fus_arr_push_r(compiler->frame->code, fus_value_sym(y_getvar));
                 fus_arr_push_r(compiler->frame->code, fus_value_sym(y));
             }
-        }else if(token.s[0] == '='){
+        }else if(token.s_len >= 2 && token.s[0] == '=' && isnamechar(token.s[1])){
             if(!check_name(token.s+1, token.s_len-1)){
-                printf("Can't parse name\n");
+                fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
             }else{
                 int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
                 // printf("SYM: %i\n", y);
                 fus_arr_push_r(compiler->frame->code, fus_value_sym(y_setvar));
                 fus_arr_push_r(compiler->frame->code, fus_value_sym(y));
             }
-        }else if(token.s[0] == '`'){
+        }else if(token.s_len >= 2 && token.s[0] == '`' && isnamechar(token.s[1])){
             if(!check_name(token.s+1, token.s_len-1)){
-                printf("Can't parse name\n");
+                fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
             }else{
                 int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
                 // printf("SYM: %i\n", y);
                 fus_arr_push_r(compiler->frame->code, fus_value_sym(y_literal));
                 fus_arr_push_r(compiler->frame->code, fus_value_sym(y));
+            }
+        }else{
+            bool found = false;
+            struct fus_action_info_t action_info;
+            int action_info_token_len;
+            for(int i = 0; i < FUS_ACTIONS; i++){
+                action_info = compiler->action_infos[i];
+                action_info_token_len = strlen(action_info.token);
+
+                //printf("CMP: %.*s %s | %i, %i\n", token.s_len, token.s, action_info.token,
+                //    action_info.sym_suffixed, token.s[action_info_token_len]);
+
+                if(
+                    token.s_len >= action_info_token_len
+                    && strncmp(token.s, action_info.token, action_info_token_len) == 0
+                ){
+
+                    //printf("CMPD! %c %i\n",
+                    //    (action_info.sym_suffixed? 'y': 'n'),
+                    //    token.s[action_info_token_len]);
+
+                    if(
+                        (action_info.sym_suffixed && isnamechar(token.s[action_info_token_len]))
+                        || token.s_len == action_info_token_len
+                    ){
+                        found = true; break;
+                    }
+                }
+            }
+            if(!found){
+                fprintf(stderr, "%s: %i: Can't parse token\n", __func__, __LINE__);
+            }else{
+                int y = fus_nametable_get_y(compiler->nametable, action_info.name, strlen(action_info.name));
+                fus_arr_push_r(compiler->frame->code, fus_value_sym(y));
+                if(action_info.sym_suffixed){
+                    int y = fus_nametable_get_y(compiler->nametable, token.s+action_info_token_len,
+                        token.s_len-action_info_token_len);
+                    fus_arr_push_r(compiler->frame->code, fus_value_sym(y));
+                }
             }
         }
     }

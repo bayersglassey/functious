@@ -2,6 +2,7 @@
 #define _FUS_ACTION_INFO_H_
 
 #include <stdio.h>
+#include <stdbool.h>
 
 #include "runtime.h"
 #include "value.h"
@@ -35,6 +36,7 @@ typedef int fus_action_callback_f(struct fus_runtime_t *runtime, struct fus_valu
 struct fus_action_info_t {
     const char *name;
     const char *token;
+    bool sym_suffixed;
     int signature_in_len;
     const char *signature_in;
     int signature_out_len;

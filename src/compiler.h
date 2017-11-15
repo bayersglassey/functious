@@ -38,7 +38,7 @@ struct fus_arr_t *fus_compiler_pop_frame(struct fus_compiler_t *compiler);
 int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s);
 
 struct fus_token_t fus_stream_get_token(struct fus_stream_t *stream);
-char *parse_str(const char *code, int code_len);
+int parse_str(const char *code, int code_len, char **s_ptr);
 bool check_name(const char *code, int code_len);
 int parse_int(const char *code, int code_len, int *i_ptr);
 

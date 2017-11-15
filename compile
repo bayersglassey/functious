@@ -2,7 +2,7 @@
 source ./scripts/fnames.sh # import: get_fnames
 
 GCC=gcc
-CFLAGS="-Wall -Wno-unused-variable -g -std=c99 -Werror -D DEBUG -rdynamic $@"
+CFLAGS="-Wall -Wno-unused-variable -g -std=c99 -Werror -Wno-unused-but-set-variable -D DEBUG -rdynamic $@"
 
 SRC_FNAMES=$(
 

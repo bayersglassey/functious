@@ -6,6 +6,7 @@
 
 #include "util/util.h"
 #include "nametable.h"
+#include "action_info.h"
 #include "value.h"
 #include "arr.h"
 #include "obj.h"
@@ -144,22 +145,13 @@ bool isnamechar(char c){
 }
 
 int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
-    int y_literal = fus_nametable_get_y(compiler->nametable, "LITERAL", 7);
-    int y_getvar = fus_nametable_get_y(compiler->nametable, "GETVAR", 6);
-    int y_setvar = fus_nametable_get_y(compiler->nametable, "SETVAR", 6);
-    int y_getupval = fus_nametable_get_y(compiler->nametable, "GETUPVAL", 8);
-    int y_scope = fus_nametable_get_y(compiler->nametable, "SCOPE", 5);
-    int y_mklambda = fus_nametable_get_y(compiler->nametable, "MKLAMBDA", 8);
-
-    if(y_literal < 0 || y_getvar < 0 || y_setvar < 0 || y_getupval < 0 || y_scope < 0 || y_mklambda < 0)return 1;
-
     struct fus_stream_t stream;
     fus_stream_init(&stream);
     stream.s = s;
     while(1){
         struct fus_token_t token = fus_stream_get_token(&stream);
         if(token.s_len == 0)break;
-        printf("TOKEN: %.*s\n", token.s_len, token.s);
+        // printf("TOKEN: %.*s\n", token.s_len, token.s);
         if(token.s[0] == '#'){
         }else if(token.s[0] == '{'){
             if(token.s_len != 1){
@@ -192,7 +184,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
             struct fus_arr_t *code = fus_compiler_pop_frame(compiler);
             struct fus_value_t value = fus_value_arr();
             value.u.a = code;
-            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_scope)));
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_SCOPE)));
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, value));
         }else if(token.s[0] == '['){
             if(token.s_len != 1){
@@ -237,7 +229,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
             struct fus_value_t code_value = fus_value_arr(); code_value.u.a = code;
             struct fus_value_t var_upvals_value = fus_value_arr(); var_upvals_value.u.a = var_upvals;
             struct fus_value_t upval_upvals_value = fus_value_arr(); upval_upvals_value.u.a = upval_upvals;
-            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_mklambda)));
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_MKLAMBDA)));
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, upval_upvals_value));
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, var_upvals_value));
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, code_value));
@@ -249,7 +241,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 return 2;
             }else{
                 struct fus_value_t value = fus_value_str();
-                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_literal)));
+                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_LITERAL)));
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, value));
             }
         }else if(isdigit(token.s[0]) || (token.s_len >= 2 && token.s[0] == '-' && isdigit(token.s[1]))){
@@ -258,7 +250,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 fprintf(stderr, "%s: %i: Can't parse int\n", __func__, __LINE__);
                 return 2;
             }else{
-                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_literal)));
+                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_LITERAL)));
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(i)));
             }
         }else if(isnamechar(token.s[0])){
@@ -277,7 +269,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                     return e;
                 }
 
-                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(is_upval? y_getupval: y_getvar)));
+                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(is_upval? FUS_ACTION_GETUPVAL: FUS_ACTION_GETVAR)));
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(i)));
             }
         }else if(token.s_len >= 2 && token.s[0] == '=' && isnamechar(token.s[1])){
@@ -295,7 +287,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                     return e;
                 }
 
-                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_setvar)));
+                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_SETVAR)));
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(i)));
             }
         }else if(token.s_len >= 2 && token.s[0] == '`' && isnamechar(token.s[1])){
@@ -306,12 +298,13 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
                 if(y < 0)return 1;
 
-                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_literal)));
+                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_LITERAL)));
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y)));
             }
         }else{
             bool found = false;
             struct fus_action_info_t action_info;
+            int action_info_index;
             int action_info_token_len;
             for(int i = 0; i < FUS_ACTIONS; i++){
                 action_info = compiler->action_infos[i];
@@ -333,7 +326,9 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                         (action_info.sym_suffixed && isnamechar(token.s[action_info_token_len]))
                         || token.s_len == action_info_token_len
                     ){
-                        found = true; break;
+                        action_info_index=i;
+                        found = true;
+                        break;
                     }
                 }
             }
@@ -341,9 +336,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 fprintf(stderr, "%s: %i: Can't parse token\n", __func__, __LINE__);
                 return 2;
             }else{
-                int y = fus_nametable_get_y(compiler->nametable, action_info.name, strlen(action_info.name));
-                if(y < 0)return 1;
-                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y)));
+                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(action_info_index)));
                 if(action_info.sym_suffixed){
                     int y = fus_nametable_get_y(compiler->nametable, token.s+action_info_token_len,
                         token.s_len-action_info_token_len);

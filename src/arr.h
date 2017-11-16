@@ -29,11 +29,13 @@ void fus_arr_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_arr_t *
 
 int fus_arr_len(struct fus_arr_t *a);
 struct fus_value_t fus_arr_get(struct fus_arr_t *a, int i);
+struct fus_value_t *fus_arr_get_ptr(struct fus_arr_t *a, int i);
 void fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value);
 int fus_arr_push_l(struct fus_arr_t *a, struct fus_value_t value);
 int fus_arr_pop_l(struct fus_arr_t *a, struct fus_value_t *value_ptr);
 int fus_arr_push_r(struct fus_arr_t *a, struct fus_value_t value);
 int fus_arr_push_r_many(struct fus_arr_t *a, struct fus_value_t value, int n);
 int fus_arr_pop_r(struct fus_arr_t *a, struct fus_value_t *value_ptr);
+int fus_arr_resize(struct fus_arr_t *a, int new_len);
 
 #endif

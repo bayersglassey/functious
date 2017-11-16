@@ -26,6 +26,7 @@ struct fus_runtime_frame_t {
 struct fus_runtime_t *fus_runtime_create(struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable);
 int fus_runtime_push_frame(struct fus_runtime_t *runtime, int n_vars, int n_upvals, struct fus_arr_t *code);
 void fus_runtime_pop_frame(struct fus_runtime_t *runtime);
+int fus_runtime_step(struct fus_runtime_t *runtime);
 int fus_runtime_run(struct fus_runtime_t *runtime);
 
 #endif

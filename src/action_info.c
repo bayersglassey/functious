@@ -131,7 +131,7 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
 
     FUS_ACTION_INFO_INIT(NONE, "", false, "", "", 0, NULL)
 
-    FUS_ACTION_INFO_INIT(LITERAL, "", false, "", "*", 1, NULL)
+    FUS_ACTION_INFO_INIT(LITERAL, "", false, "", "*", 1, &fus_action_callback_literal)
     FUS_ACTION_INFO_INIT(SCOPE, "", false, "", "", 1, NULL)
     FUS_ACTION_INFO_INIT(MKLAMBDA, "", false, "", "f", 3, NULL)
 

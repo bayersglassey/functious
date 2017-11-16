@@ -213,6 +213,10 @@ struct fus_value_t fus_arr_get(struct fus_arr_t *a, int i){
     return a->values[a->values_start + i];
 }
 
+struct fus_value_t *fus_arr_get_ptr(struct fus_arr_t *a, int i){
+    return &a->values[a->values_start + i];
+}
+
 void fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value){
     fus_value_attach(value, 1);
     fus_value_detach(a->values[a->values_start + i], 1);
@@ -254,3 +258,6 @@ int fus_arr_pop_r(struct fus_arr_t *a, struct fus_value_t *value_ptr){
     return 0;
 }
 
+int fus_arr_resize(struct fus_arr_t *a, int new_len){
+    return fus_arr_resize_values_end(a, a->values_start + new_len);
+}

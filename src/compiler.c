@@ -23,10 +23,11 @@ struct fus_compiler_t *fus_compiler_create(struct fus_action_info_t *action_info
     return compiler;
 }
 
-int fus_compiler_push_frame(struct fus_compiler_t *compiler){
+int fus_compiler_push_frame(struct fus_compiler_t *compiler, char type){
     struct fus_compiler_frame_t *new_frame = malloc(sizeof(*new_frame));
     if(new_frame == NULL)return 1;
 
+    new_frame->type = type;
     new_frame->parent = compiler->frame;
     new_frame->vars = fus_arr_create(0);
     new_frame->upvals = fus_arr_create(0);
@@ -43,6 +44,77 @@ int fus_compiler_push_frame(struct fus_compiler_t *compiler){
 
     compiler->frame = new_frame;
     return 0;
+}
+
+int fus_compiler_frame_get_var_offset(struct fus_compiler_frame_t *frame){
+    int i = 0;
+    while(1){
+        if(frame->type == '[' || frame->parent == NULL)break;
+        frame = frame->parent;
+        i += fus_arr_len(frame->vars);
+    }
+    return i;
+}
+
+int fus_compiler_frame_getvar(struct fus_compiler_frame_t *frame0, int y, int *i_ptr, bool *is_upval_ptr){
+    struct fus_compiler_frame_t *frame = frame0;
+    while(frame != NULL){
+        int n_vars = fus_arr_len(frame->vars);
+        for(int i = 0; i < n_vars; i++){
+            if(fus_arr_get(frame->vars, i).u.y == y){
+                *i_ptr = i + fus_compiler_frame_get_var_offset(frame);
+                *is_upval_ptr = false;
+                return 0;
+            }
+        }
+        if(frame->type == '['){
+            int n_upvals = fus_arr_len(frame->upvals);
+            for(int i = 0; i < n_upvals; i++){
+                if(fus_arr_get(frame->upvals, i).u.y == y){
+                    *i_ptr = i;
+                    *is_upval_ptr = true;
+                    return 0;
+                }
+            }
+
+            /* push new upval in the assumption that when we exit [...] the var will be found in surrounding scope */
+            RET_IF_NZ(fus_arr_push_r(frame->upvals, fus_value_sym(y)));
+            int i = fus_arr_len(frame->upvals) - 1;
+
+            *i_ptr = i;
+            *is_upval_ptr = true;
+            return 0;
+        }
+        frame = frame->parent;
+    }
+    return 2;
+}
+
+int fus_compiler_frame_setvar(struct fus_compiler_frame_t *frame0, int y, int *i_ptr){
+    struct fus_compiler_frame_t *frame = frame0;
+    while(frame != NULL){
+        int n_vars = fus_arr_len(frame->vars);
+        for(int i = 0; i < n_vars; i++){
+            if(fus_arr_get(frame->vars, i).u.y == y){
+                *i_ptr = i + fus_compiler_frame_get_var_offset(frame);
+                return 0;
+            }
+        }
+        if(frame->type == '[' || frame->type == '(')break;
+        frame = frame->parent;
+    }
+    /* if variable not found, push it in current scope */
+    if(frame0->type == '{'){
+        fprintf(stderr, "%s: %i: Can't add name in block\n", __func__, __LINE__);
+        return 2;
+    }
+    {
+        RET_IF_NZ(fus_arr_push_r(frame0->vars, fus_value_sym(y)));
+        /* We've pushed a new var; now figure out its offset */
+        int i = fus_arr_len(frame0->vars) - 1;
+        *i_ptr = i + fus_compiler_frame_get_var_offset(frame0);
+        return 0;
+    }
 }
 
 struct fus_arr_t *fus_compiler_pop_frame(struct fus_compiler_t *compiler){
@@ -75,8 +147,11 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
     int y_literal = fus_nametable_get_y(compiler->nametable, "LITERAL", 7);
     int y_getvar = fus_nametable_get_y(compiler->nametable, "GETVAR", 6);
     int y_setvar = fus_nametable_get_y(compiler->nametable, "SETVAR", 6);
+    int y_getupval = fus_nametable_get_y(compiler->nametable, "GETUPVAL", 8);
+    int y_scope = fus_nametable_get_y(compiler->nametable, "SCOPE", 5);
+    int y_mklambda = fus_nametable_get_y(compiler->nametable, "MKLAMBDA", 8);
 
-    if(y_literal < 0 || y_getvar < 0 || y_setvar < 0)return 1;
+    if(y_literal < 0 || y_getvar < 0 || y_setvar < 0 || y_getupval < 0 || y_scope < 0 || y_mklambda < 0)return 1;
 
     struct fus_stream_t stream;
     fus_stream_init(&stream);
@@ -86,11 +161,92 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
         if(token.s_len == 0)break;
         printf("TOKEN: %.*s\n", token.s_len, token.s);
         if(token.s[0] == '#'){
+        }else if(token.s[0] == '{'){
+            if(token.s_len != 1){
+                fprintf(stderr, "%s: %i: Can't parse block\n", __func__, __LINE__);
+                return 2;
+            }else{
+                RET_IF_NZ(fus_compiler_push_frame(compiler, '{'));
+            }
+        }else if(token.s[0] == '}'){
+            if(compiler->frame->parent == NULL || compiler->frame->type != '{'){
+                fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
+                return 2;
+            }
+            struct fus_arr_t *code = fus_compiler_pop_frame(compiler);
+            struct fus_value_t value = fus_value_arr();
+            value.u.a = code;
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, value));
+        }else if(token.s[0] == '('){
+            if(token.s_len != 1){
+                fprintf(stderr, "%s: %i: Can't parse scope\n", __func__, __LINE__);
+                return 2;
+            }else{
+                RET_IF_NZ(fus_compiler_push_frame(compiler, '('));
+            }
+        }else if(token.s[0] == ')'){
+            if(compiler->frame->parent == NULL || compiler->frame->type != '('){
+                fprintf(stderr, "%s: %i: Can't close scope\n", __func__, __LINE__);
+                return 2;
+            }
+            struct fus_arr_t *code = fus_compiler_pop_frame(compiler);
+            struct fus_value_t value = fus_value_arr();
+            value.u.a = code;
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_scope)));
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, value));
+        }else if(token.s[0] == '['){
+            if(token.s_len != 1){
+                fprintf(stderr, "%s: %i: Can't parse lambda\n", __func__, __LINE__);
+                return 2;
+            }else{
+                RET_IF_NZ(fus_compiler_push_frame(compiler, '['));
+            }
+        }else if(token.s[0] == ']'){
+            if(compiler->frame->parent == NULL || compiler->frame->type != '['){
+                fprintf(stderr, "%s: %i: Can't close lambda\n", __func__, __LINE__);
+                return 2;
+            }
+
+            /* Within [...], any failed "compiler_frame_getvar" which made it to the lambda's
+            scope and failed were assumed to be upval references, and an upval pushed.
+            We now continue that "compiler_frame_getvar" search, possibly "propagating" the
+            upval if we hit '[', etc... */
+            struct fus_arr_t *upvals = compiler->frame->upvals;
+            int n_upvals = fus_arr_len(upvals);
+            struct fus_arr_t *var_upvals = fus_arr_create(0);
+            struct fus_arr_t *upval_upvals = fus_arr_create(0);
+            for(int j = 0; j < n_upvals; j++){
+                int y = fus_arr_get(upvals, j).u.y;
+
+                int i;
+                bool is_upval;
+                int e = fus_compiler_frame_getvar(compiler->frame->parent, y, &i, &is_upval);
+                if(e != 0){
+                    if(e == 2)fprintf(stderr, "%s: %i: Can't find name\n", __func__, __LINE__);
+                    return e;
+                }
+
+                if(is_upval){
+                    RET_IF_NZ(fus_arr_push_r(upval_upvals, fus_value_int(i)));
+                }else{
+                    RET_IF_NZ(fus_arr_push_r(var_upvals, fus_value_int(i)));
+                }
+            }
+
+            struct fus_arr_t *code = fus_compiler_pop_frame(compiler);
+            struct fus_value_t code_value = fus_value_arr(); code_value.u.a = code;
+            struct fus_value_t var_upvals_value = fus_value_arr(); var_upvals_value.u.a = var_upvals;
+            struct fus_value_t upval_upvals_value = fus_value_arr(); upval_upvals_value.u.a = upval_upvals;
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_mklambda)));
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, upval_upvals_value));
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, var_upvals_value));
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, code_value));
         }else if(token.s[0] == '"'){
             char *s;
             RET_IF_NZ(parse_str(token.s, token.s_len, &s));
             if(s == NULL){
                 fprintf(stderr, "%s: %i: Can't parse str\n", __func__, __LINE__);
+                return 2;
             }else{
                 struct fus_value_t value = fus_value_str();
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_literal)));
@@ -100,38 +256,56 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
             int i;
             if(parse_int(token.s, token.s_len, &i)){
                 fprintf(stderr, "%s: %i: Can't parse int\n", __func__, __LINE__);
+                return 2;
             }else{
-                // printf("INT: %i\n", i);
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_literal)));
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(i)));
             }
         }else if(isnamechar(token.s[0])){
             if(!check_name(token.s, token.s_len)){
                 fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
+                return 2;
             }else{
                 int y = fus_nametable_get_y(compiler->nametable, token.s, token.s_len);
                 if(y < 0)return 1;
-                // printf("SYM: %i\n", y);
-                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_getvar)));
-                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y)));
+
+                int i;
+                bool is_upval;
+                int e = fus_compiler_frame_getvar(compiler->frame, y, &i, &is_upval);
+                if(e != 0){
+                    if(e == 2)fprintf(stderr, "%s: %i: Can't find name\n", __func__, __LINE__);
+                    return e;
+                }
+
+                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(is_upval? y_getupval: y_getvar)));
+                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(i)));
             }
         }else if(token.s_len >= 2 && token.s[0] == '=' && isnamechar(token.s[1])){
             if(!check_name(token.s+1, token.s_len-1)){
                 fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
+                return 2;
             }else{
                 int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
                 if(y < 0)return 1;
-                // printf("SYM: %i\n", y);
+
+                int i;
+                int e = fus_compiler_frame_setvar(compiler->frame, y, &i);
+                if(e != 0){
+                    if(e == 2)fprintf(stderr, "%s: %i: Can't find name\n", __func__, __LINE__);
+                    return e;
+                }
+
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_setvar)));
-                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y)));
+                RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(i)));
             }
         }else if(token.s_len >= 2 && token.s[0] == '`' && isnamechar(token.s[1])){
             if(!check_name(token.s+1, token.s_len-1)){
                 fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
+                return 2;
             }else{
                 int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
                 if(y < 0)return 1;
-                // printf("SYM: %i\n", y);
+
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y_literal)));
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_sym(y)));
             }
@@ -165,6 +339,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
             }
             if(!found){
                 fprintf(stderr, "%s: %i: Can't parse token\n", __func__, __LINE__);
+                return 2;
             }else{
                 int y = fus_nametable_get_y(compiler->nametable, action_info.name, strlen(action_info.name));
                 if(y < 0)return 1;

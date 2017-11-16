@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "util/util.h"
 #include "nametable.h"
 #include "compiler.h"
 #include "runtime.h"
@@ -20,14 +21,16 @@ int main(int n_args, char *args[]){
     struct fus_compiler_t *compiler = fus_compiler_create(action_infos, nametable);
     struct fus_runtime_t *runtime = fus_runtime_create(action_infos, nametable);
 
-    if(fus_compiler_push_frame(compiler)){printf("%s: %i: ERROR\n", __func__, __LINE__); return 1;}
-    if(fus_runtime_push_frame(runtime, 0, 0, compiler->frame->code)){printf("%s: %i: ERROR\n", __func__, __LINE__); return 1;}
+    if(nametable == NULL || compiler == NULL || runtime == NULL)return 1;
+
+    RET_IF_NZ(fus_compiler_push_frame(compiler, '('));
+    RET_IF_NZ(fus_runtime_push_frame(runtime, 0, 0, compiler->frame->code));
 
     while(1){
         char line_buffer[200];
         char *line = fgets(line_buffer, 200, stdin);
-        if(fus_compiler_compile(compiler, line)){printf("%s: %i: ERROR\n", __func__, __LINE__); return 1;}
-        if(fus_runtime_run(runtime)){printf("%s: %i: ERROR\n", __func__, __LINE__); return 1;}
+        RET_IF_NZ(fus_compiler_compile(compiler, line));
+        RET_IF_NZ(fus_runtime_run(runtime));
     }
 
     fus_runtime_pop_frame(runtime);

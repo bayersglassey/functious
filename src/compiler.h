@@ -24,6 +24,7 @@ struct fus_compiler_t {
 };
 
 struct fus_compiler_frame_t {
+    char type;
     struct fus_compiler_frame_t *parent;
     struct fus_arr_t *vars;
     struct fus_arr_t *upvals;
@@ -33,7 +34,7 @@ struct fus_compiler_frame_t {
 
 
 struct fus_compiler_t *fus_compiler_create(struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable);
-int fus_compiler_push_frame(struct fus_compiler_t *compiler);
+int fus_compiler_push_frame(struct fus_compiler_t *compiler, char type);
 struct fus_arr_t *fus_compiler_pop_frame(struct fus_compiler_t *compiler);
 int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s);
 

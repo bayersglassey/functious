@@ -82,6 +82,9 @@ int fus_action_callback_setvar(struct fus_runtime_t *runtime, struct fus_value_t
 }
 
 
+int fus_action_callback_int_pos(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    outs[0].u.i = ins[0].u.i; return 0;
+}
 int fus_action_callback_int_add(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     outs[0].u.i += ins[0].u.i; return 0;
 }
@@ -128,7 +131,9 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
 
     FUS_ACTION_INFO_INIT(NONE, "", false, "", "", 0, NULL)
 
-    FUS_ACTION_INFO_INIT(LITERAL, "", false, "", "*", 0, NULL)
+    FUS_ACTION_INFO_INIT(LITERAL, "", false, "", "*", 1, NULL)
+    FUS_ACTION_INFO_INIT(SCOPE, "", false, "", "", 1, NULL)
+    FUS_ACTION_INFO_INIT(MKLAMBDA, "", false, "", "f", 3, NULL)
 
     FUS_ACTION_INFO_INIT(ISVOID, "", false, "*", "b", 0, &fus_action_callback_isvoid)
     FUS_ACTION_INFO_INIT(ISBOOL, "", false, "*", "b", 0, &fus_action_callback_isbool)
@@ -146,6 +151,7 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(TUCK, "%tuck", false, "**", "010", 0, NULL)
     FUS_ACTION_INFO_INIT(OVER, "%over", false, "**", "101", 0, NULL)
 
+    FUS_ACTION_INFO_INIT(INT_POS, "+", false, "i", "0", 0, &fus_action_callback_int_pos)
     FUS_ACTION_INFO_INIT(INT_ADD, "++", false, "ii", "1", 0, &fus_action_callback_int_add)
 
     FUS_ACTION_INFO_INIT(ARR_LEN, "%len", false, "a", "i", 0, &fus_action_callback_arr_len)

@@ -74,34 +74,32 @@ struct fus_arr_t *fus_arr_create(int n){
 
 
 void fus_arr_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_arr_t *a, int indent, int depth, bool is_fusb){
-    fprintf(f, is_fusb? "('": "'(");
+    fprintf(f, is_fusb? "' {": "'(");
     if(a != NULL){
         fprintf(f, "<%i> ", a->refcount);
         for(int i = a->values_start; i < a->values_end; i++){
             if(i == a->values_start)fus_repr_break(f, indent, depth);
             else fus_repr_separator(f, indent, depth);
             fus_value_repr(f, nametable, a->values[i], indent, depth+1, is_fusb);
-            if(is_fusb)fprintf(f, " =>>");
         }
         if(a->values_end - a->values_start > 0)fus_repr_break(f, indent, depth);
     }
     fus_repr_tabs(f, indent, depth);
-    fprintf(f, ")");
+    fprintf(f, is_fusb? "}": ")");
 }
 
 void fus_arr_debug_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_arr_t *a, int indent, int depth, bool is_fusb){
-    fprintf(f, is_fusb? "('": "'(");
+    fprintf(f, is_fusb? "' {": "'(");
     if(a != NULL){
         for(int i = 0; i < a->values_size; i++){
             if(i == 0)fus_repr_break(f, indent, depth);
             else fus_repr_separator(f, indent, depth);
             fus_value_repr(f, nametable, a->values[i], indent, depth+1, is_fusb);
-            if(is_fusb)fprintf(f, " =>>");
         }
         if(a->values_size > 0)fus_repr_break(f, indent, depth);
     }
     fus_repr_tabs(f, indent, depth);
-    fprintf(f, ")");
+    fprintf(f, is_fusb? "}": ")");
 }
 
 

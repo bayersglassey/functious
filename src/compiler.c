@@ -166,8 +166,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 return 2;
             }
             struct fus_arr_t *code = fus_compiler_pop_frame(compiler);
-            struct fus_value_t value = fus_value_arr();
-            value.u.a = code;
+            struct fus_value_t value = fus_value_arr(code);
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, value));
         }else if(token.s[0] == '('){
             if(token.s_len != 1){
@@ -182,8 +181,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 return 2;
             }
             struct fus_arr_t *code = fus_compiler_pop_frame(compiler);
-            struct fus_value_t value = fus_value_arr();
-            value.u.a = code;
+            struct fus_value_t value = fus_value_arr(code);
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_SCOPE)));
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, value));
         }else if(token.s[0] == '['){
@@ -226,9 +224,9 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
             }
 
             struct fus_arr_t *code = fus_compiler_pop_frame(compiler);
-            struct fus_value_t code_value = fus_value_arr(); code_value.u.a = code;
-            struct fus_value_t var_upvals_value = fus_value_arr(); var_upvals_value.u.a = var_upvals;
-            struct fus_value_t upval_upvals_value = fus_value_arr(); upval_upvals_value.u.a = upval_upvals;
+            struct fus_value_t code_value = fus_value_arr(code);
+            struct fus_value_t var_upvals_value = fus_value_arr(var_upvals);
+            struct fus_value_t upval_upvals_value = fus_value_arr(upval_upvals);
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_MKLAMBDA)));
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, upval_upvals_value));
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, var_upvals_value));
@@ -240,7 +238,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 fprintf(stderr, "%s: %i: Can't parse str\n", __func__, __LINE__);
                 return 2;
             }else{
-                struct fus_value_t value = fus_value_str();
+                struct fus_value_t value = fus_value_str(NULL);
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_LITERAL)));
                 RET_IF_NZ(fus_arr_push_r(compiler->frame->code, value));
             }

@@ -66,10 +66,11 @@ void fus_value_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_value
 
 struct fus_value_t fus_value_tagged(int y, struct fus_value_t value);
 
-struct fus_value_t fus_value_str();
-struct fus_value_t fus_value_fun();
-struct fus_value_t fus_value_arr();
-struct fus_value_t fus_value_err();
+struct fus_value_t fus_value_str(struct fus_str_t *s);
+struct fus_value_t fus_value_fun(struct fus_arr_t *a);
+struct fus_value_t fus_value_arr(struct fus_arr_t *a);
+struct fus_value_t fus_value_err(struct fus_arr_t *a);
+struct fus_value_t fus_value_obj(struct fus_arr_t *a);
 struct fus_value_t fus_value_bool(bool b);
 struct fus_value_t fus_value_int(int i);
 struct fus_value_t fus_value_sym(int y);

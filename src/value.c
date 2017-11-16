@@ -39,35 +39,48 @@ struct fus_value_t fus_value_tagged(int y, struct fus_value_t value){
 
 /* creation: */
 
-struct fus_value_t fus_value_str(){
+struct fus_value_t fus_value_str(struct fus_str_t *s){
     struct fus_value_t value;
     value.type = FUS_TYPE_STR;
     value.tag = 0;
-    value.u.s = NULL;
+    value.u.s = s;
+    fus_str_attach(s, 1);
     return value;
 }
 
-struct fus_value_t fus_value_fun(){
+struct fus_value_t fus_value_fun(struct fus_arr_t *a){
     struct fus_value_t value;
     value.type = FUS_TYPE_FUN;
     value.tag = 0;
     value.u.a = NULL;
+    fus_arr_attach(a, 1);
     return value;
 }
 
-struct fus_value_t fus_value_arr(){
+struct fus_value_t fus_value_arr(struct fus_arr_t *a){
     struct fus_value_t value;
     value.type = FUS_TYPE_ARR;
     value.tag = 0;
     value.u.a = NULL;
+    fus_arr_attach(a, 1);
     return value;
 }
 
-struct fus_value_t fus_value_err(){
+struct fus_value_t fus_value_err(struct fus_arr_t *a){
     struct fus_value_t value;
     value.type = FUS_TYPE_ERR;
     value.tag = 0;
     value.u.a = NULL;
+    fus_arr_attach(a, 1);
+    return value;
+}
+
+struct fus_value_t fus_value_obj(struct fus_arr_t *a){
+    struct fus_value_t value;
+    value.type = FUS_TYPE_OBJ;
+    value.tag = 0;
+    value.u.a = NULL;
+    fus_arr_attach(a, 1);
     return value;
 }
 
@@ -110,9 +123,10 @@ struct fus_value_t fus_value_void(){
 struct fus_value_t fus_value(enum fus_type_e type){
     switch(type){
         case FUS_TYPE_STR: return fus_value_str(NULL);
-        case FUS_TYPE_FUN: return fus_value_fun();
-        case FUS_TYPE_ARR: return fus_value_arr();
-        case FUS_TYPE_ERR: return fus_value_err();
+        case FUS_TYPE_FUN: return fus_value_fun(NULL);
+        case FUS_TYPE_OBJ: return fus_value_obj(NULL);
+        case FUS_TYPE_ARR: return fus_value_arr(NULL);
+        case FUS_TYPE_ERR: return fus_value_err(NULL);
         case FUS_TYPE_BOOL: return fus_value_bool(false);
         case FUS_TYPE_INT: return fus_value_int(0);
         case FUS_TYPE_SYM: return fus_value_sym(0);

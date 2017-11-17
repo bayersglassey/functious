@@ -52,7 +52,7 @@ struct fus_value_t fus_value_fun(struct fus_arr_t *a){
     struct fus_value_t value;
     value.type = FUS_TYPE_FUN;
     value.tag = 0;
-    value.u.a = NULL;
+    value.u.a = a;
     fus_arr_attach(a, 1);
     return value;
 }
@@ -61,7 +61,7 @@ struct fus_value_t fus_value_arr(struct fus_arr_t *a){
     struct fus_value_t value;
     value.type = FUS_TYPE_ARR;
     value.tag = 0;
-    value.u.a = NULL;
+    value.u.a = a;
     fus_arr_attach(a, 1);
     return value;
 }
@@ -70,7 +70,7 @@ struct fus_value_t fus_value_err(struct fus_arr_t *a){
     struct fus_value_t value;
     value.type = FUS_TYPE_ERR;
     value.tag = 0;
-    value.u.a = NULL;
+    value.u.a = a;
     fus_arr_attach(a, 1);
     return value;
 }
@@ -79,7 +79,7 @@ struct fus_value_t fus_value_obj(struct fus_arr_t *a){
     struct fus_value_t value;
     value.type = FUS_TYPE_OBJ;
     value.tag = 0;
-    value.u.a = NULL;
+    value.u.a = a;
     fus_arr_attach(a, 1);
     return value;
 }

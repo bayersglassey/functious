@@ -43,8 +43,24 @@ int fus_compiler_push_frame(struct fus_compiler_t *compiler, char type){
         return 1;
     }
 
+    fus_arr_attach(new_frame->vars, 1);
+    fus_arr_attach(new_frame->upvals, 1);
+    fus_arr_attach(new_frame->code, 1);
+
     compiler->frame = new_frame;
     return 0;
+}
+
+void fus_compiler_pop_frame(struct fus_compiler_t *compiler){
+    struct fus_compiler_frame_t *old_frame = compiler->frame;
+    struct fus_arr_t *code = old_frame->code;
+
+    fus_arr_detach(old_frame->vars, 1);
+    fus_arr_detach(old_frame->upvals, 1);
+    fus_arr_detach(old_frame->code, 1);
+    free(old_frame);
+
+    compiler->frame = old_frame->parent;
 }
 
 int fus_compiler_frame_get_var_offset(struct fus_compiler_frame_t *frame){
@@ -118,22 +134,6 @@ int fus_compiler_frame_setvar(struct fus_compiler_frame_t *frame0, int y, int *i
     }
 }
 
-struct fus_arr_t *fus_compiler_pop_frame(struct fus_compiler_t *compiler){
-    struct fus_compiler_frame_t *old_frame = compiler->frame;
-    struct fus_arr_t *code = old_frame->code;
-
-    fus_arr_cleanup(old_frame->vars);
-    fus_arr_cleanup(old_frame->upvals);
-
-    free(old_frame->vars);
-    free(old_frame->upvals);
-    free(old_frame);
-
-    compiler->frame = old_frame->parent;
-
-    return code;
-}
-
 void fus_stream_init(struct fus_stream_t *stream){
     stream->row = 0;
     stream->col = 0;
@@ -174,8 +174,8 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
                 return 2;
             }
-            struct fus_arr_t *code = fus_compiler_pop_frame(compiler);
-            struct fus_value_t value = fus_value_arr(code);
+            struct fus_value_t value = fus_value_arr(compiler->frame->code);
+            fus_compiler_pop_frame(compiler);
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, value));
         }else if(token.s[0] == '('){
             if(token.s_len != 1){
@@ -189,8 +189,8 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 fprintf(stderr, "%s: %i: Can't close scope\n", __func__, __LINE__);
                 return 2;
             }
-            struct fus_arr_t *code = fus_compiler_pop_frame(compiler);
-            struct fus_value_t value = fus_value_arr(code);
+            fus_compiler_pop_frame(compiler);
+            struct fus_value_t value = fus_value_arr(compiler->frame->code);
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_SCOPE)));
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, value));
         }else if(token.s[0] == '['){
@@ -211,10 +211,11 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
             We now continue that "compiler_frame_getvar" search, possibly "propagating" the
             upval if we hit '[', etc... */
             struct fus_arr_t *upvals = compiler->frame->upvals;
-            int n_upvals = fus_arr_len(upvals);
-            struct fus_arr_t *var_upvals = fus_arr_create(0);
-            struct fus_arr_t *upval_upvals = fus_arr_create(0);
-            for(int j = 0; j < n_upvals; j++){
+            struct fus_arr_t *vars = compiler->frame->vars;
+            int n_template_upvals = fus_arr_len(upvals);
+            int n_template_vars = fus_arr_len(vars);
+            struct fus_arr_t *template_upvals = fus_arr_create(0);
+            for(int j = 0; j < n_template_upvals; j++){
                 int y = fus_arr_get(upvals, j).u.y;
 
                 int i;
@@ -225,21 +226,16 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                     return e;
                 }
 
-                if(is_upval){
-                    RET_IF_NZ(fus_arr_push_r(upval_upvals, fus_value_int(i)));
-                }else{
-                    RET_IF_NZ(fus_arr_push_r(var_upvals, fus_value_int(i)));
-                }
+                RET_IF_NZ(fus_arr_push_r(template_upvals, fus_value_bool(is_upval)));
+                RET_IF_NZ(fus_arr_push_r(template_upvals, fus_value_int(i)));
             }
 
-            struct fus_arr_t *code = fus_compiler_pop_frame(compiler);
-            struct fus_value_t code_value = fus_value_arr(code);
-            struct fus_value_t var_upvals_value = fus_value_arr(var_upvals);
-            struct fus_value_t upval_upvals_value = fus_value_arr(upval_upvals);
+            struct fus_value_t value_code = fus_value_arr(compiler->frame->code);
+            fus_compiler_pop_frame(compiler);
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_MKLAMBDA)));
-            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, upval_upvals_value));
-            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, var_upvals_value));
-            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, code_value));
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_arr(template_upvals)));
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(n_template_vars)));
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, value_code));
         }else if(token.s[0] == '"'){
             char *s;
             RET_IF_NZ(parse_str(token.s, token.s_len, &s));

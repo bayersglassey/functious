@@ -24,15 +24,13 @@ int main(int n_args, char *args[]){
     if(nametable == NULL || compiler == NULL || runtime == NULL)return 1;
 
     RET_IF_NZ(fus_compiler_push_frame(compiler, '('));
-    RET_IF_NZ(fus_runtime_push_frame(runtime, '(', 0, 0, compiler->frame->code));
+    RET_IF_NZ(fus_runtime_push_frame(runtime, '(', NULL, 0, compiler->frame->code));
 
     while(1){
         char line_buffer[200];
         char *line = fgets(line_buffer, 200, stdin);
         RET_IF_NZ(fus_compiler_compile(compiler, line));
-        //if(runtime->frame->code)
         RET_IF_NZ(fus_arr_resize(runtime->frame->vars, fus_arr_len(compiler->frame->vars)));
-        RET_IF_NZ(fus_arr_resize(runtime->frame->upvals, fus_arr_len(compiler->frame->upvals)));
         RET_IF_NZ(fus_runtime_run(runtime));
     }
 

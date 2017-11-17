@@ -153,6 +153,15 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
         if(token.s_len == 0)break;
         // printf("TOKEN: %.*s\n", token.s_len, token.s);
         if(token.s[0] == '#'){
+        }else if(token.s_len == 5 && strncmp(token.s, "%void", 5) == 0){
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_LITERAL)));
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_void()));
+        }else if(token.s_len == 5 && strncmp(token.s, "%true", 5) == 0){
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_LITERAL)));
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_bool(true)));
+        }else if(token.s_len == 6 && strncmp(token.s, "%false", 6) == 0){
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(FUS_ACTION_LITERAL)));
+            RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_bool(false)));
         }else if(token.s[0] == '{'){
             if(token.s_len != 1){
                 fprintf(stderr, "%s: %i: Can't parse block\n", __func__, __LINE__);

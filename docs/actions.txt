@@ -3,7 +3,7 @@ GENERAL:
 
 stack
     %dup
-    %drop # ->
+    %drop
     %swap
     %over
     %nip
@@ -53,7 +53,7 @@ int
     **
     //
     %%
-    ^^ # ???
+    ^^
     ==
     !=
     <
@@ -80,8 +80,8 @@ obj
 arr
     %is_arr
     %len
-    %repeat
-    %concat
+    %repeat # ???
+    %concat # ???
     '
     .'
     =.'

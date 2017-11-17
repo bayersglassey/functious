@@ -34,10 +34,11 @@ struct fus_runtime_t *fus_runtime_create(struct fus_action_info_t *action_infos,
     return runtime;
 }
 
-int fus_runtime_push_frame(struct fus_runtime_t *runtime, int n_vars, int n_upvals, struct fus_arr_t *code){
+int fus_runtime_push_frame(struct fus_runtime_t *runtime, char type, int n_upvals, int n_vars, struct fus_arr_t *code){
     struct fus_runtime_frame_t *new_frame = malloc(sizeof(*new_frame));
     if(new_frame == NULL)return 1;
 
+    new_frame->type = type;
     new_frame->parent = runtime->frame;
     new_frame->vars = fus_arr_create(n_vars);
     new_frame->upvals = fus_arr_create(n_upvals);
@@ -124,7 +125,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
     const char *signature_out = action_info->signature_out;
 
     struct fus_value_t ins[3];
-    struct fus_value_t outs[3];
+    struct fus_value_t *outs;
 
     if(DEBUG_RUNTIME_ACTION){
         printf("\n");
@@ -136,8 +137,10 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
     {
         bool match = match_signature(stack, signature_in_len, signature_in);
         if(!match){
-            fprintf(stderr, "%s: %i: Stack signature mismatch.\n", __func__, __LINE__);
-            fprintf(stderr, "Expected: [%s] Found: [", signature_in); print_signature(stderr, stack); fprintf(stderr, "]\n");
+            fprintf(stderr, "%s: %i: Stack signature mismatch. ", __func__, __LINE__);
+            fprintf(stderr, "Expected: [%s] Found: [", signature_in);
+            print_signature(stderr, stack);
+            fprintf(stderr, "]\n");
             return 2;
         }
     }
@@ -156,6 +159,12 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
     {
         int stack_len = fus_arr_len(stack);
         RET_IF_NZ(fus_arr_resize(stack, stack_len - signature_in_len + signature_out_len));
+    }
+
+    /* Point the "outs" at the correct place in the stack */
+    {
+        int stack_len = fus_arr_len(stack);
+        outs = fus_arr_get_ptr(stack, stack_len - signature_out_len);
     }
 
     /* Set up the "outs" according to the signature */
@@ -189,20 +198,6 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
         }
     }
 
-    /* Write the "outs" back onto the stack */
-    /* !!! NOTE: We only have to do this because we're trying to treat the stack as
-    an array indexed with positive numbers, and TOS at 0.
-    In fact, the stack grows to the right, and is indexed with negative numbers.
-    So instead of ins[3], outs[3], we should just use pointers or something. */
-    {
-        if(DEBUG_RUNTIME_ACTION){printf("~ GETTING OUTS:\n");}
-        for(int i = 0; i < signature_out_len; i++){
-            if(DEBUG_RUNTIME_ACTION){printf("~  "); fus_value_repr(stdout, runtime->nametable, outs[i], 0, 0, true); printf("\n");}
-            int stack_len = fus_arr_len(stack);
-            fus_arr_set(stack, stack_len - 1 - i, outs[i]);
-        }
-    }
-
     if(DEBUG_RUNTIME_ACTION){printf("~ STACK @ END: "); fus_arr_repr(stdout, runtime->nametable, stack, 0, 0, true); printf("\n");}
 
     return 0;
@@ -221,6 +216,13 @@ int fus_runtime_run(struct fus_runtime_t *runtime){
     printf("\n");
 
     while(runtime->frame->code_index < code_len){
+
+        /* Make sure there are enough args for the next action before executing it */
+        int n_args = code_len - runtime->frame->code_index - 1;
+        int action = fus_arr_get(runtime->frame->code, runtime->frame->code_index).u.i;
+        struct fus_action_info_t *action_info = &runtime->action_infos[action];
+        if(n_args < action_info->n_args)break;
+
         RET_IF_NZ(fus_runtime_step(runtime));
     }
 

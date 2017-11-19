@@ -29,6 +29,8 @@ struct fus_compiler_frame_t {
     struct fus_arr_t *vars;
     struct fus_arr_t *upvals;
     int stack_size;
+    int stack_size_min;
+    int stack_size_max;
     struct fus_arr_t *code;
 };
 

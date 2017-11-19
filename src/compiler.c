@@ -35,6 +35,13 @@ int fus_compiler_push_frame(struct fus_compiler_t *compiler, char type){
     new_frame->stack_size = 0;
     new_frame->code = fus_arr_create(0);
 
+    if(type == '['){
+        new_frame->stack_size = 1;
+    }
+
+    new_frame->stack_size_min = new_frame->stack_size;
+    new_frame->stack_size_max = new_frame->stack_size;
+
     if(new_frame->vars == NULL || new_frame->upvals == NULL || new_frame->code == NULL){
         free(new_frame->vars);
         free(new_frame->upvals);
@@ -145,6 +152,16 @@ bool isnamechar(char c){
 
 int fus_compiler_push_action(struct fus_compiler_t *compiler, enum fus_action_e action){
     RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_int(action)));
+
+    struct fus_compiler_frame_t *frame = compiler->frame;
+    struct fus_action_info_t *action_info = &compiler->action_infos[action];
+    int action_stack_effect = action_info->signature_out_len - action_info->signature_in_len;
+
+    frame->stack_size_min = INT_MIN(
+        frame->stack_size_min, frame->stack_size - action_info->signature_in_len);
+    frame->stack_size_max = INT_MAX(
+        frame->stack_size_max, frame->stack_size - action_info->signature_in_len);
+    frame->stack_size += action_stack_effect;
     return 0;
 }
 
@@ -157,6 +174,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
         if(token.s_len == 0)break;
         // printf("TOKEN: %.*s\n", token.s_len, token.s);
         if(token.s[0] == '#'){
+            /* It's a comment, ignore it */
         }else if(token.s_len == 5 && strncmp(token.s, "%void", 5) == 0){
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
             RET_IF_NZ(fus_arr_push_r(compiler->frame->code, fus_value_void()));
@@ -207,6 +225,14 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
         }else if(token.s[0] == ']'){
             if(compiler->frame->parent == NULL || compiler->frame->type != '['){
                 fprintf(stderr, "%s: %i: Can't close lambda\n", __func__, __LINE__);
+                return 2;
+            }else if(compiler->frame->stack_size != 1){
+                fprintf(stderr, "%s: %i: Finished lambda with stack size %i (expected: 1)\n", __func__, __LINE__,
+                    compiler->frame->stack_size);
+                return 2;
+            }else if(compiler->frame->stack_size_min < 0){
+                fprintf(stderr, "%s: %i: Finished lambda with min stack size %i (expected: >= 0)\n", __func__, __LINE__,
+                    compiler->frame->stack_size_min);
                 return 2;
             }
 

@@ -11,7 +11,7 @@ SRC_FNAMES=$(
 
     src_fnames src \
         value arr obj str \
-        nametable compiler runtime action_info \
+        nametable lexer compiler runtime action_info \
         main
 
 )

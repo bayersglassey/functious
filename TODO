@@ -13,8 +13,13 @@ Nov 16 2017
 -----------
 
 Get IF working, then see if Y and fac can be run!
+...ok, it mostly works.
 
+    cond ?{A}{B}
 
+But checking the stack effects of A and B is hard.
+Also, runtime frames don't share upvals/vars/stack, which means
+that setting variables in A and B doesn't work.
 
 
 Oct 26

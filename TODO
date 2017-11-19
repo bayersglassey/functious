@@ -9,6 +9,29 @@ ACTUALLY TODO:
 
 
 
+Nov 17
+------
+
+Add tags to repr()! And then use them in the compiler. Like,
+
+    RUNNING CODE: 2 ' {<3> 1 12 1 2} 
+
+...Should be:
+
+    RUNNING CODE: ACTION: 2 ' {<3> ACTION: 1 12 ACTION: 1 2} 
+
+
+
+Add fus_arr_concat() and use it e.g. in fus_runtime_pop_frame() for concatenating stacks
+BTW: The fact that stacks are built separately before being concatenated, instead of being shared, is good
+because it lets us have errors jump out of current frame and throw away its stack
+...ok but it means (%drop) is always an error
+SO:
+    *** Runtimes need to share stack/var/upval depending on their type!
+    (Only '['-type and '\''-type allocate their own?..)
+
+
+
 Nov 16 2017
 -----------
 

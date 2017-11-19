@@ -65,8 +65,7 @@ void fus_compiler_pop_frame(struct fus_compiler_t *compiler){
 
 int fus_compiler_frame_get_var_offset(struct fus_compiler_frame_t *frame){
     int i = 0;
-    while(1){
-        if(frame->type == '[' || frame->parent == NULL)break;
+    while(frame->type != '[' && frame->parent != NULL){
         frame = frame->parent;
         i += fus_arr_len(frame->vars);
     }

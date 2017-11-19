@@ -212,6 +212,12 @@ struct fus_value_t fus_arr_get(struct fus_arr_t *a, int i){
     fus_value_attach(a->values[a->values_start + i], 1);
     return a->values[a->values_start + i];
 }
+struct fus_value_t fus_arr_get_first(struct fus_arr_t *a){
+    return fus_arr_get(a, a->values_start);
+}
+struct fus_value_t fus_arr_get_last(struct fus_arr_t *a){
+    return fus_arr_get(a, a->values_end - 1);
+}
 
 struct fus_value_t *fus_arr_get_ptr(struct fus_arr_t *a, int i){
     return &a->values[a->values_start + i];

@@ -29,6 +29,8 @@ void fus_arr_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_arr_t *
 
 int fus_arr_len(struct fus_arr_t *a);
 struct fus_value_t fus_arr_get(struct fus_arr_t *a, int i);
+struct fus_value_t fus_arr_get_first(struct fus_arr_t *a);
+struct fus_value_t fus_arr_get_last(struct fus_arr_t *a);
 struct fus_value_t *fus_arr_get_ptr(struct fus_arr_t *a, int i);
 void fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value);
 int fus_arr_push_l(struct fus_arr_t *a, struct fus_value_t value);

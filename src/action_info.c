@@ -74,6 +74,11 @@ int fus_action_callback_mkarr(struct fus_runtime_t *runtime, struct fus_value_t 
     RET_IF_NZ(fus_runtime_push_frame(runtime, '\'', 0, 0, code));
     return 0;
 }
+int fus_action_callback_if(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    struct fus_arr_t *code = args[ins[0].u.b? 0: 1].u.a;
+    RET_IF_NZ(fus_runtime_push_frame(runtime, '?', 0, 0, code));
+    return 0;
+}
 
 int fus_action_callback_is_void(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     outs[0].u.b = ins[0].type == FUS_TYPE_VOID; return 0;
@@ -232,6 +237,7 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(SCOPE, "", false, "", "", 1, &fus_action_callback_scope)
     FUS_ACTION_INFO_INIT(MKLAMBDA, "", false, "", "f", 3, &fus_action_callback_mklambda)
     FUS_ACTION_INFO_INIT(MKARR, "", false, "", "a", 1, &fus_action_callback_mkarr)
+    FUS_ACTION_INFO_INIT(IF, "", false, "b", "", 2, &fus_action_callback_if)
 
     FUS_ACTION_INFO_INIT(IS_VOID, "%is_void", false, "*", "b", 0, &fus_action_callback_is_void)
     FUS_ACTION_INFO_INIT(IS_BOOL, "%is_bool", false, "*", "b", 0, &fus_action_callback_is_bool)

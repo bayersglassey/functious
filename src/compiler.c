@@ -182,16 +182,34 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
         }else if(token.s_len == 6 && strncmp(token.s, "%false", 6) == 0){
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_bool(false)));
+        }else if(token.s_len == 2 && strncmp(token.s, "?{", 2) == 0){
+            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_IF));
+            RET_IF_NZ(fus_compiler_push_frame(compiler, '?'));
+        }else if(token.s_len == 2 && strncmp(token.s, "}{", 2) == 0){
+            if(compiler->frame->type == '?'){
+                struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+                RET_IF_NZ(fus_compiler_pop_frame(compiler));
+                RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+                RET_IF_NZ(fus_compiler_push_frame(compiler, ':'));
+            }else{
+                fprintf(stderr, "%s: %i: Can't close if-block\n", __func__, __LINE__);
+                return 2;
+            }
         }else if(token.s_len == 1 && token.s[0] == '{'){
             RET_IF_NZ(fus_compiler_push_frame(compiler, '{'));
         }else if(token.s_len == 1 && token.s[0] == '}'){
-            if(compiler->frame->parent == NULL || compiler->frame->type != '{'){
+            if(compiler->frame->type == ':'){
+                struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+                RET_IF_NZ(fus_compiler_pop_frame(compiler));
+                RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+            }else if(compiler->frame->parent != NULL && compiler->frame->type == '{'){
+                struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+                RET_IF_NZ(fus_compiler_pop_frame(compiler));
+                RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+            }else{
                 fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
                 return 2;
             }
-            struct fus_value_t value = fus_value_arr(compiler->frame->code);
-            RET_IF_NZ(fus_compiler_pop_frame(compiler));
-            RET_IF_NZ(fus_compiler_push_value(compiler, value));
         }else if(token.s_len == 1 && token.s[0] == '('){
             RET_IF_NZ(fus_compiler_push_frame(compiler, '('));
         }else if(token.s_len == 2 && strncmp(token.s, "'(", 2) == 0){

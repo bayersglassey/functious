@@ -41,6 +41,11 @@ void fus_action_info_print(FILE *f, struct fus_action_info_t *action_info){
 int fus_action_callback_literal(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     outs[0] = args[0]; fus_value_attach(outs[0], 1); return 0;
 }
+int fus_action_callback_scope(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    struct fus_arr_t *code = args[0].u.a;
+    RET_IF_NZ(fus_runtime_push_frame(runtime, '(', 0, 0, code));
+    return 0;
+}
 int fus_action_callback_mklambda(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     struct fus_arr_t *template_upvals = args[0].u.a;
     int n_template_vars = args[1].u.i;
@@ -224,9 +229,9 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(NONE, "", false, "", "", 0, NULL)
 
     FUS_ACTION_INFO_INIT(LITERAL, "", false, "", "*", 1, &fus_action_callback_literal)
-    FUS_ACTION_INFO_INIT(SCOPE, "", false, "", "", 1, NULL)
+    FUS_ACTION_INFO_INIT(SCOPE, "", false, "", "", 1, &fus_action_callback_scope)
     FUS_ACTION_INFO_INIT(MKLAMBDA, "", false, "", "f", 3, &fus_action_callback_mklambda)
-    FUS_ACTION_INFO_INIT(MKARR, "'", false, "", "a", 1, &fus_action_callback_mkarr)
+    FUS_ACTION_INFO_INIT(MKARR, "", false, "", "a", 1, &fus_action_callback_mkarr)
 
     FUS_ACTION_INFO_INIT(IS_VOID, "%is_void", false, "*", "b", 0, &fus_action_callback_is_void)
     FUS_ACTION_INFO_INIT(IS_BOOL, "%is_bool", false, "*", "b", 0, &fus_action_callback_is_bool)

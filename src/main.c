@@ -34,8 +34,8 @@ int main(int n_args, char *args[]){
         RET_IF_NZ(fus_runtime_run(runtime));
     }
 
-    fus_runtime_pop_frame(runtime);
-    fus_compiler_pop_frame(compiler);
+    RET_IF_NZ(fus_runtime_pop_frame(runtime));
+    RET_IF_NZ(fus_compiler_pop_frame(compiler));
 
     printf("OK\n");
     return 0;

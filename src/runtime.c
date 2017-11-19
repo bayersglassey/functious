@@ -61,15 +61,36 @@ int fus_runtime_push_frame(struct fus_runtime_t *runtime, char type, struct fus_
     return 0;
 }
 
-void fus_runtime_pop_frame(struct fus_runtime_t *runtime){
-    struct fus_runtime_frame_t *old_frame = runtime->frame;
+int fus_runtime_pop_frame(struct fus_runtime_t *runtime){
+    struct fus_runtime_frame_t *frame = runtime->frame;
+    char frame_type = frame->type;
 
-    fus_arr_detach(old_frame->vars, 1);
-    fus_arr_detach(old_frame->upvals, 1);
-    fus_arr_detach(old_frame->stack, 1);
-    free(old_frame);
+    if(frame_type == '['){
+        struct fus_arr_t *stack_from = runtime->frame->stack;
+        struct fus_arr_t *stack_to = runtime->frame->parent->stack;
+        struct fus_value_t value = fus_arr_get(stack_from, fus_arr_len(stack_from) - 1);
+        fus_arr_set(stack_to, fus_arr_len(stack_to) - 1, value);
+        fus_value_attach(value, 1);
+    }else if(frame_type == '\''){
+        struct fus_arr_t *stack_from = runtime->frame->stack;
+        struct fus_arr_t *stack_to = runtime->frame->parent->stack;
+        fus_arr_get_ptr(stack_to, fus_arr_len(stack_to) - 1)->u.a = stack_from;
+        fus_arr_attach(stack_from, 1);
+    }else{
+        int old_stack_len = fus_arr_len(frame->stack);
+        for(int i = 0; i < old_stack_len; i++){
+            struct fus_value_t value = fus_arr_get(frame->stack, i);
+            RET_IF_NZ(fus_arr_push_r(frame->parent->stack, value));
+        }
+    }
 
-    runtime->frame = old_frame->parent;
+    fus_arr_detach(frame->vars, 1);
+    fus_arr_detach(frame->upvals, 1);
+    fus_arr_detach(frame->stack, 1);
+    free(frame);
+
+    runtime->frame = frame->parent;
+    return 0;
 }
 
 bool match_signature(struct fus_arr_t *stack, int signature_len, const char *signature){
@@ -226,20 +247,7 @@ int fus_runtime_run(struct fus_runtime_t *runtime){
                 /* This is the topmost frame; if it's out of actions, stop execution */
                 break;
             }
-            char frame_type = runtime->frame->type;
-            if(frame_type == '['){
-                struct fus_arr_t *stack_from = runtime->frame->stack;
-                struct fus_arr_t *stack_to = runtime->frame->parent->stack;
-                struct fus_value_t value = fus_arr_get(stack_from, fus_arr_len(stack_from) - 1);
-                fus_arr_set(stack_to, fus_arr_len(stack_to) - 1, value);
-                fus_value_attach(value, 1);
-            }else if(frame_type == '\''){
-                struct fus_arr_t *stack_from = runtime->frame->stack;
-                struct fus_arr_t *stack_to = runtime->frame->parent->stack;
-                fus_arr_get_ptr(stack_to, fus_arr_len(stack_to) - 1)->u.a = stack_from;
-                fus_arr_attach(stack_from, 1);
-            }
-            fus_runtime_pop_frame(runtime);
+            RET_IF_NZ(fus_runtime_pop_frame(runtime));
             if(DEBUG_RUNTIME_ACTION){printf("~ STACK @ RETURN: "); fus_arr_repr(stdout, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
             continue;
         }else if(code_index > code_len){

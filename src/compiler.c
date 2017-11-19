@@ -58,7 +58,7 @@ int fus_compiler_push_frame(struct fus_compiler_t *compiler, char type){
     return 0;
 }
 
-void fus_compiler_pop_frame(struct fus_compiler_t *compiler){
+int fus_compiler_pop_frame(struct fus_compiler_t *compiler){
     struct fus_compiler_frame_t *old_frame = compiler->frame;
     struct fus_arr_t *code = old_frame->code;
 
@@ -68,6 +68,7 @@ void fus_compiler_pop_frame(struct fus_compiler_t *compiler){
     free(old_frame);
 
     compiler->frame = old_frame->parent;
+    return 0;
 }
 
 int fus_compiler_frame_get_var_offset(struct fus_compiler_frame_t *frame){
@@ -168,6 +169,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
     while(1){
         struct fus_token_t token = fus_stream_get_token(&stream);
         if(token.s_len == 0)break;
+
         // printf("TOKEN: %.*s\n", token.s_len, token.s);
         if(token.s[0] == '#'){
             /* It's a comment, ignore it */
@@ -180,45 +182,38 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
         }else if(token.s_len == 6 && strncmp(token.s, "%false", 6) == 0){
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_bool(false)));
-        }else if(token.s[0] == '{'){
-            if(token.s_len != 1){
-                fprintf(stderr, "%s: %i: Can't parse block\n", __func__, __LINE__);
-                return 2;
-            }else{
-                RET_IF_NZ(fus_compiler_push_frame(compiler, '{'));
-            }
-        }else if(token.s[0] == '}'){
+        }else if(token.s_len == 1 && token.s[0] == '{'){
+            RET_IF_NZ(fus_compiler_push_frame(compiler, '{'));
+        }else if(token.s_len == 1 && token.s[0] == '}'){
             if(compiler->frame->parent == NULL || compiler->frame->type != '{'){
                 fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
                 return 2;
             }
             struct fus_value_t value = fus_value_arr(compiler->frame->code);
-            fus_compiler_pop_frame(compiler);
+            RET_IF_NZ(fus_compiler_pop_frame(compiler));
             RET_IF_NZ(fus_compiler_push_value(compiler, value));
-        }else if(token.s[0] == '('){
-            if(token.s_len != 1){
-                fprintf(stderr, "%s: %i: Can't parse scope\n", __func__, __LINE__);
-                return 2;
+        }else if(token.s_len == 1 && token.s[0] == '('){
+            RET_IF_NZ(fus_compiler_push_frame(compiler, '('));
+        }else if(token.s_len == 2 && strncmp(token.s, "'(", 2) == 0){
+            RET_IF_NZ(fus_compiler_push_frame(compiler, '\''));
+        }else if(token.s_len == 1 && token.s[0] == ')'){
+            if(compiler->frame->parent != NULL && compiler->frame->type == '('){
+                struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+                RET_IF_NZ(fus_compiler_pop_frame(compiler));
+                RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_SCOPE));
+                RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+            }else if(compiler->frame->type == '\''){
+                struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+                RET_IF_NZ(fus_compiler_pop_frame(compiler));
+                RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKARR));
+                RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
             }else{
-                RET_IF_NZ(fus_compiler_push_frame(compiler, '('));
-            }
-        }else if(token.s[0] == ')'){
-            if(compiler->frame->parent == NULL || compiler->frame->type != '('){
                 fprintf(stderr, "%s: %i: Can't close scope\n", __func__, __LINE__);
                 return 2;
             }
-            fus_compiler_pop_frame(compiler);
-            struct fus_value_t value = fus_value_arr(compiler->frame->code);
-            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_SCOPE));
-            RET_IF_NZ(fus_compiler_push_value(compiler, value));
-        }else if(token.s[0] == '['){
-            if(token.s_len != 1){
-                fprintf(stderr, "%s: %i: Can't parse lambda\n", __func__, __LINE__);
-                return 2;
-            }else{
-                RET_IF_NZ(fus_compiler_push_frame(compiler, '['));
-            }
-        }else if(token.s[0] == ']'){
+        }else if(token.s_len == 1 && token.s[0] == '['){
+            RET_IF_NZ(fus_compiler_push_frame(compiler, '['));
+        }else if(token.s_len == 1 && token.s[0] == ']'){
             if(compiler->frame->parent == NULL || compiler->frame->type != '['){
                 fprintf(stderr, "%s: %i: Can't close lambda\n", __func__, __LINE__);
                 return 2;
@@ -257,7 +252,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
             }
 
             struct fus_value_t value_code = fus_value_arr(compiler->frame->code);
-            fus_compiler_pop_frame(compiler);
+            RET_IF_NZ(fus_compiler_pop_frame(compiler));
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKLAMBDA));
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(template_upvals)));
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(n_template_vars)));

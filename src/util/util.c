@@ -2,6 +2,15 @@
 #include <stdlib.h>
 #include "util.h"
 
+int INT_MIN(int a, int b){
+    return a <= b? a: b;
+}
+
+int INT_MAX(int a, int b){
+    return a >= b? a: b;
+}
+
+
 int INT_POW(int base, int exp){
     int result = 1;
     while (exp)

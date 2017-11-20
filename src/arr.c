@@ -259,7 +259,7 @@ int fus_arr_push_r_many(struct fus_arr_t *a, struct fus_value_t value, int n){
 }
 
 int fus_arr_pop_r(struct fus_arr_t *a, struct fus_value_t *value_ptr){
-    *value_ptr = fus_arr_get(a, a->values_end - a->values_start - 1);
+    if(value_ptr != NULL)*value_ptr = fus_arr_get(a, a->values_end - a->values_start - 1);
     if(fus_arr_resize_values_end(a, a->values_end-1))return 1;
     return 0;
 }

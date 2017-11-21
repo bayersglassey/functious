@@ -1,11 +1,15 @@
-    
-ACTUALLY TODO:
 
- - Add tests for refcounts
 
- - parse_int currently returns the int, or sets *e to -1.
-   Instead it should return 1 on error, and on success set *i and return 0
+Nov 20
+------
 
+If we're going to be pushing code indices into the code (e.g. after IF and JMP) then each compiler frame
+will need to know its offset.
+*** DOESN'T WORK -- e.g. MKARR parses its code body, *then* pushes stack size, which modifies the offsets in the code body...
+Let's take the approach of an array of code_index, code pairs @ runtime.
+
+stack_size needs to be passed back up to parent frame on pop -- for which frame types?..
+Does it depend on type of child frame or parent frame?..
 
 
 

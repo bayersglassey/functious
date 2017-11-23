@@ -16,8 +16,7 @@
 #include "action_info.h"
 
 
-#define FAKE_RUNTIME_STEP false
-#define DEBUG_RUNTIME_ACTION true
+#define DEBUG_STEP_DEFAULT true
 
 
 
@@ -31,6 +30,8 @@ struct fus_runtime_t *fus_runtime_create(struct fus_action_info_t *action_infos,
     runtime->nametable = nametable;
     runtime->frame = NULL;
 
+    runtime->debug_step = DEBUG_STEP_DEFAULT;
+
     return runtime;
 }
 
@@ -38,7 +39,7 @@ int fus_runtime_push_frame(struct fus_runtime_t *runtime, int type, struct fus_a
     struct fus_runtime_frame_t *new_frame = malloc(sizeof(*new_frame));
     if(new_frame == NULL)return 1;
 
-    if(DEBUG_RUNTIME_ACTION && runtime->frame != NULL){printf("~ STACK @ FRAME START: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
+    if(runtime->debug_step && runtime->frame != NULL){printf("~ STACK @ FRAME START: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
 
     new_frame->type = type;
     new_frame->parent = runtime->frame;
@@ -85,12 +86,12 @@ int fus_runtime_pop_frame(struct fus_runtime_t *runtime){
 
     runtime->frame = frame->parent;
 
-    if(DEBUG_RUNTIME_ACTION){printf("~ STACK @ FRAME END: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
+    if(runtime->debug_step){printf("~ STACK @ FRAME END: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
     return 0;
 }
 
 int fus_runtime_push_code(struct fus_runtime_t *runtime, struct fus_arr_t *code){
-    if(DEBUG_RUNTIME_ACTION){printf("~ STACK @ CALL START: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
+    if(runtime->debug_step){printf("~ STACK @ CALL START: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
 
     RET_IF_NZ(fus_arr_push_r(runtime->frame->callstack, fus_value_int(runtime->frame->code_index)));
     RET_IF_NZ(fus_arr_push_r(runtime->frame->callstack, fus_value_arr(runtime->frame->code)));
@@ -108,7 +109,7 @@ int fus_runtime_pop_code(struct fus_runtime_t *runtime){
     runtime->frame->code = value_code.u.a;
     runtime->frame->code_index = value_code_index.u.i;
 
-    if(DEBUG_RUNTIME_ACTION){printf("~ STACK @ CALL END: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
+    if(runtime->debug_step){printf("~ STACK @ CALL END: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
     return 0;
 }
 
@@ -142,11 +143,6 @@ void print_signature(FILE *file, struct fus_arr_t *stack){
 
 int fus_runtime_step(struct fus_runtime_t *runtime){
 
-    if(FAKE_RUNTIME_STEP){
-        runtime->frame->code_index++;
-        return 0;
-    }
-
     struct fus_runtime_frame_t *frame = runtime->frame;
     struct fus_arr_t *stack = frame->stack;
     struct fus_arr_t *vars = frame->vars;
@@ -166,7 +162,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
     struct fus_value_t ins[3];
     struct fus_value_t *outs;
 
-    if(DEBUG_RUNTIME_ACTION){
+    if(runtime->debug_step){
         printf("\n");
         printf("~~~ "); fus_action_info_print(stdout, action_info); printf("\n");
         printf("~ STACK @ START: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, stack, 0, 0, true); printf("\n");
@@ -208,7 +204,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
 
     /* Set up the "outs" according to the signature */
     {
-        if(DEBUG_RUNTIME_ACTION){printf("~ SETTING OUTS:\n");}
+        if(runtime->debug_step){printf("~ SETTING OUTS:\n");}
         for(int i = 0; i < signature_out_len; i++){
             char c = signature_out[signature_out_len - 1 - i];
             struct fus_value_t value;
@@ -219,7 +215,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
                 enum fus_type_e type = c == '*'? FUS_TYPE_VOID: fus_type_from_c(c);
                 value = fus_value(type);
             }
-            if(DEBUG_RUNTIME_ACTION){printf("~  %c: ", c); fus_value_repr(stdout, runtime->action_infos, runtime->nametable, value, 0, 0, true); printf("\n");}
+            if(runtime->debug_step){printf("~  %c: ", c); fus_value_repr(stdout, runtime->action_infos, runtime->nametable, value, 0, 0, true); printf("\n");}
             outs[i] = value;
             fus_value_attach(value, 1);
         }
@@ -237,7 +233,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
         }
     }
 
-    if(DEBUG_RUNTIME_ACTION){printf("~ STACK @ END: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, stack, 0, 0, true); printf("\n");}
+    if(runtime->debug_step){printf("~ STACK @ END: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, stack, 0, 0, true); printf("\n");}
 
     return 0;
 }

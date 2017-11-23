@@ -14,6 +14,7 @@ struct fus_runtime_t {
     struct fus_nametable_t *nametable;
     struct fus_action_info_t *action_infos;
     struct fus_runtime_frame_t *frame;
+    bool debug_step;
 };
 
 struct fus_runtime_frame_t {

@@ -4,39 +4,100 @@
 #include <string.h>
 
 #include "util/util.h"
-#include "nametable.h"
-#include "compiler.h"
-#include "runtime.h"
-#include "value.h"
-#include "action_info.h"
+#include "vm.h"
+
+#define FUS_VERSION_MAJOR "0"
+#define FUS_VERSION_MINOR "0"
+#define FUS_VERSION_PATCH "0"
+#define FUS_VERSION (FUS_VERSION_MAJOR "." FUS_VERSION_MINOR "." FUS_VERSION_PATCH)
+
+void print_help(){
+    printf(
+        "Functious v%s\n"
+        "Arguments:\n"
+        "  -h  --help   This help\n"
+        "  -R           Start REPL\n"
+        "  -T           Run tests\n"
+        , FUS_VERSION
+    );
+}
 
 
+int repl(){
+    printf("Functious REPL:\n");
 
-int main(int n_args, char *args[]){
-    printf("Functious:\n");
-
-    struct fus_nametable_t *nametable = fus_nametable_create();
-    struct fus_action_info_t action_infos[FUS_ACTIONS];
-    fus_action_infos_init(action_infos);
-    struct fus_compiler_t *compiler = fus_compiler_create(action_infos, nametable);
-    struct fus_runtime_t *runtime = fus_runtime_create(action_infos, nametable);
-
-    if(nametable == NULL || compiler == NULL || runtime == NULL)return 1;
-
-    RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_GLOBAL));
-    RET_IF_NZ(fus_runtime_push_frame(runtime, FUS_RUNTIME_FRAME_TYPE_GLOBAL, NULL, 0, compiler->frame->code));
+    struct fus_vm_t *vm = fus_vm_create();
+    if(vm == NULL)return 1;
 
     while(1){
         char line_buffer[200];
         char *line = fgets(line_buffer, 200, stdin);
-        RET_IF_NZ(fus_compiler_compile(compiler, line));
-        RET_IF_NZ(fus_arr_resize(runtime->frame->vars, fus_arr_len(compiler->frame->vars)));
-        RET_IF_NZ(fus_runtime_run(runtime));
+        RET_IF_NZ(fus_vm_exec(vm, line));
     }
 
-    RET_IF_NZ(fus_runtime_pop_frame(runtime));
-    RET_IF_NZ(fus_compiler_pop_frame(compiler));
+    printf("REPL OK\n");
+    return 0;
+}
 
-    printf("OK\n");
+int run_tests(){
+    printf("Functious Tests:\n");
+
+    struct fus_vm_t *vm = fus_vm_create();
+    if(vm == NULL)return 1;
+
+    #define RUN_TEST(x) { \
+        RET_IF_NZ(fus_vm_reset(vm)); \
+        int e = (x); \
+        if(e == 1){ \
+            return 1; \
+        }else if(e != 0){ \
+            printf("Test failed with code %i\n", e); \
+            fail++; \
+        }else{ \
+            printf("Test OK\n"); \
+            ok++; \
+        } \
+    }
+
+    int ok = 0;
+    int fail = 0;
+
+    RUN_TEST(fus_vm_exec(vm, "1 2 ++"));
+
+    RUN_TEST(fus_vm_exec(vm, "1"));
+    RUN_TEST(fus_vm_exec(vm, "%drop"));
+
+    printf("\n");
+    printf("Tests OK: %i/%i\n", ok, ok+fail);
+    if(fail != 0){
+        printf("Failures: %i\n", fail);
+        return 2;
+    }
+    return 0;
+}
+
+int main(int n_args, char *args[]){
+
+    #define DO_HELP   0
+    #define DO_REPL   1
+    #define DO_TESTS  2
+
+    int do_what = DO_REPL;
+    for(int i = 1; i < n_args; i++){
+        if(strcmp(args[i], "-h") == 0 || strcmp(args[i], "--help") == 0)do_what = DO_HELP;
+        else if(strcmp(args[i], "-R") == 0)do_what = DO_REPL;
+        else if(strcmp(args[i], "-T") == 0)do_what = DO_TESTS;
+    }
+
+    switch(do_what){
+        case DO_REPL:
+            RET_IF_NZ(repl()); break;
+        case DO_TESTS:
+            RET_IF_NZ(run_tests()); break;
+        case DO_HELP:
+        default:
+            print_help(); break;
+    }
+
     return 0;
 }

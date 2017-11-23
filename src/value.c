@@ -5,8 +5,10 @@
 #include <string.h>
 
 #include "nametable.h"
+#include "action_info.h"
 #include "value.h"
 #include "str.h"
+#include "fun.h"
 
 
 /* Types & Signatures */
@@ -42,7 +44,7 @@ struct fus_value_t fus_value_tagged(int y, struct fus_value_t value){
 struct fus_value_t fus_value_str(struct fus_str_t *s){
     struct fus_value_t value;
     value.type = FUS_TYPE_STR;
-    value.tag = 0;
+    value.tag = FUS_TAG_NONE;
     value.u.s = s;
     fus_str_attach(s, 1);
     return value;
@@ -51,7 +53,7 @@ struct fus_value_t fus_value_str(struct fus_str_t *s){
 struct fus_value_t fus_value_fun(struct fus_arr_t *a){
     struct fus_value_t value;
     value.type = FUS_TYPE_FUN;
-    value.tag = 0;
+    value.tag = FUS_TAG_NONE;
     value.u.a = a;
     fus_arr_attach(a, 1);
     return value;
@@ -60,7 +62,7 @@ struct fus_value_t fus_value_fun(struct fus_arr_t *a){
 struct fus_value_t fus_value_arr(struct fus_arr_t *a){
     struct fus_value_t value;
     value.type = FUS_TYPE_ARR;
-    value.tag = 0;
+    value.tag = FUS_TAG_NONE;
     value.u.a = a;
     fus_arr_attach(a, 1);
     return value;
@@ -69,7 +71,7 @@ struct fus_value_t fus_value_arr(struct fus_arr_t *a){
 struct fus_value_t fus_value_err(struct fus_arr_t *a){
     struct fus_value_t value;
     value.type = FUS_TYPE_ERR;
-    value.tag = 0;
+    value.tag = FUS_TAG_NONE;
     value.u.a = a;
     fus_arr_attach(a, 1);
     return value;
@@ -78,7 +80,7 @@ struct fus_value_t fus_value_err(struct fus_arr_t *a){
 struct fus_value_t fus_value_obj(struct fus_arr_t *a){
     struct fus_value_t value;
     value.type = FUS_TYPE_OBJ;
-    value.tag = 0;
+    value.tag = FUS_TAG_NONE;
     value.u.a = a;
     fus_arr_attach(a, 1);
     return value;
@@ -87,7 +89,7 @@ struct fus_value_t fus_value_obj(struct fus_arr_t *a){
 struct fus_value_t fus_value_bool(bool b){
     struct fus_value_t value;
     value.type = FUS_TYPE_BOOL;
-    value.tag = 0;
+    value.tag = FUS_TAG_NONE;
     value.u.b = b;
     return value;
 }
@@ -95,7 +97,7 @@ struct fus_value_t fus_value_bool(bool b){
 struct fus_value_t fus_value_int(int i){
     struct fus_value_t value;
     value.type = FUS_TYPE_INT;
-    value.tag = 0;
+    value.tag = FUS_TAG_NONE;
     value.u.i = i;
     return value;
 }
@@ -103,7 +105,7 @@ struct fus_value_t fus_value_int(int i){
 struct fus_value_t fus_value_sym(int y){
     struct fus_value_t value;
     value.type = FUS_TYPE_SYM;
-    value.tag = 0;
+    value.tag = FUS_TAG_NONE;
     value.u.y = y;
     return value;
 }
@@ -111,7 +113,7 @@ struct fus_value_t fus_value_sym(int y){
 struct fus_value_t fus_value_void(){
     struct fus_value_t value;
     value.type = FUS_TYPE_VOID;
-    value.tag = 0;
+    value.tag = FUS_TAG_NONE;
     value.u.i = 0;
     return value;
 }
@@ -189,16 +191,21 @@ void fus_repr_separator(FILE *f, int indent, int depth){
     else fprintf(f, " ");
 }
 
-void fus_value_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_value_t value, int indent, int depth, bool is_fusb){
+void fus_value_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_value_t value, int indent, int depth, bool is_fusb){
     fus_repr_tabs(f, indent, depth);
+    if(value.tag != FUS_TAG_NONE){
+        const char *name = fus_nametable_get_name(nametable, value.tag);
+        fprintf(f, "%s: ", name);
+    }
     switch(value.type){
         case FUS_TYPE_STR:
-            fus_str_repr(f, nametable, value.u.s, indent, depth, is_fusb); return;
+            fus_str_repr(f, action_infos, nametable, value.u.s, indent, depth, is_fusb); return;
         case FUS_TYPE_FUN:
+            fus_fun_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); return;
         case FUS_TYPE_ARR:
         case FUS_TYPE_ERR:
         case FUS_TYPE_OBJ:
-            fus_arr_repr(f, nametable, value.u.a, indent, depth, is_fusb); return;
+            fus_arr_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); return;
         case FUS_TYPE_VOID: fprintf(f, "%s", "%void"); return;
         case FUS_TYPE_BOOL: fprintf(f, "%s", value.u.b? "%true": "%false"); return;
         case FUS_TYPE_INT: fprintf(f, "%i", value.u.i); return;

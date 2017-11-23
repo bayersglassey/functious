@@ -5,10 +5,13 @@
 #include <stdbool.h>
 
 #include "nametable.h"
+#include "action_info.h"
 #include "str.h"
 #include "arr.h"
 #include "obj.h"
 
+
+#define FUS_TAG_NONE -1
 
 
 /*******************
@@ -59,7 +62,7 @@ int fus_type_to_c(enum fus_type_e type);
 struct fus_value_t fus_value(enum fus_type_e type);
 void fus_value_attach(struct fus_value_t value, int refcount);
 bool fus_value_detach(struct fus_value_t value, int refcount);
-void fus_value_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_value_t value, int indent, int depth, bool is_fusb);
+void fus_value_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_value_t value, int indent, int depth, bool is_fusb);
 
 
 /* value constructors */

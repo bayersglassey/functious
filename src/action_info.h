@@ -11,8 +11,10 @@
 enum fus_action_e {
     FUS_ACTION_NONE,
 
-    FUS_ACTION_LITERAL, FUS_ACTION_SCOPE, FUS_ACTION_MKLAMBDA, FUS_ACTION_MKARR,
-    FUS_ACTION_IF,
+    FUS_ACTION_LITERAL, FUS_ACTION_MKLAMBDA, FUS_ACTION_MKARR,
+    FUS_ACTION_IF, FUS_ACTION_CALL,
+
+    FUS_ACTION_TAG,
 
     FUS_ACTION_IS_VOID, FUS_ACTION_IS_BOOL, FUS_ACTION_IS_INT, FUS_ACTION_IS_SYM,
     FUS_ACTION_IS_ARR, FUS_ACTION_IS_OBJ,
@@ -41,7 +43,7 @@ enum fus_action_e {
 };
 
 struct fus_runtime_t;
-typedef int fus_action_callback_f(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args);
+typedef int fus_action_callback_f(struct fus_runtime_t *runtime, struct fus_value_t *ins, struct fus_value_t *outs, struct fus_value_t *args);
 
 
 struct fus_action_info_t {

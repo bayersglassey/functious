@@ -6,6 +6,7 @@
 
 #include "action_info.h"
 #include "runtime.h"
+#include "value.h"
 #include "arr.h"
 #include "util/util.h"
 #include "util/string_utils.h"
@@ -41,18 +42,18 @@ void fus_action_info_print(FILE *f, struct fus_action_info_t *action_info){
 int fus_action_callback_literal(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     outs[0] = args[0]; fus_value_attach(outs[0], 1); return 0;
 }
-int fus_action_callback_scope(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
-    struct fus_arr_t *code = args[0].u.a;
-    RET_IF_NZ(fus_runtime_push_frame(runtime, '(', 0, 0, code));
-    return 0;
-}
 int fus_action_callback_mklambda(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     struct fus_arr_t *template_upvals = args[0].u.a;
     int n_template_vars = args[1].u.i;
     struct fus_arr_t *code = args[2].u.a;
+
     struct fus_arr_t *f = fus_arr_create(3);
+    if(f == NULL)return 1;
+
     int n_template_upvals = fus_arr_len(template_upvals) / 2;
     struct fus_arr_t *upvals = fus_arr_create(n_template_upvals);
+    if(upvals == NULL)return 1;
+
     for(int j = 0; j < n_template_upvals; j++){
         bool is_upval_upval = fus_arr_get(template_upvals, j * 2).u.b;
         int i = fus_arr_get(template_upvals, j * 2 + 1).u.i;
@@ -63,20 +64,51 @@ int fus_action_callback_mklambda(struct fus_runtime_t *runtime, struct fus_value
                 runtime->frame->vars
             ), i));
     }
-    fus_arr_set(f, 0, fus_value_arr(upvals));
-    fus_arr_set(f, 1, fus_value_int(n_template_vars));
-    fus_arr_set(f, 2, fus_value_arr(code));
+
+    int y_upvals = fus_nametable_get_y(runtime->nametable, "upvals", 6);
+    int y_n_vars = fus_nametable_get_y(runtime->nametable, "n_vars", 6);
+    int y_code = fus_nametable_get_y(runtime->nametable, "code", 4);
+
+    fus_arr_set(f, 0, fus_value_tagged(y_upvals, fus_value_arr(upvals)));
+    fus_arr_set(f, 1, fus_value_tagged(y_n_vars, fus_value_int(n_template_vars)));
+    fus_arr_set(f, 2, fus_value_tagged(y_code, fus_value_arr(code)));
     outs[0].u.a = f;
     return 0;
 }
 int fus_action_callback_mkarr(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
-    struct fus_arr_t *code = args[0].u.a;
-    RET_IF_NZ(fus_runtime_push_frame(runtime, '\'', 0, 0, code));
+    int new_arr_len = args[0].u.i;
+    struct fus_arr_t *stack = runtime->frame->stack;
+    int stack_len = fus_arr_len(stack);
+
+    struct fus_arr_t *new_arr = fus_arr_create(new_arr_len);
+    if(new_arr == NULL)return 1;
+
+    struct fus_value_t *stack_values = fus_arr_get_ptr(stack, stack_len - new_arr_len);
+    for(int i = 0; i < new_arr_len; i++){
+        fus_arr_set(new_arr, i, stack_values[i]);
+    }
+
+    fus_arr_set(stack, stack_len - new_arr_len, fus_value_arr(new_arr));
+    RET_IF_NZ(fus_arr_resize(stack, stack_len - new_arr_len + 1));
     return 0;
 }
 int fus_action_callback_if(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     struct fus_arr_t *code = args[ins[0].u.b? 0: 1].u.a;
-    RET_IF_NZ(fus_runtime_push_frame(runtime, '?', 0, 0, code));
+    RET_IF_NZ(fus_runtime_push_code(runtime, code));
+    return 0;
+}
+int fus_action_callback_call(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    struct fus_arr_t *code = args[0].u.a;
+    RET_IF_NZ(fus_runtime_push_code(runtime, code));
+    return 0;
+}
+
+int fus_action_callback_tag(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    if(outs[0].tag != FUS_TAG_NONE){
+        fprintf(stderr, "%s: %i: Can't overwrite tag\n", __func__, __LINE__);
+        return 2;
+    }
+    outs[0].tag = args[0].u.y;
     return 0;
 }
 
@@ -103,13 +135,27 @@ int fus_action_callback_getvar(struct fus_runtime_t *runtime, struct fus_value_t
     int i = args[0].u.i;
     int n_vars = fus_arr_len(runtime->frame->vars);
     if(i < 0){
-        fprintf(stderr, "Could not get negative var -%i\n", i);
+        fprintf(stderr, "Could not get negative var %i\n", i);
         return 2;
     }else if(i >= n_vars){
         fprintf(stderr, "Could not get var %i of array of %i vars\n", i, n_vars);
         return 2;
     }
     outs[0] = fus_arr_get(runtime->frame->vars, i);
+    fus_value_attach(outs[0], 1);
+    return 0;
+}
+int fus_action_callback_getupval(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    int i = args[0].u.i;
+    int n_upvals = fus_arr_len(runtime->frame->upvals);
+    if(i < 0){
+        fprintf(stderr, "Could not get negative upval %i\n", i);
+        return 2;
+    }else if(i >= n_upvals){
+        fprintf(stderr, "Could not get upval %i of array of %i upvals\n", i, n_upvals);
+        return 2;
+    }
+    outs[0] = fus_arr_get(runtime->frame->upvals, i);
     fus_value_attach(outs[0], 1);
     return 0;
 }
@@ -132,7 +178,7 @@ int fus_action_callback_apply(struct fus_runtime_t *runtime, struct fus_value_t 
     struct fus_arr_t *upvals = fus_arr_get(f, 0).u.a;
     int n_vars = fus_arr_get(f, 1).u.i;
     struct fus_arr_t *code = fus_arr_get(f, 2).u.a;
-    RET_IF_NZ(fus_runtime_push_frame(runtime, '[', upvals, n_vars, code));
+    RET_IF_NZ(fus_runtime_push_frame(runtime, FUS_RUNTIME_FRAME_TYPE_LAMBDA, upvals, n_vars, code));
     RET_IF_NZ(fus_arr_push_r(runtime->frame->stack, ins[1]));
     return 0;
 }
@@ -213,7 +259,7 @@ int fus_action_callback_print_stack(struct fus_runtime_t *runtime, struct fus_va
     int stack_len = fus_arr_len(runtime->frame->stack);
     for(int i = 0; i < stack_len; i++){
         struct fus_value_t value = fus_arr_get(runtime->frame->stack, i);
-        fus_value_repr(stdout, runtime->nametable, value, 2, 0, true); printf("\n");
+        fus_value_repr(stdout, runtime->action_infos, runtime->nametable, value, 2, 0, true); printf("\n");
     }
     return 0;
 }
@@ -234,10 +280,12 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(NONE, "", false, "", "", 0, NULL)
 
     FUS_ACTION_INFO_INIT(LITERAL, "", false, "", "*", 1, &fus_action_callback_literal)
-    FUS_ACTION_INFO_INIT(SCOPE, "", false, "", "", 1, &fus_action_callback_scope)
     FUS_ACTION_INFO_INIT(MKLAMBDA, "", false, "", "f", 3, &fus_action_callback_mklambda)
-    FUS_ACTION_INFO_INIT(MKARR, "", false, "", "a", 1, &fus_action_callback_mkarr)
+    FUS_ACTION_INFO_INIT(MKARR, "", false, "", "", 1, &fus_action_callback_mkarr)
     FUS_ACTION_INFO_INIT(IF, "", false, "b", "", 2, &fus_action_callback_if)
+    FUS_ACTION_INFO_INIT(CALL, "", false, "", "", 1, &fus_action_callback_call)
+
+    FUS_ACTION_INFO_INIT(TAG, ":", true, "*", "0", 1, &fus_action_callback_tag)
 
     FUS_ACTION_INFO_INIT(IS_VOID, "%is_void", false, "*", "b", 0, &fus_action_callback_is_void)
     FUS_ACTION_INFO_INIT(IS_BOOL, "%is_bool", false, "*", "b", 0, &fus_action_callback_is_bool)
@@ -247,15 +295,15 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(IS_OBJ , "%is_obj", false, "*", "b", 0, &fus_action_callback_is_obj )
 
     FUS_ACTION_INFO_INIT(GETVAR, "", true, "", "*", 1, &fus_action_callback_getvar)
-    FUS_ACTION_INFO_INIT(GETUPVAL, "", true, "", "*", 1, NULL)
+    FUS_ACTION_INFO_INIT(GETUPVAL, "", true, "", "*", 1, &fus_action_callback_getupval)
     FUS_ACTION_INFO_INIT(SETVAR, "=", true, "*", "", 1, &fus_action_callback_setvar)
 
     FUS_ACTION_INFO_INIT(DUP, "%dup", false, "*", "00", 0, NULL)
     FUS_ACTION_INFO_INIT(DROP, "%drop", false, "*", "", 0, NULL)
     FUS_ACTION_INFO_INIT(SWAP, "%swap", false, "**", "01", 0, NULL)
     FUS_ACTION_INFO_INIT(NIP, "%nip", false, "**", "0", 0, NULL)
-    FUS_ACTION_INFO_INIT(TUCK, "%tuck", false, "**", "010", 0, NULL)
-    FUS_ACTION_INFO_INIT(OVER, "%over", false, "**", "101", 0, NULL)
+    FUS_ACTION_INFO_INIT(TUCK, "%tuck", false, "**", "101", 0, NULL)
+    FUS_ACTION_INFO_INIT(OVER, "%over", false, "**", "010", 0, NULL)
 
     FUS_ACTION_INFO_INIT(APPLY, "@", false, "f*", "*", 0, &fus_action_callback_apply)
 

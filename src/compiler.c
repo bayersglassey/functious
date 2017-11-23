@@ -12,6 +12,25 @@
 #include "obj.h"
 #include "compiler.h"
 
+#define DEBUG_COMPILER true
+
+
+int fus_compiler_frame_initial_stack_size(int type){
+    return type == FUS_COMPILER_FRAME_TYPE_MKLAMBDA? 1: 0;
+}
+bool fus_compiler_frame_is_root_scope(int type){
+    /* A root scope is one which will correspond to a runtime frame. */
+    return type == FUS_COMPILER_FRAME_TYPE_GLOBAL || type == FUS_COMPILER_FRAME_TYPE_MKLAMBDA;
+}
+bool fus_compiler_frame_is_scope(int type){
+    return fus_compiler_frame_is_root_scope(type) || type == FUS_COMPILER_FRAME_TYPE_SCOPE || type == FUS_COMPILER_FRAME_TYPE_MKARR;
+}
+bool fus_compiler_frame_has_vars(int type){
+    return fus_compiler_frame_is_scope(type);
+}
+bool fus_compiler_frame_has_upvals(int type){
+    return type == FUS_COMPILER_FRAME_TYPE_MKLAMBDA;
+}
 
 struct fus_compiler_t *fus_compiler_create(struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable){
     struct fus_compiler_t *compiler = malloc(sizeof(*compiler));
@@ -24,31 +43,32 @@ struct fus_compiler_t *fus_compiler_create(struct fus_action_info_t *action_info
     return compiler;
 }
 
-int fus_compiler_push_frame(struct fus_compiler_t *compiler, char type){
+int fus_compiler_push_frame(struct fus_compiler_t *compiler, int type){
     struct fus_compiler_frame_t *new_frame = malloc(sizeof(*new_frame));
     if(new_frame == NULL)return 1;
 
     new_frame->type = type;
     new_frame->parent = compiler->frame;
-    new_frame->vars = fus_arr_create(0);
-    new_frame->upvals = fus_arr_create(0);
-    new_frame->stack_size = 0;
+
+    new_frame->vars = NULL;
+    if(fus_compiler_frame_has_vars(type)){
+        new_frame->vars = fus_arr_create(0);
+        if(new_frame->vars == NULL)return 1;
+    }
+
+    new_frame->upvals = NULL;
+    if(fus_compiler_frame_has_upvals(type)){
+        new_frame->upvals = fus_arr_create(0);
+        if(new_frame->upvals == NULL)return 1;
+    }
+
+    new_frame->stack_size = fus_compiler_frame_initial_stack_size(type);
+    if(!fus_compiler_frame_is_root_scope(type)){
+        new_frame->stack_size += new_frame->parent == NULL? 0: new_frame->parent->stack_size;
+    }
+
     new_frame->code = fus_arr_create(0);
-
-    if(type == '['){
-        new_frame->stack_size = 1;
-    }
-
-    new_frame->stack_size_min = new_frame->stack_size;
-    new_frame->stack_size_max = new_frame->stack_size;
-
-    if(new_frame->vars == NULL || new_frame->upvals == NULL || new_frame->code == NULL){
-        free(new_frame->vars);
-        free(new_frame->upvals);
-        free(new_frame->code);
-        free(new_frame);
-        return 1;
-    }
+    if(new_frame->code == NULL)return 1;
 
     fus_arr_attach(new_frame->vars, 1);
     fus_arr_attach(new_frame->upvals, 1);
@@ -62,6 +82,10 @@ int fus_compiler_pop_frame(struct fus_compiler_t *compiler){
     struct fus_compiler_frame_t *old_frame = compiler->frame;
     struct fus_arr_t *code = old_frame->code;
 
+    if(!fus_compiler_frame_is_root_scope(old_frame->type)){
+        old_frame->parent->stack_size = old_frame->stack_size;
+    }
+
     fus_arr_detach(old_frame->vars, 1);
     fus_arr_detach(old_frame->upvals, 1);
     fus_arr_detach(old_frame->code, 1);
@@ -73,25 +97,35 @@ int fus_compiler_pop_frame(struct fus_compiler_t *compiler){
 
 int fus_compiler_frame_get_var_offset(struct fus_compiler_frame_t *frame){
     int i = 0;
-    while(frame->type != '[' && frame->parent != NULL){
+    while(!fus_compiler_frame_is_root_scope(frame->type)){
         frame = frame->parent;
-        i += fus_arr_len(frame->vars);
+        if(frame->vars != NULL)i += fus_arr_len(frame->vars);
     }
     return i;
 }
 
 int fus_compiler_frame_getvar(struct fus_compiler_frame_t *frame0, int y, int *i_ptr, bool *is_upval_ptr){
+    bool DEBUG_GETVAR = false;
+
     struct fus_compiler_frame_t *frame = frame0;
-    while(frame != NULL){
-        int n_vars = fus_arr_len(frame->vars);
-        for(int i = 0; i < n_vars; i++){
-            if(fus_arr_get(frame->vars, i).u.y == y){
-                *i_ptr = i + fus_compiler_frame_get_var_offset(frame);
-                *is_upval_ptr = false;
-                return 0;
+    while(1){
+
+        if(DEBUG_GETVAR)printf("# A FRAME\n");
+
+        if(frame->vars != NULL){
+            if(DEBUG_GETVAR)printf("# ...HAS VARS\n");
+            int n_vars = fus_arr_len(frame->vars);
+            for(int i = 0; i < n_vars; i++){
+                if(fus_arr_get(frame->vars, i).u.y == y){
+                    *i_ptr = i + fus_compiler_frame_get_var_offset(frame);
+                    *is_upval_ptr = false;
+                    return 0;
+                }
             }
         }
-        if(frame->type == '['){
+
+        if(frame->upvals != NULL){
+            if(DEBUG_GETVAR)printf("# ...HAS UPVALS\n");
             int n_upvals = fus_arr_len(frame->upvals);
             for(int i = 0; i < n_upvals; i++){
                 if(fus_arr_get(frame->upvals, i).u.y == y){
@@ -101,6 +135,8 @@ int fus_compiler_frame_getvar(struct fus_compiler_frame_t *frame0, int y, int *i
                 }
             }
 
+            if(DEBUG_GETVAR)printf("# ...IS PUSHING AN UPVAL\n");
+
             /* push new upval in the assumption that when we exit [...] the var will be found in surrounding scope */
             RET_IF_NZ(fus_arr_push_r(frame->upvals, fus_value_sym(y)));
             int i = fus_arr_len(frame->upvals) - 1;
@@ -109,34 +145,37 @@ int fus_compiler_frame_getvar(struct fus_compiler_frame_t *frame0, int y, int *i
             *is_upval_ptr = true;
             return 0;
         }
+
+        if(fus_compiler_frame_is_root_scope(frame->type))return 2;
         frame = frame->parent;
     }
-    return 2;
 }
 
 int fus_compiler_frame_setvar(struct fus_compiler_frame_t *frame0, int y, int *i_ptr){
     struct fus_compiler_frame_t *frame = frame0;
     while(frame != NULL){
-        int n_vars = fus_arr_len(frame->vars);
-        for(int i = 0; i < n_vars; i++){
-            if(fus_arr_get(frame->vars, i).u.y == y){
-                *i_ptr = i + fus_compiler_frame_get_var_offset(frame);
-                return 0;
+
+        if(frame->vars != NULL){
+            int n_vars = fus_arr_len(frame->vars);
+            for(int i = 0; i < n_vars; i++){
+                if(fus_arr_get(frame->vars, i).u.y == y){
+                    *i_ptr = i + fus_compiler_frame_get_var_offset(frame);
+                    return 0;
+                }
             }
+            break;
         }
-        if(frame->type == '[' || frame->type == '(')break;
+
+        if(fus_compiler_frame_is_root_scope(frame->type))return 2;
         frame = frame->parent;
     }
-    /* if variable not found, push it in current scope */
-    if(frame0->type == '{'){
-        fprintf(stderr, "%s: %i: Can't add name in block\n", __func__, __LINE__);
-        return 2;
-    }
+
+    /* if variable not found, push it */
     {
-        RET_IF_NZ(fus_arr_push_r(frame0->vars, fus_value_sym(y)));
+        RET_IF_NZ(fus_arr_push_r(frame->vars, fus_value_sym(y)));
         /* We've pushed a new var; now figure out its offset */
-        int i = fus_arr_len(frame0->vars) - 1;
-        *i_ptr = i + fus_compiler_frame_get_var_offset(frame0);
+        int i = fus_arr_len(frame->vars) - 1;
+        *i_ptr = i + fus_compiler_frame_get_var_offset(frame);
         return 0;
     }
 }
@@ -148,10 +187,11 @@ int fus_compiler_push_action(struct fus_compiler_t *compiler, enum fus_action_e 
     struct fus_action_info_t *action_info = &compiler->action_infos[action];
     int action_stack_effect = action_info->signature_out_len - action_info->signature_in_len;
 
-    frame->stack_size_min = INT_MIN(
-        frame->stack_size_min, frame->stack_size - action_info->signature_in_len);
-    frame->stack_size_max = INT_MAX(
-        frame->stack_size_max, frame->stack_size - action_info->signature_in_len);
+    if(frame->stack_size - action_info->signature_in_len < 0){
+        fprintf(stderr, "%s: %i: Negative stack size\n", __func__, __LINE__);
+        return 2;
+    }
+
     frame->stack_size += action_stack_effect;
     return 0;
 }
@@ -170,7 +210,8 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
         struct fus_token_t token = fus_stream_get_token(&stream);
         if(token.s_len == 0)break;
 
-        // printf("TOKEN: %.*s\n", token.s_len, token.s);
+        if(DEBUG_COMPILER)printf("TOKEN: %.*s\n", token.s_len, token.s);
+
         if(token.s[0] == '#'){
             /* It's a comment, ignore it */
         }else if(token.s_len == 5 && strncmp(token.s, "%void", 5) == 0){
@@ -182,27 +223,28 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
         }else if(token.s_len == 6 && strncmp(token.s, "%false", 6) == 0){
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_bool(false)));
+        }else if(token.s_len == 1 && token.s[0] == '{'){
+            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_CALL));
+            RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_CALL));
         }else if(token.s_len == 2 && strncmp(token.s, "?{", 2) == 0){
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_IF));
-            RET_IF_NZ(fus_compiler_push_frame(compiler, '?'));
+            RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_THEN));
         }else if(token.s_len == 2 && strncmp(token.s, "}{", 2) == 0){
-            if(compiler->frame->type == '?'){
+            if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_THEN){
                 struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
                 RET_IF_NZ(fus_compiler_pop_frame(compiler));
                 RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
-                RET_IF_NZ(fus_compiler_push_frame(compiler, ':'));
+                RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_ELSE));
             }else{
-                fprintf(stderr, "%s: %i: Can't close if-block\n", __func__, __LINE__);
+                fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
                 return 2;
             }
-        }else if(token.s_len == 1 && token.s[0] == '{'){
-            RET_IF_NZ(fus_compiler_push_frame(compiler, '{'));
         }else if(token.s_len == 1 && token.s[0] == '}'){
-            if(compiler->frame->type == ':'){
+            if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_CALL){
                 struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
                 RET_IF_NZ(fus_compiler_pop_frame(compiler));
                 RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
-            }else if(compiler->frame->parent != NULL && compiler->frame->type == '{'){
+            }else if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_ELSE){
                 struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
                 RET_IF_NZ(fus_compiler_pop_frame(compiler));
                 RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
@@ -211,37 +253,40 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 return 2;
             }
         }else if(token.s_len == 1 && token.s[0] == '('){
-            RET_IF_NZ(fus_compiler_push_frame(compiler, '('));
+            RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_SCOPE));
         }else if(token.s_len == 2 && strncmp(token.s, "'(", 2) == 0){
-            RET_IF_NZ(fus_compiler_push_frame(compiler, '\''));
+            RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_MKARR));
         }else if(token.s_len == 1 && token.s[0] == ')'){
-            if(compiler->frame->parent != NULL && compiler->frame->type == '('){
+            if(compiler->frame->parent != NULL && compiler->frame->type == FUS_COMPILER_FRAME_TYPE_SCOPE){
                 struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
                 RET_IF_NZ(fus_compiler_pop_frame(compiler));
-                RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_SCOPE));
+                RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_CALL));
                 RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
-            }else if(compiler->frame->type == '\''){
+            }else if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_MKARR){
+                int arr_len = compiler->frame->stack_size - compiler->frame->parent->stack_size;
+                if(arr_len < 0){
+                    fprintf(stderr, "%s: %i: Mkarr with len %i (expected: >= 0)\n", __func__, __LINE__, arr_len);
+                    return 2;
+                }
                 struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
                 RET_IF_NZ(fus_compiler_pop_frame(compiler));
+                RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_CALL));
+                RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
                 RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKARR));
-                RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+                RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(arr_len)));
             }else{
                 fprintf(stderr, "%s: %i: Can't close scope\n", __func__, __LINE__);
                 return 2;
             }
         }else if(token.s_len == 1 && token.s[0] == '['){
-            RET_IF_NZ(fus_compiler_push_frame(compiler, '['));
+            RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_MKLAMBDA));
         }else if(token.s_len == 1 && token.s[0] == ']'){
-            if(compiler->frame->parent == NULL || compiler->frame->type != '['){
+            if(compiler->frame->parent == NULL || compiler->frame->type != FUS_COMPILER_FRAME_TYPE_MKLAMBDA){
                 fprintf(stderr, "%s: %i: Can't close lambda\n", __func__, __LINE__);
                 return 2;
             }else if(compiler->frame->stack_size != 1){
                 fprintf(stderr, "%s: %i: Finished lambda with stack size %i (expected: 1)\n", __func__, __LINE__,
                     compiler->frame->stack_size);
-                return 2;
-            }else if(compiler->frame->stack_size_min < 0){
-                fprintf(stderr, "%s: %i: Finished lambda with min stack size %i (expected: >= 0)\n", __func__, __LINE__,
-                    compiler->frame->stack_size_min);
                 return 2;
             }
 
@@ -387,6 +432,8 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 }
             }
         }
+
+        if(DEBUG_COMPILER)printf("STACK SIZE: %i\n", compiler->frame->stack_size);
     }
 
     return 0;

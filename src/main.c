@@ -23,8 +23,8 @@ int main(int n_args, char *args[]){
 
     if(nametable == NULL || compiler == NULL || runtime == NULL)return 1;
 
-    RET_IF_NZ(fus_compiler_push_frame(compiler, '('));
-    RET_IF_NZ(fus_runtime_push_frame(runtime, '(', NULL, 0, compiler->frame->code));
+    RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_GLOBAL));
+    RET_IF_NZ(fus_runtime_push_frame(runtime, FUS_RUNTIME_FRAME_TYPE_GLOBAL, NULL, 0, compiler->frame->code));
 
     while(1){
         char line_buffer[200];

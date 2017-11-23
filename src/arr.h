@@ -5,6 +5,7 @@
 #include <stdbool.h>
 
 #include "nametable.h"
+#include "action_info.h"
 
 
 struct fus_arr_t {
@@ -22,8 +23,8 @@ bool fus_arr_detach(struct fus_arr_t *a, int refcount);
 int fus_arr_alloc(struct fus_arr_t **a_ptr);
 struct fus_arr_t *fus_arr_create(int n);
 
-void fus_arr_debug_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_arr_t *a, int indent, int depth, bool is_fusb);
-void fus_arr_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_arr_t *a, int indent, int depth, bool is_fusb);
+struct fus_action_info_t;
+void fus_arr_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_arr_t *a, int indent, int depth, bool is_fusb);
 
 
 

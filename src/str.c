@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "nametable.h"
+#include "action_info.h"
 #include "str.h"
 #include "util/string_utils.h"
 
@@ -67,7 +68,7 @@ struct fus_str_t *fus_str_create(const char *s){
 }
 
 
-void fus_str_repr(FILE *f, struct fus_nametable_t *nametable, struct fus_str_t *s, int indent, int depth, bool is_fusb){
+void fus_str_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_str_t *s, int indent, int depth, bool is_fusb){
     fprintf(f, "\"");
     if(s != NULL){
         fprintf(f, "<%i> ", s->refcount);

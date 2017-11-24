@@ -12,7 +12,7 @@
 #include "obj.h"
 #include "compiler.h"
 
-#define DEBUG_COMPILER true
+#define DEBUG_COMPILER false
 
 
 int fus_compiler_frame_initial_stack_size(int type){
@@ -214,6 +214,7 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
 
         if(token.s[0] == '#'){
             /* It's a comment, ignore it */
+            printf("COMMENT: %.*s\n", token.s_len, token.s);
         }else if(token.s_len == 5 && strncmp(token.s, "%void", 5) == 0){
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_void()));
@@ -232,8 +233,15 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
         }else if(token.s_len == 2 && strncmp(token.s, "}{", 2) == 0){
             if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_THEN){
                 struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+                int stack_diff = compiler->frame->stack_size - compiler->frame->parent->stack_size;
                 RET_IF_NZ(fus_compiler_pop_frame(compiler));
+
+                /* Undo the stack changes from the then-branch.
+                 * Now we'll compile the else-branch, and make sure stack effect is the same. */
+                compiler->frame->stack_size -= stack_diff;
+
                 RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+                RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(stack_diff)));
                 RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_ELSE));
             }else{
                 fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
@@ -246,7 +254,18 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
             }else if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_ELSE){
                 struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+                int else_stack_diff = compiler->frame->stack_size - compiler->frame->parent->stack_size;
                 RET_IF_NZ(fus_compiler_pop_frame(compiler));
+
+                struct fus_value_t then_stack_diff_value;
+                RET_IF_NZ(fus_arr_pop_r(compiler->frame->code, &then_stack_diff_value));
+                int then_stack_diff = then_stack_diff_value.u.i;
+
+                if(then_stack_diff != else_stack_diff){
+                    fprintf(stderr, "%s: %i: Stack effects of if-branches don't match: %i vs %i\n", __func__, __LINE__,
+                        then_stack_diff, else_stack_diff);
+                    return 2;
+                }
                 RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
             }else{
                 fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
@@ -433,7 +452,6 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
             }
         }
 
-        if(DEBUG_COMPILER)printf("STACK SIZE: %i\n", compiler->frame->stack_size);
     }
 
     return 0;

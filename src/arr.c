@@ -196,7 +196,7 @@ int fus_arr_len(struct fus_arr_t *a){
 }
 
 struct fus_value_t fus_arr_get(struct fus_arr_t *a, int i){
-    fus_value_attach(a->values[a->values_start + i], 1);
+    // fus_value_attach(a->values[a->values_start + i], 1);
     return a->values[a->values_start + i];
 }
 struct fus_value_t fus_arr_get_first(struct fus_arr_t *a){

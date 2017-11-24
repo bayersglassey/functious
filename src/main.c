@@ -45,16 +45,16 @@ int run_tests(){
     struct fus_vm_t *vm = fus_vm_create();
     if(vm == NULL)return 1;
 
-    #define RUN_TEST(x) { \
+    #define RUN_TEST(expected_e, x) { \
         RET_IF_NZ(fus_vm_reset(vm)); \
         int e = (x); \
         if(e == 1){ \
             return 1; \
-        }else if(e != 0){ \
-            printf("Test failed with code %i\n", e); \
+        }else if(e != expected_e){ \
+            printf("Test failed (code %i, expected %i)\n", e, expected_e); \
             fail++; \
         }else{ \
-            printf("Test OK\n"); \
+            printf("Test OK (code %i)\n", e); \
             ok++; \
         } \
     }
@@ -62,10 +62,8 @@ int run_tests(){
     int ok = 0;
     int fail = 0;
 
-    RUN_TEST(fus_vm_exec(vm, "1 2 ++"));
-
-    RUN_TEST(fus_vm_exec(vm, "1"));
-    RUN_TEST(fus_vm_exec(vm, "%drop"));
+    RUN_TEST(0, fus_vm_exec(vm, "1 2 ++ 3 == %assert"));
+    RUN_TEST(2, fus_vm_exec(vm, "%drop"));
 
     printf("\n");
     printf("Tests OK: %i/%i\n", ok, ok+fail);

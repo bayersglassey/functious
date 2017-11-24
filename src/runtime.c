@@ -244,12 +244,14 @@ int fus_runtime_run(struct fus_runtime_t *runtime){
     int code_len = fus_arr_len(code);
     int code_index = frame->code_index;
 
+    /*
     printf("RUNNING CODE: ");
     for(int i = code_index; i < code_len; i++){
         fus_value_repr(stdout, runtime->action_infos, runtime->nametable, fus_arr_get(code, i), 0, 0, true);
         printf(" ");
     }
     printf("\n");
+    */
 
     while(1){
         struct fus_runtime_frame_t *frame = runtime->frame;

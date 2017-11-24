@@ -255,11 +255,22 @@ int fus_action_callback_arr_pop_r (struct fus_runtime_t *runtime, struct fus_val
     return fus_arr_pop_r(outs[1].u.a, &outs[0]);
 }
 
+int fus_action_callback_print(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    fus_value_repr(stdout, runtime->action_infos, runtime->nametable, ins[0], 2, 0, true); printf("\n");
+    return 0;
+}
 int fus_action_callback_print_stack(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     int stack_len = fus_arr_len(runtime->frame->stack);
     for(int i = 0; i < stack_len; i++){
         struct fus_value_t value = fus_arr_get(runtime->frame->stack, i);
         fus_value_repr(stdout, runtime->action_infos, runtime->nametable, value, 2, 0, true); printf("\n");
+    }
+    return 0;
+}
+int fus_action_callback_assert(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    if(!ins[0].u.b){
+        fprintf(stderr, "%s: %i: Failed assertion\n", __func__, __LINE__);
+        return 2;
     }
     return 0;
 }
@@ -333,7 +344,9 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(ARR_PUSH_R, "=>>", false, "a*", "1", 0, &fus_action_callback_arr_push_r)
     FUS_ACTION_INFO_INIT(ARR_POP_R,   ">>", false, "a", "0*", 0, &fus_action_callback_arr_pop_r )
 
-    FUS_ACTION_INFO_INIT(PRINT_STACK, "", false, "", "", 0, &fus_action_callback_print_stack)
+    FUS_ACTION_INFO_INIT(PRINT, "%print", false, "*", "", 0, &fus_action_callback_print)
+    FUS_ACTION_INFO_INIT(PRINT_STACK, "%print_stack", false, "", "", 0, &fus_action_callback_print_stack)
+    FUS_ACTION_INFO_INIT(ASSERT, "%assert", false, "b", "", 0, &fus_action_callback_assert)
 
     for(int i = 0; i < FUS_ACTIONS; i++){
         // fus_action_info_print(stdout, &action_infos[i]); printf("\n");

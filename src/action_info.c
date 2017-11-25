@@ -355,9 +355,9 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(ARR_POP_R,   ">>", false, "a", "0*", 0, &fus_action_callback_arr_pop_r )
 
     FUS_ACTION_INFO_INIT(PRINT, "%print", false, "*", "", 0, &fus_action_callback_print)
-    FUS_ACTION_INFO_INIT(PRINT_STACK, "%print_stack", false, "", "", 0, &fus_action_callback_print_stack)
+    FUS_ACTION_INFO_INIT(PRINT_STACK, "%printstack", false, "", "", 0, &fus_action_callback_print_stack)
     FUS_ACTION_INFO_INIT(ASSERT, "%assert", false, "b", "", 0, &fus_action_callback_assert)
-    FUS_ACTION_INFO_INIT(BREAKPOINT, "%breakpt", false, "", "", 0, &fus_action_callback_breakpoint)
+    FUS_ACTION_INFO_INIT(BREAKPOINT, "%breakpoint", false, "", "", 0, &fus_action_callback_breakpoint)
 
     for(int i = 0; i < FUS_ACTIONS; i++){
         // fus_action_info_print(stdout, &action_infos[i]); printf("\n");

@@ -17,7 +17,7 @@
 #include "action_info.h"
 
 
-#define DEBUG_STEP_DEFAULT true
+#define DEBUG_STEP_DEFAULT false
 
 
 

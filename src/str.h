@@ -27,4 +27,6 @@ struct fus_str_t *fus_str_create(char *s, bool own);
 struct fus_action_info_t;
 void fus_str_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_str_t *s, int indent, int depth, bool is_fusb);
 
+int fus_str_len(struct fus_str_t *s);
+
 #endif

@@ -8,6 +8,7 @@
 #include "runtime.h"
 #include "value.h"
 #include "arr.h"
+#include "str.h"
 #include "util/util.h"
 #include "util/string_utils.h"
 
@@ -189,6 +190,7 @@ int fus_action_callback_apply(struct fus_runtime_t *runtime, struct fus_value_t 
     return 0;
 }
 
+/* int ops */
 int fus_action_callback_pos(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     outs[0].u.i = ins[0].u.i; return 0;
 }
@@ -214,6 +216,7 @@ int fus_action_callback_pow(struct fus_runtime_t *runtime, struct fus_value_t in
     outs[0].u.i = INT_POW(outs[0].u.i, ins[1].u.i); return 0;
 }
 
+/* int -> bool ops */
 int fus_action_callback_eq(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     outs[0].u.b = ins[0].u.i == ins[1].u.i; return 0;
 }
@@ -233,6 +236,7 @@ int fus_action_callback_ge(struct fus_runtime_t *runtime, struct fus_value_t ins
     outs[0].u.b = ins[0].u.i >= ins[1].u.i; return 0;
 }
 
+/* bool ops */
 int fus_action_callback_not(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     outs[0].u.b = !ins[0].u.b; return 0;
 }
@@ -243,6 +247,7 @@ int fus_action_callback_or(struct fus_runtime_t *runtime, struct fus_value_t ins
     outs[0].u.b = outs[0].u.b || ins[1].u.b; return 0;
 }
 
+/* arr ops */
 int fus_action_callback_arr_len(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     outs[0].u.i = fus_arr_len(ins[0].u.a); return 0;
 }
@@ -259,6 +264,11 @@ int fus_action_callback_arr_push_r(struct fus_runtime_t *runtime, struct fus_val
 int fus_action_callback_arr_pop_r (struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     if(fus_arr_len(outs[0].u.a) == 0){outs[0] = fus_value_void(0); /* outs[1] = fus_value_void(0); */};
     return fus_arr_pop_r(outs[0].u.a, &outs[1]);
+}
+
+/* str ops */
+int fus_action_callback_str_len(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    outs[0].u.i = fus_str_len(ins[0].u.s); return 0;
 }
 
 int fus_action_callback_print(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
@@ -353,6 +363,8 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(ARR_POP_L,   "<<", false, "a", "0*", 0, &fus_action_callback_arr_pop_l )
     FUS_ACTION_INFO_INIT(ARR_PUSH_R, "=>>", false, "a*", "0", 0, &fus_action_callback_arr_push_r)
     FUS_ACTION_INFO_INIT(ARR_POP_R,   ">>", false, "a", "0*", 0, &fus_action_callback_arr_pop_r )
+
+    FUS_ACTION_INFO_INIT(STR_LEN, "%str.len", false, "s", "i", 0, &fus_action_callback_str_len)
 
     FUS_ACTION_INFO_INIT(PRINT, "%print", false, "*", "", 0, &fus_action_callback_print)
     FUS_ACTION_INFO_INIT(PRINT_STACK, "%printstack", false, "", "", 0, &fus_action_callback_print_stack)

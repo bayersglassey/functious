@@ -78,7 +78,7 @@ struct fus_str_t *fus_str_create(char *s, bool own){
 void fus_str_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_str_t *s, int indent, int depth, bool is_fusb){
     fprintf(f, "\"");
     if(s != NULL){
-        fprintf(f, "<%i> ", s->refcount);
+        fprintf(f, "<%i>", s->refcount);
         fprintf(f, "%s", s->s);
     }
     fprintf(f, "\"");

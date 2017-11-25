@@ -12,8 +12,6 @@
 #include "obj.h"
 #include "compiler.h"
 
-#define DEBUG_COMPILER false
-
 
 int fus_compiler_frame_initial_stack_size(int type){
     return type == FUS_COMPILER_FRAME_TYPE_MKLAMBDA? 1: 0;
@@ -39,6 +37,8 @@ struct fus_compiler_t *fus_compiler_create(struct fus_action_info_t *action_info
     compiler->action_infos = action_infos;
     compiler->nametable = nametable;
     compiler->frame = NULL;
+
+    compiler->debug_print_step = false;
 
     return compiler;
 }
@@ -210,252 +210,268 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
         struct fus_token_t token = fus_stream_get_token(&stream);
         if(token.s_len == 0)break;
 
-        if(DEBUG_COMPILER)printf("TOKEN: %.*s\n", token.s_len, token.s);
+        if(compiler->debug_print_step){
+            printf("\n");
+            printf("COMPILING TOKEN: %.*s\n", token.s_len, token.s);
+            printf("STACK SIZE: %i\n", compiler->frame->stack_size);
+        }
 
-        if(token.s[0] == '#'){
-            /* It's a comment, ignore it */
-            printf("COMMENT: %.*s\n", token.s_len, token.s);
-        }else if(token.s_len == 5 && strncmp(token.s, "%void", 5) == 0){
-            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
-            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_void()));
-        }else if(token.s_len == 5 && strncmp(token.s, "%true", 5) == 0){
-            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
-            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_bool(true)));
-        }else if(token.s_len == 6 && strncmp(token.s, "%false", 6) == 0){
-            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
-            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_bool(false)));
-        }else if(token.s_len == 1 && token.s[0] == '{'){
-            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_CALL));
-            RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_CALL));
-        }else if(token.s_len == 2 && strncmp(token.s, "?{", 2) == 0){
-            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_IF));
-            RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_THEN));
-        }else if(token.s_len == 2 && strncmp(token.s, "}{", 2) == 0){
-            if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_THEN){
-                struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
-                int stack_diff = compiler->frame->stack_size - compiler->frame->parent->stack_size;
-                RET_IF_NZ(fus_compiler_pop_frame(compiler));
+        RET_IF_NZ(fus_compiler_compile_step(compiler, token));
 
-                /* Undo the stack changes from the then-branch.
-                 * Now we'll compile the else-branch, and make sure stack effect is the same. */
-                compiler->frame->stack_size -= stack_diff;
+        if(compiler->debug_print_step){
+            printf("DONE COMPILING TOKEN\n");
+            printf("STACK SIZE: %i\n", compiler->frame->stack_size);
+        }
+    }
+    return 0;
+}
 
-                RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
-                RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(stack_diff)));
-                RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_ELSE));
-            }else{
-                fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
-                return 2;
-            }
-        }else if(token.s_len == 1 && token.s[0] == '}'){
-            if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_CALL){
-                struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
-                RET_IF_NZ(fus_compiler_pop_frame(compiler));
-                RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
-            }else if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_ELSE){
-                struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
-                int else_stack_diff = compiler->frame->stack_size - compiler->frame->parent->stack_size;
-                RET_IF_NZ(fus_compiler_pop_frame(compiler));
-
-                struct fus_value_t then_stack_diff_value;
-                RET_IF_NZ(fus_arr_pop_r(compiler->frame->code, &then_stack_diff_value));
-                int then_stack_diff = then_stack_diff_value.u.i;
-
-                if(then_stack_diff != else_stack_diff){
-                    fprintf(stderr, "%s: %i: Stack effects of if-branches don't match: %i vs %i\n", __func__, __LINE__,
-                        then_stack_diff, else_stack_diff);
-                    return 2;
-                }
-                RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
-            }else{
-                fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
-                return 2;
-            }
-        }else if(token.s_len == 1 && token.s[0] == '('){
-            RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_SCOPE));
-        }else if(token.s_len == 2 && strncmp(token.s, "'(", 2) == 0){
-            RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_MKARR));
-        }else if(token.s_len == 1 && token.s[0] == ')'){
-            if(compiler->frame->parent != NULL && compiler->frame->type == FUS_COMPILER_FRAME_TYPE_SCOPE){
-                struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
-                RET_IF_NZ(fus_compiler_pop_frame(compiler));
-                RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_CALL));
-                RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
-            }else if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_MKARR){
-                int arr_len = compiler->frame->stack_size - compiler->frame->parent->stack_size;
-                if(arr_len < 0){
-                    fprintf(stderr, "%s: %i: Mkarr with len %i (expected: >= 0)\n", __func__, __LINE__, arr_len);
-                    return 2;
-                }
-                struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
-                RET_IF_NZ(fus_compiler_pop_frame(compiler));
-                RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_CALL));
-                RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
-                RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKARR));
-                RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(arr_len)));
-            }else{
-                fprintf(stderr, "%s: %i: Can't close scope\n", __func__, __LINE__);
-                return 2;
-            }
-        }else if(token.s_len == 1 && token.s[0] == '['){
-            RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_MKLAMBDA));
-        }else if(token.s_len == 1 && token.s[0] == ']'){
-            if(compiler->frame->parent == NULL || compiler->frame->type != FUS_COMPILER_FRAME_TYPE_MKLAMBDA){
-                fprintf(stderr, "%s: %i: Can't close lambda\n", __func__, __LINE__);
-                return 2;
-            }else if(compiler->frame->stack_size != 1){
-                fprintf(stderr, "%s: %i: Finished lambda with stack size %i (expected: 1)\n", __func__, __LINE__,
-                    compiler->frame->stack_size);
-                return 2;
-            }
-
-            /* Within [...], any failed "compiler_frame_getvar" which made it to the lambda's
-            scope and failed were assumed to be upval references, and an upval pushed.
-            We now continue that "compiler_frame_getvar" search, possibly "propagating" the
-            upval if we hit '[', etc... */
-            struct fus_arr_t *upvals = compiler->frame->upvals;
-            struct fus_arr_t *vars = compiler->frame->vars;
-            int n_template_upvals = fus_arr_len(upvals);
-            int n_template_vars = fus_arr_len(vars);
-            struct fus_arr_t *template_upvals = fus_arr_create(0);
-            for(int j = 0; j < n_template_upvals; j++){
-                int y = fus_arr_get(upvals, j).u.y;
-
-                int i;
-                bool is_upval;
-                int e = fus_compiler_frame_getvar(compiler->frame->parent, y, &i, &is_upval);
-                if(e != 0){
-                    if(e == 2)fprintf(stderr, "%s: %i: Can't find name\n", __func__, __LINE__);
-                    return e;
-                }
-
-                RET_IF_NZ(fus_arr_push_r(template_upvals, fus_value_bool(is_upval)));
-                RET_IF_NZ(fus_arr_push_r(template_upvals, fus_value_int(i)));
-            }
-
-            struct fus_value_t value_code = fus_value_arr(compiler->frame->code);
+int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_t token){
+    if(token.s[0] == '#'){
+        /* It's a comment, ignore it */
+        printf("COMMENT: %.*s\n", token.s_len, token.s);
+    }else if(token.s_len == 5 && strncmp(token.s, "%void", 5) == 0){
+        RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
+        RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_void()));
+    }else if(token.s_len == 5 && strncmp(token.s, "%true", 5) == 0){
+        RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
+        RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_bool(true)));
+    }else if(token.s_len == 6 && strncmp(token.s, "%false", 6) == 0){
+        RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
+        RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_bool(false)));
+    }else if(token.s_len == 1 && token.s[0] == '{'){
+        RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_CALL));
+        RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_CALL));
+    }else if(token.s_len == 2 && strncmp(token.s, "?{", 2) == 0){
+        RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_IF));
+        RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_THEN));
+    }else if(token.s_len == 2 && strncmp(token.s, "}{", 2) == 0){
+        if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_THEN){
+            struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+            int stack_diff = compiler->frame->stack_size - compiler->frame->parent->stack_size;
             RET_IF_NZ(fus_compiler_pop_frame(compiler));
-            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKLAMBDA));
-            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(template_upvals)));
-            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(n_template_vars)));
-            RET_IF_NZ(fus_compiler_push_value(compiler, value_code));
-        }else if(token.s[0] == '"'){
-            char *s;
-            RET_IF_NZ(parse_str(token.s, token.s_len, &s));
-            if(s == NULL){
-                fprintf(stderr, "%s: %i: Can't parse str\n", __func__, __LINE__);
-                return 2;
-            }else{
-                struct fus_str_t *ss = fus_str_create(s, true);
-                if(ss == NULL)return 1;
-                struct fus_value_t value = fus_value_str(ss);
-                RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
-                RET_IF_NZ(fus_compiler_push_value(compiler, value));
-            }
-        }else if(isdigit(token.s[0]) || (token.s_len >= 2 && token.s[0] == '-' && isdigit(token.s[1]))){
-            int i;
-            if(parse_int(token.s, token.s_len, &i)){
-                fprintf(stderr, "%s: %i: Can't parse int\n", __func__, __LINE__);
-                return 2;
-            }else{
-                RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
-                RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(i)));
-            }
-        }else if(isnamechar(token.s[0])){
-            if(!check_name(token.s, token.s_len)){
-                fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
-                return 2;
-            }else{
-                int y = fus_nametable_get_y(compiler->nametable, token.s, token.s_len);
-                if(y < 0)return 1;
 
-                int i;
-                bool is_upval;
-                int e = fus_compiler_frame_getvar(compiler->frame, y, &i, &is_upval);
-                if(e != 0){
-                    if(e == 2)fprintf(stderr, "%s: %i: Can't find name\n", __func__, __LINE__);
-                    return e;
-                }
+            /* Undo the stack changes from the then-branch.
+             * Now we'll compile the else-branch, and make sure stack effect is the same. */
+            compiler->frame->stack_size -= stack_diff;
 
-                RET_IF_NZ(fus_compiler_push_action(compiler, is_upval? FUS_ACTION_GETUPVAL: FUS_ACTION_GETVAR));
-                RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(i)));
-            }
-        }else if(token.s_len >= 2 && token.s[0] == '=' && isnamechar(token.s[1])){
-            if(!check_name(token.s+1, token.s_len-1)){
-                fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
-                return 2;
-            }else{
-                int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
-                if(y < 0)return 1;
-
-                int i;
-                int e = fus_compiler_frame_setvar(compiler->frame, y, &i);
-                if(e != 0){
-                    if(e == 2)fprintf(stderr, "%s: %i: Can't find name\n", __func__, __LINE__);
-                    return e;
-                }
-
-                RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_SETVAR));
-                RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(i)));
-            }
-        }else if(token.s_len >= 2 && token.s[0] == '`' && isnamechar(token.s[1])){
-            if(!check_name(token.s+1, token.s_len-1)){
-                fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
-                return 2;
-            }else{
-                int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
-                if(y < 0)return 1;
-
-                RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
-                RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_sym(y)));
-            }
+            RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(stack_diff)));
+            RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_ELSE));
         }else{
-            bool found = false;
-            struct fus_action_info_t action_info;
-            int action_info_index;
-            int action_info_token_len;
-            for(int i = 0; i < FUS_ACTIONS; i++){
-                action_info = compiler->action_infos[i];
-                action_info_token_len = strlen(action_info.token);
+            fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
+            return 2;
+        }
+    }else if(token.s_len == 1 && token.s[0] == '}'){
+        if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_CALL){
+            struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+            RET_IF_NZ(fus_compiler_pop_frame(compiler));
+            RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+        }else if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_ELSE){
+            struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+            int else_stack_diff = compiler->frame->stack_size - compiler->frame->parent->stack_size;
+            RET_IF_NZ(fus_compiler_pop_frame(compiler));
 
-                //printf("CMP: %.*s %s | %i, %i\n", token.s_len, token.s, action_info.token,
-                //    action_info.sym_suffixed, token.s[action_info_token_len]);
+            struct fus_value_t then_stack_diff_value;
+            RET_IF_NZ(fus_arr_pop_r(compiler->frame->code, &then_stack_diff_value));
+            int then_stack_diff = then_stack_diff_value.u.i;
+
+            if(then_stack_diff != else_stack_diff){
+                fprintf(stderr, "%s: %i: Stack effects of if-branches don't match: %i vs %i\n", __func__, __LINE__,
+                    then_stack_diff, else_stack_diff);
+                return 2;
+            }
+            RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+        }else{
+            fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
+            return 2;
+        }
+    }else if(token.s_len == 1 && token.s[0] == '('){
+        RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_SCOPE));
+    }else if(token.s_len == 2 && strncmp(token.s, "'(", 2) == 0){
+        RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_MKARR));
+    }else if(token.s_len == 1 && token.s[0] == ')'){
+        if(compiler->frame->parent != NULL && compiler->frame->type == FUS_COMPILER_FRAME_TYPE_SCOPE){
+            struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+            RET_IF_NZ(fus_compiler_pop_frame(compiler));
+            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_CALL));
+            RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+        }else if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_MKARR){
+            int arr_len = compiler->frame->stack_size - compiler->frame->parent->stack_size;
+            if(arr_len < 0){
+                fprintf(stderr, "%s: %i: Mkarr with len %i (expected: >= 0)\n", __func__, __LINE__, arr_len);
+                return 2;
+            }
+            struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+            RET_IF_NZ(fus_compiler_pop_frame(compiler));
+
+            /* usually taken care of by pop_frame, but mkarr is "special" */
+            compiler->frame->stack_size++;
+
+            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_CALL));
+            RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKARR));
+            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(arr_len)));
+        }else{
+            fprintf(stderr, "%s: %i: Can't close scope\n", __func__, __LINE__);
+            return 2;
+        }
+    }else if(token.s_len == 1 && token.s[0] == '['){
+        RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_MKLAMBDA));
+    }else if(token.s_len == 1 && token.s[0] == ']'){
+        if(compiler->frame->parent == NULL || compiler->frame->type != FUS_COMPILER_FRAME_TYPE_MKLAMBDA){
+            fprintf(stderr, "%s: %i: Can't close lambda\n", __func__, __LINE__);
+            return 2;
+        }else if(compiler->frame->stack_size != 1){
+            fprintf(stderr, "%s: %i: Finished lambda with stack size %i (expected: 1)\n", __func__, __LINE__,
+                compiler->frame->stack_size);
+            return 2;
+        }
+
+        /* Within [...], any failed "compiler_frame_getvar" which made it to the lambda's
+        scope and failed were assumed to be upval references, and an upval pushed.
+        We now continue that "compiler_frame_getvar" search, possibly "propagating" the
+        upval if we hit '[', etc... */
+        struct fus_arr_t *upvals = compiler->frame->upvals;
+        struct fus_arr_t *vars = compiler->frame->vars;
+        int n_template_upvals = fus_arr_len(upvals);
+        int n_template_vars = fus_arr_len(vars);
+        struct fus_arr_t *template_upvals = fus_arr_create(0);
+        for(int j = 0; j < n_template_upvals; j++){
+            int y = fus_arr_get(upvals, j).u.y;
+
+            int i;
+            bool is_upval;
+            int e = fus_compiler_frame_getvar(compiler->frame->parent, y, &i, &is_upval);
+            if(e != 0){
+                if(e == 2)fprintf(stderr, "%s: %i: Can't find name\n", __func__, __LINE__);
+                return e;
+            }
+
+            RET_IF_NZ(fus_arr_push_r(template_upvals, fus_value_bool(is_upval)));
+            RET_IF_NZ(fus_arr_push_r(template_upvals, fus_value_int(i)));
+        }
+
+        struct fus_value_t value_code = fus_value_arr(compiler->frame->code);
+        RET_IF_NZ(fus_compiler_pop_frame(compiler));
+        RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKLAMBDA));
+        RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(template_upvals)));
+        RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(n_template_vars)));
+        RET_IF_NZ(fus_compiler_push_value(compiler, value_code));
+    }else if(token.s[0] == '"'){
+        char *s;
+        RET_IF_NZ(parse_str(token.s, token.s_len, &s));
+        if(s == NULL){
+            fprintf(stderr, "%s: %i: Can't parse str\n", __func__, __LINE__);
+            return 2;
+        }else{
+            struct fus_str_t *ss = fus_str_create(s, true);
+            if(ss == NULL)return 1;
+            struct fus_value_t value = fus_value_str(ss);
+            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
+            RET_IF_NZ(fus_compiler_push_value(compiler, value));
+        }
+    }else if(isdigit(token.s[0]) || (token.s_len >= 2 && token.s[0] == '-' && isdigit(token.s[1]))){
+        int i;
+        if(parse_int(token.s, token.s_len, &i)){
+            fprintf(stderr, "%s: %i: Can't parse int\n", __func__, __LINE__);
+            return 2;
+        }else{
+            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
+            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(i)));
+        }
+    }else if(isnamechar(token.s[0])){
+        if(!check_name(token.s, token.s_len)){
+            fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
+            return 2;
+        }else{
+            int y = fus_nametable_get_y(compiler->nametable, token.s, token.s_len);
+            if(y < 0)return 1;
+
+            int i;
+            bool is_upval;
+            int e = fus_compiler_frame_getvar(compiler->frame, y, &i, &is_upval);
+            if(e != 0){
+                if(e == 2)fprintf(stderr, "%s: %i: Can't find name\n", __func__, __LINE__);
+                return e;
+            }
+
+            RET_IF_NZ(fus_compiler_push_action(compiler, is_upval? FUS_ACTION_GETUPVAL: FUS_ACTION_GETVAR));
+            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(i)));
+        }
+    }else if(token.s_len >= 2 && token.s[0] == '=' && isnamechar(token.s[1])){
+        if(!check_name(token.s+1, token.s_len-1)){
+            fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
+            return 2;
+        }else{
+            int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
+            if(y < 0)return 1;
+
+            int i;
+            int e = fus_compiler_frame_setvar(compiler->frame, y, &i);
+            if(e != 0){
+                if(e == 2)fprintf(stderr, "%s: %i: Can't find name\n", __func__, __LINE__);
+                return e;
+            }
+
+            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_SETVAR));
+            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(i)));
+        }
+    }else if(token.s_len >= 2 && token.s[0] == '`' && isnamechar(token.s[1])){
+        if(!check_name(token.s+1, token.s_len-1)){
+            fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
+            return 2;
+        }else{
+            int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
+            if(y < 0)return 1;
+
+            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
+            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_sym(y)));
+        }
+    }else{
+        bool found = false;
+        struct fus_action_info_t action_info;
+        int action_info_index;
+        int action_info_token_len;
+        for(int i = 0; i < FUS_ACTIONS; i++){
+            action_info = compiler->action_infos[i];
+            action_info_token_len = strlen(action_info.token);
+
+            //printf("CMP: %.*s %s | %i, %i\n", token.s_len, token.s, action_info.token,
+            //    action_info.sym_suffixed, token.s[action_info_token_len]);
+
+            if(
+                token.s_len >= action_info_token_len
+                && strncmp(token.s, action_info.token, action_info_token_len) == 0
+            ){
+
+                //printf("CMPD! %c %i\n",
+                //    (action_info.sym_suffixed? 'y': 'n'),
+                //    token.s[action_info_token_len]);
 
                 if(
-                    token.s_len >= action_info_token_len
-                    && strncmp(token.s, action_info.token, action_info_token_len) == 0
+                    (action_info.sym_suffixed && isnamechar(token.s[action_info_token_len]))
+                    || token.s_len == action_info_token_len
                 ){
-
-                    //printf("CMPD! %c %i\n",
-                    //    (action_info.sym_suffixed? 'y': 'n'),
-                    //    token.s[action_info_token_len]);
-
-                    if(
-                        (action_info.sym_suffixed && isnamechar(token.s[action_info_token_len]))
-                        || token.s_len == action_info_token_len
-                    ){
-                        action_info_index=i;
-                        found = true;
-                        break;
-                    }
-                }
-            }
-            if(!found){
-                fprintf(stderr, "%s: %i: Can't parse token\n", __func__, __LINE__);
-                return 2;
-            }else{
-                RET_IF_NZ(fus_compiler_push_action(compiler, action_info_index));
-                if(action_info.sym_suffixed){
-                    int y = fus_nametable_get_y(compiler->nametable, token.s+action_info_token_len,
-                        token.s_len-action_info_token_len);
-                    if(y < 0)return 1;
-                    RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_sym(y)));
+                    action_info_index=i;
+                    found = true;
+                    break;
                 }
             }
         }
-
+        if(!found){
+            fprintf(stderr, "%s: %i: Can't parse token\n", __func__, __LINE__);
+            return 2;
+        }else{
+            RET_IF_NZ(fus_compiler_push_action(compiler, action_info_index));
+            if(action_info.sym_suffixed){
+                int y = fus_nametable_get_y(compiler->nametable, token.s+action_info_token_len,
+                    token.s_len-action_info_token_len);
+                if(y < 0)return 1;
+                RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_sym(y)));
+            }
+        }
     }
-
     return 0;
 }
 

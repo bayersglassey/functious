@@ -192,13 +192,16 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
         }
     }
 
-    /* Copy the "ins" to a local array */
+    /* Copy the "ins" to a local array (to protect them from being overwritten on the stack) */
     {
+        if(runtime->debug_print_step){printf("~ COPYING INS:\n");}
         int stack_len = fus_arr_len(stack);
         for(int i = 0; i < signature_in_len; i++){
             struct fus_value_t value = fus_arr_get(stack, stack_len - signature_in_len + i);
             ins[i] = value;
-            fus_value_attach(value, 1);
+            if(runtime->debug_print_step){
+                printf("~  %i: ", i); fus_value_repr(stdout, runtime->action_infos, runtime->nametable, value, 0, 0, true); printf("\n");
+            }
         }
     }
 
@@ -242,7 +245,11 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
 
     /* Detach the "ins" */
     {
+        if(runtime->debug_print_step){printf("~ DETACHING INS:\n");}
         for(int i = 0; i < signature_in_len; i++){
+            if(runtime->debug_print_step){
+                printf("~  %i: ", i); fus_value_repr(stdout, runtime->action_infos, runtime->nametable, ins[i], 0, 0, true); printf("\n");
+            }
             fus_value_detach(ins[i], 1);
         }
     }

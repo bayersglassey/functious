@@ -26,6 +26,24 @@ void print_help(){
     );
 }
 
+int parse_vm_options(struct fus_vm_t *vm, int n_args, char *args[], int arg_i){
+    for(int i = arg_i; i < n_args; i++){
+        if(strcmp(args[i], "-d") == 0){
+            printf("Debug mode on\n");
+            vm->compiler->debug_print_step = true;
+            vm->runtime->debug_print_step = true;
+        }else if(strcmp(args[i], "-dc") == 0){
+            printf("Debug mode on (compiler only)\n");
+            vm->compiler->debug_print_step = true;
+        }else if(strcmp(args[i], "-dr") == 0){
+            printf("Debug mode on (runtime only)\n");
+            vm->runtime->debug_print_step = true;
+        }else{
+            printf("Unrecognized option: %s\n", args[i]); return 2;
+        }
+    }
+    return 0;
+}
 
 int repl(int n_args, char *args[], int arg_i){
     printf("Functious REPL:\n");
@@ -33,14 +51,7 @@ int repl(int n_args, char *args[], int arg_i){
     struct fus_vm_t *vm = fus_vm_create();
     if(vm == NULL)return 1;
 
-    for(int i = arg_i; i < n_args; i++){
-        if(strcmp(args[i], "-d") == 0){
-            printf("Debug mode on\n");
-            vm->runtime->debug_print_step = true;
-        }else{
-            printf("Unrecognized option: %s\n", args[i]); return 2;
-        }
-    }
+    RET_IF_NZ(parse_vm_options(vm, n_args, args, arg_i));
 
     while(1){
         char line_buffer[200];
@@ -67,14 +78,7 @@ int run_tests(int n_args, char *args[], int arg_i){
     struct fus_vm_t *vm = fus_vm_create();
     if(vm == NULL)return 1;
 
-    for(int i = arg_i; i < n_args; i++){
-        if(strcmp(args[i], "-d") == 0){
-            printf("Debug mode on\n");
-            vm->runtime->debug_print_step = true;
-        }else{
-            printf("Unrecognized option: %s\n", args[i]); return 2;
-        }
-    }
+    RET_IF_NZ(parse_vm_options(vm, n_args, args, arg_i));
 
     #define RUN_TEST(expected_e, x) { \
         RET_IF_NZ(fus_vm_reset(vm)); \
@@ -116,11 +120,11 @@ int main(int n_args, char *args[]){
     int i;
     for(i = 1; i < n_args; i++){
         if(strcmp(args[i], "-h") == 0 || strcmp(args[i], "--help") == 0){
-            do_what = DO_HELP; break;
+            do_what = DO_HELP; i++; break;
         }else if(strcmp(args[i], "-R") == 0){
-            do_what = DO_REPL; break;
+            do_what = DO_REPL; i++; break;
         }else if(strcmp(args[i], "-T") == 0){
-            do_what = DO_TESTS; break;
+            do_what = DO_TESTS; i++; break;
         }else{
             break;
         }

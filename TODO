@@ -14,6 +14,11 @@ Get refcounts under control.
 They're pretty good, but there's some oddities in runtime_step's basic stack stuff,
 so like %swap increases the refcounts of its args etc.
 
+ - Nov 25: this is almost under control - we removed some excess calls of attach.
+    But now our code is less lenient (refcounts hover closed to 0) so there are some
+    segfaults.
+    Get those under control and we should be good to go.
+
 
 Nov 20
 ------

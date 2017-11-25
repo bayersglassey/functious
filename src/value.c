@@ -43,12 +43,14 @@ struct fus_value_t fus_value_tagged(int y, struct fus_value_t value){
 
 /* creation: */
 
+#define ATTACH_ON_CREATE false
+
 struct fus_value_t fus_value_str(struct fus_str_t *s){
     struct fus_value_t value;
     value.type = FUS_TYPE_STR;
     value.tag = FUS_TAG_NONE;
     value.u.s = s;
-    fus_str_attach(s, 1);
+    if(ATTACH_ON_CREATE)fus_str_attach(s, 1);
     return value;
 }
 
@@ -57,7 +59,7 @@ struct fus_value_t fus_value_fun(struct fus_arr_t *a){
     value.type = FUS_TYPE_FUN;
     value.tag = FUS_TAG_NONE;
     value.u.a = a;
-    fus_arr_attach(a, 1);
+    if(ATTACH_ON_CREATE)fus_arr_attach(a, 1);
     return value;
 }
 
@@ -66,7 +68,7 @@ struct fus_value_t fus_value_arr(struct fus_arr_t *a){
     value.type = FUS_TYPE_ARR;
     value.tag = FUS_TAG_NONE;
     value.u.a = a;
-    fus_arr_attach(a, 1);
+    if(ATTACH_ON_CREATE)fus_arr_attach(a, 1);
     return value;
 }
 
@@ -75,7 +77,7 @@ struct fus_value_t fus_value_err(struct fus_arr_t *a){
     value.type = FUS_TYPE_ERR;
     value.tag = FUS_TAG_NONE;
     value.u.a = a;
-    fus_arr_attach(a, 1);
+    if(ATTACH_ON_CREATE)fus_arr_attach(a, 1);
     return value;
 }
 
@@ -84,7 +86,7 @@ struct fus_value_t fus_value_obj(struct fus_arr_t *a){
     value.type = FUS_TYPE_OBJ;
     value.tag = FUS_TAG_NONE;
     value.u.a = a;
-    fus_arr_attach(a, 1);
+    if(ATTACH_ON_CREATE)fus_arr_attach(a, 1);
     return value;
 }
 

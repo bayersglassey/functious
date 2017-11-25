@@ -98,6 +98,7 @@ void fus_arr_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_na
  */
 
 int fus_arr_resize_values(struct fus_arr_t *a, int new_values_size){
+    /* NOTE: Does not affect refcounts! (Doesn't call attach/detach.) */
     int diff = new_values_size - a->values_size;
 
     if(new_values_size == 0){

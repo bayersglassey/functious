@@ -346,7 +346,9 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
                 fprintf(stderr, "%s: %i: Can't parse str\n", __func__, __LINE__);
                 return 2;
             }else{
-                struct fus_value_t value = fus_value_str(NULL);
+                struct fus_str_t *ss = fus_str_create(s, true);
+                if(ss == NULL)return 1;
+                struct fus_value_t value = fus_value_str(ss);
                 RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
                 RET_IF_NZ(fus_compiler_push_value(compiler, value));
             }

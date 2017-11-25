@@ -15,14 +15,16 @@
  *********************/
 
 void fus_str_init(struct fus_str_t *s){
+    s->own = false;
     s->refcount = 0;
-    s->len = 0;
+    s->start = 0;
+    s->end = 0;
     s->s = NULL;
 }
 
 void fus_str_cleanup(struct fus_str_t *s){
     if(s == NULL)return;
-    free(s->s);
+    if(s->own)free(s->s);
     fus_str_init(s);
 }
 
@@ -49,19 +51,24 @@ bool fus_str_detach(struct fus_str_t *s, int refcount){
 
 
 
-struct fus_str_t *fus_str_create(const char *s){
+struct fus_str_t *fus_str_create(char *s, bool own){
     struct fus_str_t *ss = malloc(sizeof(*ss));
     if(ss == NULL)return NULL;
 
     fus_str_init(ss);
+    ss->own = own;
 
     if(s != NULL){
-        ss->len = strlen(s);
-        ss->s = strndup(s, ss->len);
-        if(ss->s == NULL){
-            free(ss);
-            return NULL;
+        int len = strlen(s);
+        ss->end = len;
+        if(own){
+            s = strndup(s, len);
+            if(s == NULL){
+                free(ss);
+                return NULL;
+            }
         }
+        ss->s = s;
     }
 
     return ss;
@@ -76,3 +83,9 @@ void fus_str_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_na
     }
     fprintf(f, "\"");
 }
+
+
+int fus_str_len(struct fus_str_t *s){
+    return s->end - s->start;
+}
+

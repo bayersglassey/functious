@@ -31,6 +31,7 @@ void fus_action_info_print(FILE *f, struct fus_action_info_t *action_info){
 */
 
 void fus_fun_code_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_arr_t *code,
+    int code_index,
     const char *txt_open, const char *txt_close,
     int indent, int old_depth, bool is_fusb
 ){
@@ -42,7 +43,7 @@ void fus_fun_code_repr(FILE *f, struct fus_action_info_t *action_infos, struct f
     fprintf(f, "#%i ", code->refcount);
     fus_repr_break(f, indent, old_depth);
 
-    for(int i = 0; i < code_len; i++){
+    for(int i = code_index; i < code_len; i++){
         int action = fus_arr_get(code, i).u.i;
         struct fus_action_info_t *action_info = &action_infos[action];
 
@@ -59,13 +60,20 @@ void fus_fun_code_repr(FILE *f, struct fus_action_info_t *action_infos, struct f
             need_separator = true;
         }else if(action == FUS_ACTION_CALL){
             struct fus_arr_t *call_code = fus_arr_get(code, i + 1).u.a;
-            fus_fun_code_repr(f, action_infos, nametable, call_code, "{", "}", indent, depth, is_fusb);
+            fus_fun_code_repr(f, action_infos, nametable, call_code, 0, "{", "}", indent, depth, is_fusb);
             need_separator = true;
         }else if(action == FUS_ACTION_MKLAMBDA){
             struct fus_arr_t *template_upvals = fus_arr_get(code, i + 1).u.a;
             int template_n_vars = fus_arr_get(code, i + 2).u.i;
             struct fus_arr_t *template_code = fus_arr_get(code, i + 3).u.a;
-            fus_fun_code_repr(f, action_infos, nametable, template_code, "[", "]", indent, depth, is_fusb);
+            fus_fun_code_repr(f, action_infos, nametable, template_code, 0, "[", "]", indent, depth, is_fusb);
+            need_separator = true;
+        }else if(action == FUS_ACTION_IF){
+            struct fus_arr_t *then_code = fus_arr_get(code, i + 1).u.a;
+            struct fus_arr_t *else_code = fus_arr_get(code, i + 2).u.a;
+            fprintf(f, "?");
+            fus_fun_code_repr(f, action_infos, nametable, then_code, 0, "{", "}", indent, depth, is_fusb);
+            fus_fun_code_repr(f, action_infos, nametable, else_code, 0, "{", "}", indent, depth, is_fusb);
             need_separator = true;
         }else{
             need_separator = strlen(action_info->token) != 0;
@@ -113,7 +121,7 @@ void fus_fun_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_na
             fus_value_repr(f, action_infos, nametable, fus_arr_get(a, 2), indent, depth+1, is_fusb);
         }else{
             struct fus_arr_t *code = fus_arr_get(a, 2).u.a;
-            fus_fun_code_repr(f, action_infos, nametable, code, "[", "]", indent, depth, is_fusb);
+            fus_fun_code_repr(f, action_infos, nametable, code, 0, "[", "]", indent, depth, is_fusb);
         }
         fus_repr_break(f, indent, depth);
     }

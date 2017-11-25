@@ -12,11 +12,29 @@
 #include "value.h"
 #include "arr.h"
 #include "obj.h"
+#include "fun.h"
 #include "runtime.h"
 #include "action_info.h"
 
 
 #define DEBUG_STEP_DEFAULT true
+
+
+
+void debug_print(struct fus_runtime_t *runtime, const char *msg, bool newline){
+    if(runtime->debug_print_step){
+        if(newline)printf("\n");
+        if(msg != NULL)printf("~~~ %s\n", msg);
+
+        printf("~ CODE (%i): ", runtime->frame->code_index);
+        fus_fun_code_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->code, runtime->frame->code_index, "{", "}", 0, 0, true);
+        printf("\n");
+
+        printf("~ STACK: ");
+        fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true);
+        printf("\n");
+    }
+}
 
 
 
@@ -30,7 +48,8 @@ struct fus_runtime_t *fus_runtime_create(struct fus_action_info_t *action_infos,
     runtime->nametable = nametable;
     runtime->frame = NULL;
 
-    runtime->debug_step = DEBUG_STEP_DEFAULT;
+    runtime->debug_print_step = DEBUG_STEP_DEFAULT;
+    runtime->debug_paused = false;
 
     return runtime;
 }
@@ -38,8 +57,6 @@ struct fus_runtime_t *fus_runtime_create(struct fus_action_info_t *action_infos,
 int fus_runtime_push_frame(struct fus_runtime_t *runtime, int type, struct fus_arr_t *upvals, int n_vars, struct fus_arr_t *code){
     struct fus_runtime_frame_t *new_frame = malloc(sizeof(*new_frame));
     if(new_frame == NULL)return 1;
-
-    if(runtime->debug_step && runtime->frame != NULL){printf("~ STACK @ FRAME START: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
 
     new_frame->type = type;
     new_frame->parent = runtime->frame;
@@ -64,6 +81,7 @@ int fus_runtime_push_frame(struct fus_runtime_t *runtime, int type, struct fus_a
     fus_arr_attach(new_frame->callstack, 1);
 
     runtime->frame = new_frame;
+    // debug_print(runtime, "FRAME START", false);
     return 0;
 }
 
@@ -86,13 +104,12 @@ int fus_runtime_pop_frame(struct fus_runtime_t *runtime){
 
     runtime->frame = frame->parent;
 
-    if(runtime->debug_step){printf("~ STACK @ FRAME END: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
+    // debug_print(runtime, "FRAME END", false);
     return 0;
 }
 
 int fus_runtime_push_code(struct fus_runtime_t *runtime, struct fus_arr_t *code){
-    if(runtime->debug_step){printf("~ STACK @ CALL START: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
-
+    // debug_print(runtime, "CALL START", false);
     RET_IF_NZ(fus_arr_push_r(runtime->frame->callstack, fus_value_int(runtime->frame->code_index)));
     RET_IF_NZ(fus_arr_push_r(runtime->frame->callstack, fus_value_arr(runtime->frame->code)));
     runtime->frame->code = code;
@@ -108,8 +125,7 @@ int fus_runtime_pop_code(struct fus_runtime_t *runtime){
     RET_IF_NZ(fus_arr_pop_r(runtime->frame->callstack, &value_code_index));
     runtime->frame->code = value_code.u.a;
     runtime->frame->code_index = value_code_index.u.i;
-
-    if(runtime->debug_step){printf("~ STACK @ CALL END: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true); printf("\n");}
+    // debug_print(runtime, "CALL END", false);
     return 0;
 }
 
@@ -152,21 +168,17 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
     struct fus_action_info_t *action_info = &runtime->action_infos[action];
     struct fus_value_t *args = fus_arr_get_ptr(frame->code, frame->code_index + 1);
 
-    runtime->frame->code_index += 1 + action_info->n_args;
-
     int signature_in_len = action_info->signature_in_len;
     const char *signature_in = action_info->signature_in;
     int signature_out_len = action_info->signature_out_len;
     const char *signature_out = action_info->signature_out;
 
+    if(runtime->debug_print_step){printf("~ ACTION: "); fus_action_info_print(stdout, action_info); printf("\n");}
+
     struct fus_value_t ins[3];
     struct fus_value_t *outs;
 
-    if(runtime->debug_step){
-        printf("\n");
-        printf("~~~ "); fus_action_info_print(stdout, action_info); printf("\n");
-        printf("~ STACK @ START: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, stack, 0, 0, true); printf("\n");
-    }
+    frame->code_index += 1 + action_info->n_args;
 
     /* Make sure stack has correct signature */
     {
@@ -204,7 +216,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
 
     /* Set up the "outs" according to the signature */
     {
-        if(runtime->debug_step){printf("~ SETTING OUTS:\n");}
+        if(runtime->debug_print_step){printf("~ SETTING OUTS:\n");}
         for(int i = 0; i < signature_out_len; i++){
             char c = signature_out[signature_out_len - 1 - i];
             struct fus_value_t value;
@@ -215,7 +227,9 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
                 enum fus_type_e type = c == '*'? FUS_TYPE_VOID: fus_type_from_c(c);
                 value = fus_value(type);
             }
-            if(runtime->debug_step){printf("~  %c: ", c); fus_value_repr(stdout, runtime->action_infos, runtime->nametable, value, 0, 0, true); printf("\n");}
+            if(runtime->debug_print_step){
+                printf("~  %c: ", c); fus_value_repr(stdout, runtime->action_infos, runtime->nametable, value, 0, 0, true); printf("\n");
+            }
             outs[i] = value;
             fus_value_attach(value, 1);
         }
@@ -232,8 +246,6 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
             fus_value_detach(ins[i], 1);
         }
     }
-
-    if(runtime->debug_step){printf("~ STACK @ END: "); fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, stack, 0, 0, true); printf("\n");}
 
     return 0;
 }
@@ -259,29 +271,50 @@ int fus_runtime_run(struct fus_runtime_t *runtime){
         int code_len = fus_arr_len(code);
         int code_index = frame->code_index;
 
+        if(runtime->debug_paused){
+            printf("Paused... (c)ontinue (n)ext (q)uit: ");
+            bool paused = true;
+            while(paused){
+                char c = getchar();
+                switch(c){
+                    case 'c': runtime->debug_paused = false; paused = false; break;
+                    case 'n': paused = false; break;
+                    case 'q': printf("Quitting!\n"); return 2;
+                    case '\n': break;
+                    default: printf("Invalid option\n"); break;
+                }
+            }
+        }
+
+        debug_print(runtime, "STEP START", true);
+
         if(code_index == code_len){
             if(fus_arr_len(frame->callstack) > 0){
                 RET_IF_NZ(fus_runtime_pop_code(runtime));
+                if(runtime->debug_print_step){printf("~ RETURN FROM BLOCK\n");}
             }else{
                 if(frame->type == FUS_RUNTIME_FRAME_TYPE_GLOBAL){
                     /* This is the topmost frame; if it's out of actions, stop execution */
+                    if(runtime->debug_print_step){printf("~ RETURN FROM GLOBAL\n");}
                     break;
                 }
                 RET_IF_NZ(fus_runtime_pop_frame(runtime));
+                if(runtime->debug_print_step){printf("~ RETURN FROM FRAME\n");}
             }
-            continue;
         }else if(code_index > code_len){
             fprintf(stderr, "%s: %i: code_index %i is past code_len %i", __func__, __LINE__, code_index, code_len);
             return 2;
+        }else{
+            /* Make sure there are enough args for the next action before executing it */
+            int n_args = code_len - code_index - 1;
+            int action = fus_arr_get(code, code_index).u.i;
+            struct fus_action_info_t *action_info = &runtime->action_infos[action];
+            if(n_args < action_info->n_args)break;
+
+            RET_IF_NZ(fus_runtime_step(runtime));
         }
 
-        /* Make sure there are enough args for the next action before executing it */
-        int n_args = code_len - code_index - 1;
-        int action = fus_arr_get(code, code_index).u.i;
-        struct fus_action_info_t *action_info = &runtime->action_infos[action];
-        if(n_args < action_info->n_args)break;
-
-        RET_IF_NZ(fus_runtime_step(runtime));
+        debug_print(runtime, "STEP END", false);
     }
 
     return 0;

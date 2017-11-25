@@ -99,6 +99,7 @@ int fus_action_callback_mkarr(struct fus_runtime_t *runtime, struct fus_value_t 
     RET_IF_NZ(fus_arr_resize(stack, stack_len - new_arr_len + 1));
     return 0;
 }
+
 int fus_action_callback_if(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     struct fus_arr_t *code = args[ins[0].u.b? 0: 1].u.a;
     RET_IF_NZ(fus_runtime_push_code(runtime, code));
@@ -252,14 +253,16 @@ int fus_action_callback_arr_len(struct fus_runtime_t *runtime, struct fus_value_
     outs[0].u.i = fus_arr_len(ins[0].u.a); return 0;
 }
 int fus_action_callback_arr_push_l(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
-    return fus_arr_alloc(&outs[0].u.a) || fus_arr_push_l(outs[0].u.a, ins[1]);
+    RET_IF_NZ(fus_arr_alloc(&outs[0].u.a));
+    return fus_arr_push_l(outs[0].u.a, ins[1]);
 }
 int fus_action_callback_arr_pop_l (struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     if(fus_arr_len(outs[0].u.a) == 0){outs[0] = fus_value_void(0); /* outs[1] = fus_value_void(0); */};
     return fus_arr_pop_l(outs[0].u.a, &outs[1]);
 }
 int fus_action_callback_arr_push_r(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
-    return fus_arr_alloc(&outs[0].u.a) || fus_arr_push_r(outs[0].u.a, ins[1]);
+    RET_IF_NZ(fus_arr_alloc(&outs[0].u.a));
+    return fus_arr_push_r(outs[0].u.a, ins[1]);
 }
 int fus_action_callback_arr_pop_r (struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     if(fus_arr_len(outs[0].u.a) == 0){outs[0] = fus_value_void(0); /* outs[1] = fus_value_void(0); */};
@@ -269,6 +272,15 @@ int fus_action_callback_arr_pop_r (struct fus_runtime_t *runtime, struct fus_val
 /* str ops */
 int fus_action_callback_str_len(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     outs[0].u.i = fus_str_len(ins[0].u.s); return 0;
+}
+
+/* obj ops */
+int fus_action_callback_obj_get(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    return fus_obj_get_sym(ins[0].u.a, NULL, args[0].u.y, &outs[0]);
+}
+int fus_action_callback_obj_set(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    RET_IF_NZ(fus_arr_alloc(&outs[0].u.a));
+    return fus_obj_set_sym(outs[0].u.a, NULL, args[0].u.y, ins[1]);
 }
 
 int fus_action_callback_print(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
@@ -313,6 +325,7 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(LITERAL, "", false, "", "*", 1, &fus_action_callback_literal)
     FUS_ACTION_INFO_INIT(MKLAMBDA, "", false, "", "f", 3, &fus_action_callback_mklambda)
     FUS_ACTION_INFO_INIT(MKARR, "", false, "", "", 1, &fus_action_callback_mkarr)
+    FUS_ACTION_INFO_INIT(MKOBJ, "$", false, "", "o", 0, NULL)
     FUS_ACTION_INFO_INIT(IF, "", false, "b", "", 2, &fus_action_callback_if)
     FUS_ACTION_INFO_INIT(CALL, "", false, "", "", 1, &fus_action_callback_call)
 
@@ -365,6 +378,9 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(ARR_POP_R,   ">>", false, "a", "0*", 0, &fus_action_callback_arr_pop_r )
 
     FUS_ACTION_INFO_INIT(STR_LEN, "%str.len", false, "s", "i", 0, &fus_action_callback_str_len)
+
+    FUS_ACTION_INFO_INIT(OBJ_GET, ".", true, "o", "*", 1, &fus_action_callback_obj_get)
+    FUS_ACTION_INFO_INIT(OBJ_SET, "=.", true, "o*", "0", 1, &fus_action_callback_obj_set)
 
     FUS_ACTION_INFO_INIT(PRINT, "%print", false, "*", "", 0, &fus_action_callback_print)
     FUS_ACTION_INFO_INIT(PRINT_STACK, "%printstack", false, "", "", 0, &fus_action_callback_print_stack)

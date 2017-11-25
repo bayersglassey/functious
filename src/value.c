@@ -8,6 +8,8 @@
 #include "action_info.h"
 #include "value.h"
 #include "str.h"
+#include "arr.h"
+#include "obj.h"
 #include "fun.h"
 
 
@@ -204,8 +206,9 @@ void fus_value_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_
             fus_fun_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); return;
         case FUS_TYPE_ARR:
         case FUS_TYPE_ERR:
-        case FUS_TYPE_OBJ:
             fus_arr_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); return;
+        case FUS_TYPE_OBJ:
+            fus_obj_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); return;
         case FUS_TYPE_VOID: fprintf(f, "%s", "%void"); return;
         case FUS_TYPE_BOOL: fprintf(f, "%s", value.u.b? "%true": "%false"); return;
         case FUS_TYPE_INT: fprintf(f, "%i", value.u.i); return;

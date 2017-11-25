@@ -6,8 +6,6 @@ Nov 24
 Right now we're not storing variable names in compiled code.
 But we should! So we can repr it properly.
 
-Also: '() segfaults.
-
 
 Nov 23
 ------

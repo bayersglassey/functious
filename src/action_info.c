@@ -90,13 +90,8 @@ int fus_action_callback_mkarr(struct fus_runtime_t *runtime, struct fus_value_t 
         fus_arr_set(new_arr, i, stack_values[i]);
     }
 
-    printf("---> MKARR:\n");
-    printf(" stack_len = %i\n", stack_len);
-    printf(" new_arr_len = %i\n", new_arr_len);
-    printf(" inserting new_arr at %i\n", stack_len - new_arr_len);
-    printf(" resizing stack to %i\n", stack_len - new_arr_len + 1);
-    fus_arr_set(stack, stack_len - new_arr_len, fus_value_arr(new_arr));
     RET_IF_NZ(fus_arr_resize(stack, stack_len - new_arr_len + 1));
+    fus_arr_set(stack, stack_len - new_arr_len, fus_value_arr(new_arr));
     return 0;
 }
 

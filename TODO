@@ -1,22 +1,18 @@
 
 
+Nov 24
+------
+
+Right now we're not storing variable names in compiled code.
+But we should! So we can repr it properly.
+
+
 Nov 23
 ------
 
 Get refcounts under control.
 They're pretty good, but there's some oddities in runtime_step's basic stack stuff,
 so like %swap increases the refcounts of its args etc.
-
-
-Run the following:
-
-    [=f [=x [=z f (x x @) @ z @]] %dup @] =Y
-    Y [=fac [=n n 0 == ?{1}{n fac n 1 -- @ **}]] @ =fac
-    # GO!
-    fac 3 @
-
-...it's an infinite loop. (Should terminate... factorial 3 is 6)
-It works for fac 0 @ and fac 1 @, you only get the infinite loop starting with fac 2 @.
 
 
 Nov 20

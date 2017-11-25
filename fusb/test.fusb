@@ -1,0 +1,9 @@
+
+[=f [=x [=z f (x x @) @ z @]] %dup @] =Y
+
+Y [=fac [=n n %print n 0 == ?{1}{n fac n 1 -- @ **}]] @ =fac
+
+# GO!
+
+fac 3 @ %print
+

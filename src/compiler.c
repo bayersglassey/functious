@@ -182,8 +182,6 @@ int fus_compiler_frame_setvar(struct fus_compiler_frame_t *frame0, int y, int *i
 
 int fus_compiler_push_action(struct fus_compiler_t *compiler, enum fus_action_e action){
     struct fus_compiler_frame_t *frame = compiler->frame;
-    RET_IF_NZ(fus_arr_push_r(frame->code, fus_value_int(action)));
-
     struct fus_action_info_t *action_info = &compiler->action_infos[action];
     int action_stack_effect = action_info->signature_out_len - action_info->signature_in_len;
 
@@ -191,6 +189,8 @@ int fus_compiler_push_action(struct fus_compiler_t *compiler, enum fus_action_e 
         fprintf(stderr, "%s: %i: Negative stack size\n", __func__, __LINE__);
         return 2;
     }
+
+    RET_IF_NZ(fus_arr_push_r(frame->code, fus_value_int(action)));
 
     frame->stack_size += action_stack_effect;
     return 0;

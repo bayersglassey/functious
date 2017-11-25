@@ -5,6 +5,8 @@
 
 #include "util/util.h"
 #include "vm.h"
+#include "compiler.h"
+#include "runtime.h"
 
 #define FUS_VERSION_MAJOR "0"
 #define FUS_VERSION_MINOR "0"
@@ -32,7 +34,16 @@ int repl(){
     while(1){
         char line_buffer[200];
         char *line = fgets(line_buffer, 200, stdin);
-        RET_IF_NZ(fus_vm_exec(vm, line));
+
+        int e = 0;
+        if(e == 0)e = fus_compiler_compile(vm->compiler, line);
+        if(e == 0)e = fus_arr_resize(vm->runtime->frame->vars, fus_arr_len(vm->compiler->frame->vars));
+        if(e == 0)e = fus_runtime_run(vm->runtime);
+
+        if(e == 1)return 1;
+        else if(e != 0){
+            printf("%s: %i: REPL caught error code %i\n", __func__, __LINE__, e);
+        }
     }
 
     printf("REPL OK\n");

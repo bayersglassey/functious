@@ -247,29 +247,37 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
         RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_THEN));
     }else if(token.s_len == 2 && strncmp(token.s, "}{", 2) == 0){
         if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_THEN){
-            struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
             int stack_diff = compiler->frame->stack_size - compiler->frame->parent->stack_size;
+            struct fus_arr_t *code = compiler->frame->code;
+            /* save code from being freed by pop_frame */
+            fus_arr_attach(code, 1);
             RET_IF_NZ(fus_compiler_pop_frame(compiler));
 
             /* Undo the stack changes from the then-branch.
              * Now we'll compile the else-branch, and make sure stack effect is the same. */
             compiler->frame->stack_size -= stack_diff;
 
-            RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(code)));
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(stack_diff)));
             RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_ELSE));
+            fus_arr_detach(code, 1);
         }else{
             fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
             return 2;
         }
     }else if(token.s_len == 1 && token.s[0] == '}'){
         if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_CALL){
-            struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+            struct fus_arr_t *code = compiler->frame->code;
+            /* save code from being freed by pop_frame */
+            fus_arr_attach(code, 1);
             RET_IF_NZ(fus_compiler_pop_frame(compiler));
-            RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(code)));
+            fus_arr_detach(code, 1);
         }else if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_ELSE){
-            struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
             int else_stack_diff = compiler->frame->stack_size - compiler->frame->parent->stack_size;
+            struct fus_arr_t *code = compiler->frame->code;
+            /* save code from being freed by pop_frame */
+            fus_arr_attach(code, 1);
             RET_IF_NZ(fus_compiler_pop_frame(compiler));
 
             struct fus_value_t then_stack_diff_value;
@@ -281,7 +289,8 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
                     then_stack_diff, else_stack_diff);
                 return 2;
             }
-            RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(code)));
+            fus_arr_detach(code, 1);
         }else{
             fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
             return 2;
@@ -292,26 +301,33 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
         RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_MKARR));
     }else if(token.s_len == 1 && token.s[0] == ')'){
         if(compiler->frame->parent != NULL && compiler->frame->type == FUS_COMPILER_FRAME_TYPE_SCOPE){
-            struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+            struct fus_arr_t *code = compiler->frame->code;
+            /* save code from being freed by pop_frame */
+            fus_arr_attach(code, 1);
             RET_IF_NZ(fus_compiler_pop_frame(compiler));
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_CALL));
-            RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(code)));
+            fus_arr_detach(code, 1);
         }else if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_MKARR){
             int arr_len = compiler->frame->stack_size - compiler->frame->parent->stack_size;
             if(arr_len < 0){
                 fprintf(stderr, "%s: %i: Mkarr with len %i (expected: >= 0)\n", __func__, __LINE__, arr_len);
                 return 2;
             }
-            struct fus_value_t code_value = fus_value_arr(compiler->frame->code);
+
+            struct fus_arr_t *code = compiler->frame->code;
+            /* save code from being freed by pop_frame */
+            fus_arr_attach(code, 1);
             RET_IF_NZ(fus_compiler_pop_frame(compiler));
 
             /* usually taken care of by pop_frame, but mkarr is "special" */
             compiler->frame->stack_size++;
 
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_CALL));
-            RET_IF_NZ(fus_compiler_push_value(compiler, code_value));
+            RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(code)));
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKARR));
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(arr_len)));
+            fus_arr_attach(code, 1);
         }else{
             fprintf(stderr, "%s: %i: Can't close scope\n", __func__, __LINE__);
             return 2;
@@ -352,12 +368,15 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
             RET_IF_NZ(fus_arr_push_r(template_upvals, fus_value_int(i)));
         }
 
-        struct fus_value_t value_code = fus_value_arr(compiler->frame->code);
+        struct fus_arr_t *code = compiler->frame->code;
+        /* save code from being freed by pop_frame */
+        fus_arr_attach(code, 1);
         RET_IF_NZ(fus_compiler_pop_frame(compiler));
         RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKLAMBDA));
         RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(template_upvals)));
         RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(n_template_vars)));
-        RET_IF_NZ(fus_compiler_push_value(compiler, value_code));
+        RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(code)));
+        fus_arr_detach(code, 1);
     }else if(token.s[0] == '"'){
         char *s;
         RET_IF_NZ(parse_str(token.s, token.s_len, &s));

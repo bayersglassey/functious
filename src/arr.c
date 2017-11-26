@@ -91,6 +91,15 @@ void fus_arr_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_na
     fprintf(f, is_fusb? ")": ")");
 }
 
+void fus_arr_repr_signature(FILE *f, struct fus_arr_t *a){
+    printf("'(");
+    for(int i = a->values_start; i < a->values_end; i++){
+        printf("%c", fus_type_to_c(a->values[i].type));
+    }
+    printf(")");
+}
+
+
 
 
 /*

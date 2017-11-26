@@ -27,6 +27,7 @@ struct fus_action_info_t;
 void fus_arr_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
     struct fus_arr_t *a, int indent, int depth, bool is_fusb
 );
+void fus_arr_repr_signature(FILE *f, struct fus_arr_t *a);
 
 
 

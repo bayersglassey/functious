@@ -89,7 +89,7 @@ int run_tests(int n_args, char *args[], int arg_i){
             printf("Test failed (code %i, expected %i)\n", e, expected_e); \
             fail++; \
         }else{ \
-            printf("Test OK (code %i)\n", e); \
+            printf("Test OK (got expected code %i)\n", e); \
             ok++; \
         } \
     }

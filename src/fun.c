@@ -121,7 +121,7 @@ void fus_fun_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_na
             fus_value_repr(f, action_infos, nametable, fus_arr_get(a, 2), indent, depth+1, is_fusb);
         }else{
             struct fus_arr_t *code = fus_arr_get(a, 2).u.a;
-            fus_fun_code_repr(f, action_infos, nametable, code, 0, "[", "]", indent, depth, is_fusb);
+            fus_fun_code_repr(f, action_infos, nametable, code, 0, "", "", indent, depth, is_fusb);
         }
         fus_repr_break(f, indent, depth);
     }

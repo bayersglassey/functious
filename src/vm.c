@@ -51,7 +51,7 @@ int fus_vm_reset(struct fus_vm_t *vm){
 
 int fus_vm_exec(struct fus_vm_t *vm, const char *line){
     RET_IF_NZ(fus_compiler_compile(vm->compiler, line));
-    RET_IF_NZ(fus_arr_resize(vm->runtime->frame->vars, fus_arr_len(vm->compiler->frame->vars)));
+    RET_IF_NZ(fus_arr_resize(vm->runtime->frame->vars, fus_arr_len(vm->compiler->frame->vars), true));
     RET_IF_NZ(fus_runtime_run(vm->runtime));
     return 0;
 }

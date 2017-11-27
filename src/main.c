@@ -59,7 +59,7 @@ int repl(int n_args, char *args[], int arg_i){
 
         int e = 0;
         if(e == 0)e = fus_compiler_compile(vm->compiler, line);
-        if(e == 0)e = fus_arr_resize(vm->runtime->frame->vars, fus_arr_len(vm->compiler->frame->vars));
+        if(e == 0)e = fus_arr_resize(vm->runtime->frame->vars, fus_arr_len(vm->compiler->frame->vars), true);
         if(e == 0)e = fus_runtime_run(vm->runtime);
 
         if(e == 1)return 1;

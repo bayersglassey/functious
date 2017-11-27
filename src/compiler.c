@@ -14,7 +14,7 @@
 
 
 int fus_compiler_frame_initial_stack_size(int type){
-    return type == FUS_COMPILER_FRAME_TYPE_MKLAMBDA? 1: 0;
+    return type == FUS_COMPILER_FRAME_TYPE_MKLAMBDA? 2: 0;
 }
 bool fus_compiler_frame_is_root_scope(int type){
     /* A root scope is one which will correspond to a runtime frame. */
@@ -28,6 +28,9 @@ bool fus_compiler_frame_has_vars(int type){
 }
 bool fus_compiler_frame_has_upvals(int type){
     return type == FUS_COMPILER_FRAME_TYPE_MKLAMBDA;
+}
+bool fus_compiler_frame_stack_size_bubbles_up(int type){
+    return !fus_compiler_frame_is_root_scope(type) && type != FUS_COMPILER_FRAME_TYPE_MKARR;
 }
 
 struct fus_compiler_t *fus_compiler_create(struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable){
@@ -82,7 +85,7 @@ int fus_compiler_pop_frame(struct fus_compiler_t *compiler, struct fus_arr_t **c
     struct fus_compiler_frame_t *old_frame = compiler->frame;
     struct fus_arr_t *code = old_frame->code;
 
-    if(!fus_compiler_frame_is_root_scope(old_frame->type)){
+    if(fus_compiler_frame_stack_size_bubbles_up(old_frame->type)){
         old_frame->parent->stack_size = old_frame->stack_size;
     }
 

@@ -198,17 +198,17 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
         int stack_len = fus_arr_len(stack);
         for(int i = 0; i < signature_in_len; i++){
             struct fus_value_t value = fus_arr_get(stack, stack_len - signature_in_len + i);
-            ins[i] = value;
             if(runtime->debug_print_step){
                 printf("~  %i: ", i); fus_value_repr(stdout, runtime->action_infos, runtime->nametable, value, 0, 0, true); printf("\n");
             }
+            ins[i] = value;
         }
     }
 
     /* Resize frame->stack to whatever it's supposed to be, without doing any detaches... */
     {
         int stack_len = fus_arr_len(stack);
-        RET_IF_NZ(fus_arr_resize(stack, stack_len - signature_in_len + signature_out_len));
+        RET_IF_NZ(fus_arr_resize(stack, stack_len - signature_in_len + signature_out_len, false));
     }
 
     /* Point the "outs" at the correct place in the stack */
@@ -240,6 +240,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
 
     /* Call the callback */
     if(action_info->callback != NULL){
+        if(runtime->debug_print_step){printf("~ CALLING CALLBACK...\n");}
         RET_IF_NZ((*action_info->callback)(runtime, ins, outs, args))
     }
 

@@ -35,14 +35,14 @@ void fus_arr_attach(struct fus_arr_t *a, int refcount){
     a->refcount += refcount;
 }
 
-bool fus_arr_detach(struct fus_arr_t *a, int refcount){
+bool fus_arr_detach(struct fus_arr_t *a, int refcount, bool free_if_no_refs){
     if(a == NULL)return false;
     a->refcount -= refcount;
     if(a->refcount < 0){
         fprintf(stderr, "WARNING: Negative arr refcount: %i - %i = %i\n",
             a->refcount + refcount, refcount, a->refcount);
     }
-    if(a->refcount <= 0){
+    if(free_if_no_refs && a->refcount <= 0){
         fus_arr_cleanup(a);
         free(a);
         return true;
@@ -134,7 +134,7 @@ int fus_arr_resize_values_start(struct fus_arr_t *a, int new_values_start, bool 
 
     if(detach_on_shrink && diff > 0){
         for(int i = a->values_start; i < new_values_start; i++){
-            fus_value_detach(a->values[i], 1);
+            fus_value_detach(a->values[i], 1, true);
         }
     }
 
@@ -177,7 +177,7 @@ int fus_arr_resize_values_end(struct fus_arr_t *a, int new_values_end, bool deta
 
     if(detach_on_shrink && diff < 0){
         for(int i = new_values_end; i < a->values_end; i++){
-            fus_value_detach(a->values[i], 1);
+            fus_value_detach(a->values[i], 1, true);
         }
     }
 
@@ -224,7 +224,7 @@ struct fus_value_t *fus_arr_get_ptr(struct fus_arr_t *a, int i){
 
 void fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value){
     fus_value_attach(value, 1);
-    fus_value_detach(a->values[a->values_start + i], 1);
+    fus_value_detach(a->values[a->values_start + i], 1, true);
     a->values[a->values_start + i] = value;
 }
 

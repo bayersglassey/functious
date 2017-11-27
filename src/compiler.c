@@ -89,10 +89,12 @@ int fus_compiler_pop_frame(struct fus_compiler_t *compiler, struct fus_arr_t **c
         old_frame->parent->stack_size = old_frame->stack_size;
     }
 
-    fus_arr_detach(old_frame->vars, 1);
-    fus_arr_detach(old_frame->upvals, 1);
-    if(code_ptr != NULL)*code_ptr = old_frame->code;
-    else fus_arr_detach(old_frame->code, 1);
+    fus_arr_detach(old_frame->vars, 1, true);
+    fus_arr_detach(old_frame->upvals, 1, true);
+    if(code_ptr != NULL){
+        *code_ptr = old_frame->code;
+        fus_arr_detach(old_frame->code, 1, false);
+    } else fus_arr_detach(old_frame->code, 1, true);
     free(old_frame);
 
     compiler->frame = old_frame->parent;

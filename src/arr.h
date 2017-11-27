@@ -19,7 +19,7 @@ struct fus_arr_t {
 void fus_arr_init(struct fus_arr_t *a);
 void fus_arr_cleanup(struct fus_arr_t *a);
 void fus_arr_attach(struct fus_arr_t *a, int refcount);
-bool fus_arr_detach(struct fus_arr_t *a, int refcount);
+bool fus_arr_detach(struct fus_arr_t *a, int refcount, bool free_if_no_refs);
 int fus_arr_alloc(struct fus_arr_t **a_ptr);
 struct fus_arr_t *fus_arr_create(int n);
 

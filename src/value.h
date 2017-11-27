@@ -61,7 +61,7 @@ int fus_type_to_c(enum fus_type_e type);
 /* value */
 struct fus_value_t fus_value(enum fus_type_e type);
 void fus_value_attach(struct fus_value_t value, int refcount);
-bool fus_value_detach(struct fus_value_t value, int refcount);
+bool fus_value_detach(struct fus_value_t value, int refcount, bool free_if_no_refs);
 void fus_value_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_value_t value, int indent, int depth, bool is_fusb);
 
 

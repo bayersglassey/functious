@@ -160,15 +160,15 @@ void fus_value_attach(struct fus_value_t value, int refcount){
     }
 }
 
-bool fus_value_detach(struct fus_value_t value, int refcount){
+bool fus_value_detach(struct fus_value_t value, int refcount, bool free_if_no_refs){
     switch(value.type){
         case FUS_TYPE_STR:
-            return fus_str_detach(value.u.s, refcount);
+            return fus_str_detach(value.u.s, refcount, free_if_no_refs);
         case FUS_TYPE_FUN:
         case FUS_TYPE_ARR:
         case FUS_TYPE_ERR:
         case FUS_TYPE_OBJ:
-            return fus_arr_detach(value.u.a, refcount);
+            return fus_arr_detach(value.u.a, refcount, free_if_no_refs);
         case FUS_TYPE_VOID:
         case FUS_TYPE_BOOL:
         case FUS_TYPE_INT:

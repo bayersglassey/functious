@@ -20,7 +20,7 @@ struct fus_str_t {
 void fus_str_init(struct fus_str_t *s);
 void fus_str_cleanup(struct fus_str_t *s);
 void fus_str_attach(struct fus_str_t *s, int refcount);
-bool fus_str_detach(struct fus_str_t *s, int refcount);
+bool fus_str_detach(struct fus_str_t *s, int refcount, bool free_if_no_refs);
 
 struct fus_str_t *fus_str_create(char *s, bool own);
 

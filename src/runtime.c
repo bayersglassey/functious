@@ -96,10 +96,10 @@ int fus_runtime_pop_frame(struct fus_runtime_t *runtime){
         fus_value_attach(value, 1);
     }
 
-    fus_arr_detach(frame->vars, 1);
-    fus_arr_detach(frame->upvals, 1);
-    fus_arr_detach(frame->stack, 1);
-    fus_arr_detach(frame->callstack, 1);
+    fus_arr_detach(frame->vars, 1, true);
+    fus_arr_detach(frame->upvals, 1, true);
+    fus_arr_detach(frame->stack, 1, true);
+    fus_arr_detach(frame->callstack, 1, true);
     free(frame);
 
     runtime->frame = frame->parent;
@@ -251,7 +251,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
             if(runtime->debug_print_step){
                 printf("~  %i: ", i); fus_value_repr(stdout, runtime->action_infos, runtime->nametable, ins[i], 0, 0, true); printf("\n");
             }
-            fus_value_detach(ins[i], 1);
+            fus_value_detach(ins[i], 1, true);
         }
     }
 

@@ -34,14 +34,14 @@ void fus_str_attach(struct fus_str_t *s, int refcount){
     s->refcount += refcount;
 }
 
-bool fus_str_detach(struct fus_str_t *s, int refcount){
+bool fus_str_detach(struct fus_str_t *s, int refcount, bool free_if_no_refs){
     if(s == NULL)return false;
     s->refcount -= refcount;
     if(s->refcount < 0){
         fprintf(stderr, "WARNING: Negative str refcount: %i - %i = %i\n",
             s->refcount + refcount, refcount, s->refcount);
     }
-    if(s->refcount <= 0){
+    if(free_if_no_refs && s->refcount <= 0){
         fus_str_cleanup(s);
         free(s);
         return true;

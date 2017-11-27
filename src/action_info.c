@@ -178,12 +178,11 @@ int fus_action_callback_setvar(struct fus_runtime_t *runtime, struct fus_value_t
 }
 
 int fus_action_callback_apply(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
-    struct fus_arr_t *f = ins[1].u.a;
+    struct fus_arr_t *f = ins[0].u.a;
     struct fus_arr_t *upvals = fus_arr_get(f, 0).u.a;
     int n_vars = fus_arr_get(f, 1).u.i;
     struct fus_arr_t *code = fus_arr_get(f, 2).u.a;
     RET_IF_NZ(fus_runtime_push_frame(runtime, FUS_RUNTIME_FRAME_TYPE_LAMBDA, upvals, n_vars, code));
-    RET_IF_NZ(fus_arr_push_r(runtime->frame->stack, ins[0]));
     RET_IF_NZ(fus_arr_push_r(runtime->frame->stack, ins[1]));
     return 0;
 }
@@ -356,7 +355,7 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(TUCK, "%tuck", false, "**", "101", 0, NULL)
     FUS_ACTION_INFO_INIT(OVER, "%over", false, "**", "010", 0, NULL)
 
-    FUS_ACTION_INFO_INIT(APPLY, "@", false, "*f", "*", 0, &fus_action_callback_apply)
+    FUS_ACTION_INFO_INIT(APPLY, "@", false, "f*", "*", 0, &fus_action_callback_apply)
 
     FUS_ACTION_INFO_INIT(POS, "+", false, "i", "0", 0, &fus_action_callback_pos)
     FUS_ACTION_INFO_INIT(NEG, "-", false, "i", "0", 0, &fus_action_callback_neg)

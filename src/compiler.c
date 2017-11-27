@@ -14,7 +14,7 @@
 
 
 int fus_compiler_frame_initial_stack_size(int type){
-    return type == FUS_COMPILER_FRAME_TYPE_MKLAMBDA? 2: 0;
+    return type == FUS_COMPILER_FRAME_TYPE_MKLAMBDA? 1: 0;
 }
 bool fus_compiler_frame_is_root_scope(int type){
     /* A root scope is one which will correspond to a runtime frame. */

@@ -25,6 +25,9 @@ void fus_arr_init(struct fus_arr_t *a){
 
 void fus_arr_cleanup(struct fus_arr_t *a){
     if(a == NULL)return;
+    for(int i = a->values_start; i < a->values_end; i++){
+        fus_value_detach(a->values[i], 1, true);
+    }
     free(a->values);
     fus_arr_init(a);
 }

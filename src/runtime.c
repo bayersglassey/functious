@@ -93,7 +93,6 @@ int fus_runtime_pop_frame(struct fus_runtime_t *runtime){
         struct fus_arr_t *stack_to = runtime->frame->parent->stack;
         struct fus_value_t value = fus_arr_get(stack_from, fus_arr_len(stack_from) - 1);
         fus_arr_set(stack_to, fus_arr_len(stack_to) - 1, value);
-        fus_value_attach(value, 1);
     }
 
     fus_arr_detach(frame->vars, 1, true);

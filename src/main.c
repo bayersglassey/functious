@@ -164,6 +164,10 @@ int run_tests(int n_args, char *args[], int arg_i){
     RUN_TEST(0, fus_vm_exec(vm, "$ 1 =.x .x 1 == %assert"));
     RUN_TEST(0, fus_vm_exec(vm, "$ 1 =.x 2 =.y 3 =.x %dup .x 3 == %assert .y 2 == %assert"));
 
+    TEST_TITLE("sym ops");
+    RUN_TEST(0, fus_vm_exec(vm, "`x `x %sym.eq %assert"));
+    RUN_TEST(0, fus_vm_exec(vm, "`x `y %sym.ne %assert"));
+
     TEST_TITLE("copy-on-write");
     RUN_TEST(0, fus_vm_exec(vm, "$ 1 =.x %dup 2 =.x %drop .x 1 == %assert"));
     RUN_TEST(0, fus_vm_exec(vm, "'(1) %dup 2 =>> %len 2 == %assert %len 1 == %assert"));

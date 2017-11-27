@@ -88,6 +88,7 @@ int fus_action_callback_mkarr(struct fus_runtime_t *runtime, struct fus_value_t 
     struct fus_value_t *stack_values = fus_arr_get_ptr(stack, stack_len - new_arr_len);
     for(int i = 0; i < new_arr_len; i++){
         new_arr->values[i] = stack_values[i];
+        stack_values[i] = fus_value_void();
     }
 
     RET_IF_NZ(fus_arr_resize(stack, stack_len - new_arr_len + 1, false));

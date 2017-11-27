@@ -22,6 +22,8 @@ void print_help(){
         "  -T           Run tests\n"
         "Arguments (after choosing what to do):\n"
         "  -d           Debug mode on\n"
+        "  -dc          Debug mode on (compiler only)\n"
+        "  -dr          Debug mode on (runtime only)\n"
         , FUS_VERSION
     );
 }

@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdbool.h>
+#include <string.h>
 
 #include "nametable.h"
 #include "action_info.h"
@@ -61,6 +62,25 @@ int fus_arr_alloc(struct fus_arr_t **a_ptr){
         fus_arr_init(a);
         fus_arr_attach(a, 1);
         *a_ptr = a;
+    }else if(a->refcount > 1){
+        struct fus_arr_t *new_a = malloc(sizeof(*a));
+        if(new_a == NULL)return 1;
+        memcpy(new_a, a, sizeof(*a));
+
+        /* new_a is "splitting off" one of the references to a, so that it can be modified without affecting the other references */
+        a->refcount -= 1;
+        new_a->refcount = 1;
+
+        struct fus_value_t *new_values = malloc(sizeof(*new_a->values) * new_a->values_size);
+        if(new_values == NULL)return 1;
+        memcpy(new_values, new_a->values, sizeof(*new_values) * new_a->values_size);
+
+        for(int i = new_a->values_start; i < new_a->values_end; i++){
+            fus_value_attach(new_a->values[i], 1);
+        }
+
+        new_a->values = new_values;
+        *a_ptr = new_a;
     }
     return 0;
 }

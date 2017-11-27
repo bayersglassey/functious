@@ -220,7 +220,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
     {
         if(runtime->debug_print_step){printf("~ SETTING OUTS:\n");}
         for(int i = 0; i < signature_out_len; i++){
-            char c = signature_out[signature_out_len - 1 - i];
+            char c = signature_out[i];
             struct fus_value_t value;
             if(c >= '0' && c <= '9'){
                 int in_i = c - '0';

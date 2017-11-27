@@ -378,7 +378,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
             RET_IF_NZ(fus_compiler_push_value(compiler, value));
         }
-    }else if(isdigit(token.s[0]) || (token.s_len >= 2 && token.s[0] == '-' && isdigit(token.s[1]))){
+    }else if(isdigit(token.s[0]) || (token.s_len >= 2 && (token.s[0] == '-' || token.s[0] == '+') && isdigit(token.s[1]))){
         int i;
         if(parse_int(token.s, token.s_len, &i)){
             fprintf(stderr, "%s: %i: Can't parse int\n", __func__, __LINE__);

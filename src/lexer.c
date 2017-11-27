@@ -136,6 +136,8 @@ int parse_int(const char *code, int code_len, int *i_ptr){
     if(code[0] == '-'){
         neg = true;
         code_i++;
+    }else if(code[0] == '+'){
+        code_i++;
     }
 
     for(; code_i < code_len; code_i++){

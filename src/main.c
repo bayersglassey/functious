@@ -98,12 +98,13 @@ int run_tests(int n_args, char *args[], int arg_i){
     int fail = 0;
 
     RUN_TEST(0, fus_vm_exec(vm, "1 2 ++ 3 == %assert"));
+    RUN_TEST(0, fus_vm_exec(vm, "$ 1 =.x %dup 2 =.x %drop .x 1 == %assert"));
     RUN_TEST(2, fus_vm_exec(vm, "%drop"));
 
     printf("\n");
     printf("Tests OK: %i/%i\n", ok, ok+fail);
     if(fail != 0){
-        printf("Failures: %i\n", fail);
+        printf("*** Failures: %i\n", fail);
         return 2;
     }
     return 0;

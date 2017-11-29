@@ -31,20 +31,16 @@ BY TYPE:
 
 void
     %void
-    %is_void
 
 bool
-    %is_bool
     %true
     %false
     !
     &&
     ||
-    ==
-    !=
+    %bool.eq
 
 int
-    %is_int
     0
     +
     -
@@ -66,19 +62,15 @@ err
     %err
 
 sym
-    %is_sym
     `x
-    ==
-    !=
+    %sym.eq
 
 obj
-    %is_obj
     $
     .x
     =.x
 
 arr
-    %is_arr
     %len
     %repeat # ???
     %concat # ???
@@ -91,13 +83,10 @@ arr
     =>>
 
 lambda
-    %is_lambda
     []
     @
 
 str
-    %is_str
-    %str2arr
-    %arr2str
     ""
+    %join
 

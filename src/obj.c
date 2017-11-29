@@ -29,7 +29,7 @@ int fus_obj_get_sym(struct fus_arr_t *a, int *i, int y, struct fus_value_t *valu
             }
         }
     }
-    fprintf(stderr, "%s: %i: Could not get from obj\n", __func__, __LINE__);
+    // fprintf(stderr, "%s: %i: Could not get from obj\n", __func__, __LINE__);
     return 2;
 }
 

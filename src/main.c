@@ -177,6 +177,13 @@ int run_tests(int n_args, char *args[], int arg_i){
     RUN_TEST(0, fus_vm_exec(vm, "%false %true  ||   %assert"));
     RUN_TEST(0, fus_vm_exec(vm, "%true  %false ||   %assert"));
     RUN_TEST(0, fus_vm_exec(vm, "%false %false || ! %assert"));
+    RUN_TEST(0, fus_vm_exec(vm, "%true  %true  %bool.eq %assert %true  %false %bool.eq ! %assert"));
+    RUN_TEST(0, fus_vm_exec(vm, "%false %false %bool.eq %assert %false %true  %bool.eq ! %assert"));
+
+    TEST_TITLE("sym ops");
+    RUN_TEST(0, fus_vm_exec(vm, "`x `x %sym.eq   %assert"));
+    RUN_TEST(0, fus_vm_exec(vm, "`y `y %sym.eq   %assert"));
+    RUN_TEST(0, fus_vm_exec(vm, "`x `y %sym.eq ! %assert"));
 
     TEST_TITLE("arr ops");
     RUN_TEST(0, fus_vm_exec(vm, "'() %len 0 == %assert"));
@@ -197,13 +204,12 @@ int run_tests(int n_args, char *args[], int arg_i){
     RUN_TEST(0, fus_vm_exec(vm, "$ 1 =.x .x 1 == %assert"));
     RUN_TEST(0, fus_vm_exec(vm, "$ 1 =.x 2 =.y 3 =.x %dup .x 3 == %assert .y 2 == %assert"));
 
-    TEST_TITLE("sym ops");
-    RUN_TEST(0, fus_vm_exec(vm, "`x `x %sym.eq %assert"));
-    RUN_TEST(0, fus_vm_exec(vm, "`x `y %sym.ne %assert"));
-
     TEST_TITLE("copy-on-write");
     RUN_TEST(0, fus_vm_exec(vm, "$ 1 =.x %dup 2 =.x %drop .x 1 == %assert"));
     RUN_TEST(0, fus_vm_exec(vm, "'(1) %dup 2 =>> %len 2 == %assert %len 1 == %assert"));
+
+    TEST_TITLE("err ops");
+    RUN_TEST(0, fus_vm_exec(vm, "%err %is_err %assert"));
 
     printf("\n");
     printf("Tests OK: %i/%i\n", ok, ok+fail);

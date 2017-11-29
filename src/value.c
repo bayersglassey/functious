@@ -207,8 +207,8 @@ void fus_value_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_
         case FUS_TYPE_FUN:
             fus_fun_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); return;
         case FUS_TYPE_ARR:
-        case FUS_TYPE_ERR:
             fus_arr_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); return;
+        case FUS_TYPE_ERR: fprintf(f, "%%err"); break;
         case FUS_TYPE_OBJ:
             fus_obj_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); return;
         case FUS_TYPE_VOID: fprintf(f, "%s", "%void"); return;

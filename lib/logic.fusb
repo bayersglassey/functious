@@ -1,0 +1,82 @@
+
+($
+    # logic library using curried arguments
+
+    [=x [=y x]] =.t
+    [=x [=y y]] =.f
+
+    [%true @ %false @] =.to_bool
+    [<< =f << =b1 << =b2 %drop f b1 @ b2 @] =.bincall
+
+    [=b [=x [=y b y @ x @]]] =.not
+
+    [=b1 [=b2
+        [=x [=y
+            b2 (b1 x @ y @) @ y @
+        ]]
+    ]] =.and
+
+    [=b1 [=b2
+        [=x [=y
+            b2 x @ (b1 x @ y @) @
+        ]]
+    ]] =.or
+) =logic1
+
+($
+    # logic library using array arguments
+
+    [<< %swap %drop] =.t
+    [>> %swap %drop] =.f
+
+    ['(%true %false) @] =.to_bool
+    [<< %swap @] =.bincall
+
+    [=b [<< =>> b %swap @]] =.not
+
+    [<< =b1 << =b2 %drop
+        [<< =x << =y %drop
+            b2 '(b1 '(x y) @ y) @
+        ]
+    ] =.and
+
+    [<< =b1 << =b2 %drop
+        [<< =x << =y %drop
+            b2 '(x b1 '(x y) @) @
+        ]
+    ] =.or
+) =logic2
+
+[
+    # function for testing a logic library
+
+    %dup .t =t
+    %dup .f =f
+    %dup .to_bool =to_bool
+    %dup .bincall =bincall
+    %dup .not =not
+    %dup .and =and
+    %dup .or =or
+    %drop
+    [to_bool %swap @ %true  %bool.eq] =is_t
+    [to_bool %swap @ %false %bool.eq] =is_f
+    '(
+        00 %print is_t t @
+        01 %print is_f f @
+        02 %print is_f (not t @) @
+        03 %print is_t (not f @) @
+        04 %print is_t (bincall '(and t t) @) @
+        05 %print is_f (bincall '(and t f) @) @
+        06 %print is_f (bincall '(and f t) @) @
+        07 %print is_f (bincall '(and f f) @) @
+        08 %print is_t (bincall '(or t t) @) @
+        09 %print is_t (bincall '(or t f) @) @
+        10 %print is_t (bincall '(or f t) @) @
+        11 %print is_f (bincall '(or f f) @) @
+    )
+] =test_logic
+
+
+"Testing logic library v1:" %print test_logic logic1 @ %print
+"Testing logic library v2:" %print test_logic logic2 @ %print
+

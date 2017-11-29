@@ -235,7 +235,6 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
 int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_t token){
     if(token.s[0] == '#'){
         /* It's a comment, ignore it */
-        printf("COMMENT: %.*s\n", token.s_len, token.s);
     }else if(token.s_len == 5 && strncmp(token.s, "%void", 5) == 0){
         RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
         RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_void()));

@@ -21,6 +21,7 @@ void print_help(){
         "  -R           Start REPL\n"
         "  -T           Run tests\n"
         "Arguments (after choosing what to do):\n"
+        "  -f           Load file\n"
         "  -d           Debug mode on\n"
         "  -dc          Debug mode on (compiler only)\n"
         "  -dr          Debug mode on (runtime only)\n"
@@ -28,9 +29,41 @@ void print_help(){
     );
 }
 
+char *load_file(const char *filename){
+    FILE *f = fopen(filename, "r");
+    long f_size;
+    char *f_buffer;
+    size_t n_read_bytes;
+    if(f == NULL){
+        fprintf(stderr, "Could not open file: %s\n", filename);
+        return NULL;
+    }
+
+    fseek(f, 0, SEEK_END);
+    f_size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+
+    f_buffer = malloc(f_size + 1);
+    if(f_buffer == NULL){
+        fprintf(stderr, "Could not allocate buffer for file: %s (%li bytes)\n", filename, f_size);
+        fclose(f);
+        return NULL;
+    }
+    n_read_bytes = fread(f_buffer, 1, f_size, f);
+    fclose(f);
+    return f_buffer;
+}
+
 int parse_vm_options(struct fus_vm_t *vm, int n_args, char *args[], int arg_i){
     for(int i = arg_i; i < n_args; i++){
-        if(strcmp(args[i], "-d") == 0){
+        if(strcmp(args[i], "-f") == 0){
+            i++;
+            char *filename = args[i];
+            char *buffer = load_file(filename);
+            if(buffer == NULL)return 1;
+            fus_vm_exec(vm, buffer);
+            free(buffer);
+        }else if(strcmp(args[i], "-d") == 0){
             printf("Debug mode on\n");
             vm->compiler->debug_print_step = true;
             vm->runtime->debug_print_step = true;

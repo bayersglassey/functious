@@ -95,13 +95,13 @@ int fus_runtime_pop_frame(struct fus_runtime_t *runtime){
         fus_arr_set(stack_to, fus_arr_len(stack_to) - 1, value);
     }
 
+    runtime->frame = frame->parent;
+
     fus_arr_detach(frame->vars, 1, true);
     fus_arr_detach(frame->upvals, 1, true);
     fus_arr_detach(frame->stack, 1, true);
     fus_arr_detach(frame->callstack, 1, true);
     free(frame);
-
-    runtime->frame = frame->parent;
 
     // debug_print(runtime, "FRAME END", false);
     return 0;
@@ -183,7 +183,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
     {
         bool match = match_signature(stack, signature_in_len, signature_in);
         if(!match){
-            fprintf(stderr, "%s: %i: Stack signature mismatch. ", __func__, __LINE__);
+            fprintf(stderr, "%s: %i: Stack signature mismatch during %s. ", __func__, __LINE__, action_info->name);
             fprintf(stderr, "Expected: [%s] Found: [", signature_in);
             print_signature(stderr, stack);
             fprintf(stderr, "]\n");

@@ -350,7 +350,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
             bool is_upval;
             int e = fus_compiler_frame_getvar(compiler->frame->parent, y, &i, &is_upval);
             if(e != 0){
-                if(e == 2)fprintf(stderr, "%s: %i: Can't find name\n", __func__, __LINE__);
+                if(e == 2)fprintf(stderr, "%s: %i: Can't find name: %.*s\n", __func__, __LINE__, token.s_len, token.s);
                 return e;
             }
 
@@ -368,7 +368,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
         char *s;
         RET_IF_NZ(parse_str(token.s, token.s_len, &s));
         if(s == NULL){
-            fprintf(stderr, "%s: %i: Can't parse str\n", __func__, __LINE__);
+            fprintf(stderr, "%s: %i: Can't parse str: %.*s\n", __func__, __LINE__, token.s_len, token.s);
             return 2;
         }else{
             struct fus_str_t *ss = fus_str_create(s, true);
@@ -380,7 +380,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
     }else if(isdigit(token.s[0]) || (token.s_len >= 2 && (token.s[0] == '-' || token.s[0] == '+') && isdigit(token.s[1]))){
         int i;
         if(parse_int(token.s, token.s_len, &i)){
-            fprintf(stderr, "%s: %i: Can't parse int\n", __func__, __LINE__);
+            fprintf(stderr, "%s: %i: Can't parse int: %.*s\n", __func__, __LINE__, token.s_len, token.s);
             return 2;
         }else{
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
@@ -388,7 +388,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
         }
     }else if(isnamechar(token.s[0])){
         if(!check_name(token.s, token.s_len)){
-            fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
+            fprintf(stderr, "%s: %i: Can't parse name: %.*s\n", __func__, __LINE__, token.s_len, token.s);
             return 2;
         }else{
             int y = fus_nametable_get_y(compiler->nametable, token.s, token.s_len);
@@ -398,7 +398,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
             bool is_upval;
             int e = fus_compiler_frame_getvar(compiler->frame, y, &i, &is_upval);
             if(e != 0){
-                if(e == 2)fprintf(stderr, "%s: %i: Can't find name\n", __func__, __LINE__);
+                if(e == 2)fprintf(stderr, "%s: %i: Can't find name: %.*s\n", __func__, __LINE__, token.s_len, token.s);
                 return e;
             }
 
@@ -407,7 +407,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
         }
     }else if(token.s_len >= 2 && token.s[0] == '=' && isnamechar(token.s[1])){
         if(!check_name(token.s+1, token.s_len-1)){
-            fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
+            fprintf(stderr, "%s: %i: Can't parse name: %.*s\n", __func__, __LINE__, token.s_len, token.s);
             return 2;
         }else{
             int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
@@ -416,7 +416,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
             int i;
             int e = fus_compiler_frame_setvar(compiler->frame, y, &i);
             if(e != 0){
-                if(e == 2)fprintf(stderr, "%s: %i: Can't find name\n", __func__, __LINE__);
+                if(e == 2)fprintf(stderr, "%s: %i: Can't find name: %.*s\n", __func__, __LINE__, token.s_len, token.s);
                 return e;
             }
 
@@ -425,7 +425,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
         }
     }else if(token.s_len >= 2 && token.s[0] == '`' && isnamechar(token.s[1])){
         if(!check_name(token.s+1, token.s_len-1)){
-            fprintf(stderr, "%s: %i: Can't parse name\n", __func__, __LINE__);
+            fprintf(stderr, "%s: %i: Can't parse name: %.*s\n", __func__, __LINE__, token.s_len, token.s);
             return 2;
         }else{
             int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
@@ -466,7 +466,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_
             }
         }
         if(!found){
-            fprintf(stderr, "%s: %i: Can't parse token\n", __func__, __LINE__);
+            fprintf(stderr, "%s: %i: Can't parse token: %.*s\n", __func__, __LINE__, token.s_len, token.s);
             return 2;
         }else{
             RET_IF_NZ(fus_compiler_push_action(compiler, action_info_index));

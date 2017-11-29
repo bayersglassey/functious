@@ -10,6 +10,7 @@ There is a memory error surrounding the following:
         fus_arr_detach(frame->upvals, 1, true);
 
 ...Maybe frame->upvals needs to be attach()ed somewhere?
+valgrind main -f lib/logic.fusb 
 
 
 Nov 24

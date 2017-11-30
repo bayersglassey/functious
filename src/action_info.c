@@ -318,10 +318,6 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
         fus_action_info_init(&action_infos[FUS_ACTION_##NAME], #NAME, token, sym_suffixed, \
         signature_in, signature_out, n_args, callback); \
 
-    /* NOTE: the signatures are 'backwards', that is, TOS is at left.
-    That's because C strings are silly and we can't easily iterate over
-    them right-to-left. */
-
     FUS_ACTION_INFO_INIT(NONE, "", false, "", "", 0, NULL)
 
     FUS_ACTION_INFO_INIT(LITERAL, "", false, "", "*", 1, &fus_action_callback_literal)
@@ -348,6 +344,7 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(OVER, "%over", false, "**", "010", 0, NULL)
 
     FUS_ACTION_INFO_INIT(APPLY, "@", false, "f*", "*", 0, &fus_action_callback_apply)
+    FUS_ACTION_INFO_INIT(SYSCALL, "%call", false, "*", "", 0, NULL)
 
     FUS_ACTION_INFO_INIT(POS, "+", false, "i", "0", 0, &fus_action_callback_pos)
     FUS_ACTION_INFO_INIT(NEG, "-", false, "i", "0", 0, &fus_action_callback_neg)
@@ -387,10 +384,6 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(PRINT_STACK, "%printstack", false, "", "", 0, &fus_action_callback_print_stack)
     FUS_ACTION_INFO_INIT(ASSERT, "%assert", false, "b", "", 0, &fus_action_callback_assert)
     FUS_ACTION_INFO_INIT(BREAKPOINT, "%breakpoint", false, "", "", 0, &fus_action_callback_breakpoint)
-
-    for(int i = 0; i < FUS_ACTIONS; i++){
-        // fus_action_info_print(stdout, &action_infos[i]); printf("\n");
-    }
 }
 
 void fus_action_infos_cleanup(struct fus_action_info_t action_infos[FUS_ACTIONS]){

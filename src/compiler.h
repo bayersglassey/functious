@@ -17,6 +17,8 @@
 #define FUS_COMPILER_FRAME_TYPE_CALL       6
 
 struct fus_compiler_t {
+    struct fus_stream_t stream;
+    struct fus_token_t token;
     struct fus_nametable_t *nametable;
     struct fus_action_info_t *action_infos;
     struct fus_compiler_frame_t *frame;
@@ -36,7 +38,10 @@ struct fus_compiler_frame_t {
 struct fus_compiler_t *fus_compiler_create(struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable);
 int fus_compiler_push_frame(struct fus_compiler_t *compiler, int type);
 int fus_compiler_pop_frame(struct fus_compiler_t *compiler, struct fus_arr_t **code_ptr);
-int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s);
-int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_t token);
+
+bool fus_compiler_is_compiling(struct fus_compiler_t *compiler);
+void fus_compiler_load(struct fus_compiler_t *compiler, const char *s);
+int fus_compiler_compile(struct fus_compiler_t *compiler);
+int fus_compiler_compile_step(struct fus_compiler_t *compiler);
 
 #endif

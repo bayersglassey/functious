@@ -38,7 +38,9 @@ int fus_runtime_push_frame(struct fus_runtime_t *runtime, int type, struct fus_a
 int fus_runtime_pop_frame(struct fus_runtime_t *runtime);
 int fus_runtime_push_code(struct fus_runtime_t *runtime, struct fus_arr_t *code);
 int fus_runtime_pop_code(struct fus_runtime_t *runtime);
+
 int fus_runtime_step(struct fus_runtime_t *runtime);
+bool fus_runtime_is_running(struct fus_runtime_t *runtime);
 int fus_runtime_run(struct fus_runtime_t *runtime);
 
 #endif

@@ -5,6 +5,7 @@
 
 
 struct fus_stream_t {
+    bool is_streaming;
     int row;
     int col;
     const char *s;
@@ -16,7 +17,9 @@ struct fus_token_t {
 };
 
 
-void fus_stream_init(struct fus_stream_t *stream);
+void fus_stream_init(struct fus_stream_t *stream, const char *s);
+void fus_token_init(struct fus_token_t *token);
+
 bool isnamechar(char c);
 
 struct fus_token_t fus_stream_get_token(struct fus_stream_t *stream);

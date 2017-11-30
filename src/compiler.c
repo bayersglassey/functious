@@ -37,6 +37,9 @@ struct fus_compiler_t *fus_compiler_create(struct fus_action_info_t *action_info
     struct fus_compiler_t *compiler = malloc(sizeof(*compiler));
     if(compiler == NULL)return NULL;
 
+    fus_stream_init(&compiler->stream, NULL);
+    fus_token_init(&compiler->token);
+
     compiler->action_infos = action_infos;
     compiler->nametable = nametable;
     compiler->frame = NULL;
@@ -209,21 +212,30 @@ int fus_compiler_push_value(struct fus_compiler_t *compiler, struct fus_value_t 
     return 0;
 }
 
-int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
-    struct fus_stream_t stream;
-    fus_stream_init(&stream);
-    stream.s = s;
+
+
+
+bool fus_compiler_is_compiling(struct fus_compiler_t *compiler){
+    return compiler->stream.is_streaming;
+}
+
+void fus_compiler_load(struct fus_compiler_t *compiler, const char *s){
+    fus_stream_init(&compiler->stream, s);
+    fus_token_init(&compiler->token);
+}
+
+int fus_compiler_compile(struct fus_compiler_t *compiler){
     while(1){
-        struct fus_token_t token = fus_stream_get_token(&stream);
-        if(token.s_len == 0)break;
+        compiler->token = fus_stream_get_token(&compiler->stream);
+        if(compiler->token.s_len == 0)return 0;
 
         if(compiler->debug_print_step){
             printf("\n");
-            printf("COMPILING TOKEN: %.*s\n", token.s_len, token.s);
+            printf("COMPILING TOKEN: %.*s\n", compiler->token.s_len, compiler->token.s);
             printf("STACK SIZE: %i\n", compiler->frame->stack_size);
         }
 
-        RET_IF_NZ(fus_compiler_compile_step(compiler, token));
+        RET_IF_NZ(fus_compiler_compile_step(compiler));
 
         if(compiler->debug_print_step){
             printf("DONE COMPILING TOKEN\n");
@@ -233,7 +245,8 @@ int fus_compiler_compile(struct fus_compiler_t *compiler, const char *s){
     return 0;
 }
 
-int fus_compiler_compile_step(struct fus_compiler_t *compiler, struct fus_token_t token){
+int fus_compiler_compile_step(struct fus_compiler_t *compiler){
+    struct fus_token_t token = compiler->token;
     if(token.s[0] == '#'){
         /* It's a comment, ignore it */
     }else if(token.s_len == 5 && strncmp(token.s, "%void", 5) == 0){

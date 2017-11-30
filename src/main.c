@@ -88,18 +88,30 @@ int repl(int n_args, char *args[], int arg_i){
 
     RET_IF_NZ(parse_vm_options(vm, n_args, args, arg_i));
 
-    while(1){
+    struct fus_compiler_t *compiler = vm->compiler;
+    struct fus_runtime_t *runtime = vm->runtime;
+
+    bool quit = false;
+    while(!quit){
         char line_buffer[200];
         char *line = (printf("> "), fgets(line_buffer, 200, stdin));
 
-        int e = 0;
-        if(e == 0)e = fus_compiler_compile(vm->compiler, line);
-        if(e == 0)e = fus_arr_resize(vm->runtime->frame->vars, fus_arr_len(vm->compiler->frame->vars), true);
-        if(e == 0)e = fus_runtime_run(vm->runtime);
-
-        if(e == 1)return 1;
-        else if(e != 0){
-            printf("%s: %i: REPL caught error code %i\n", __func__, __LINE__, e);
+        fus_compiler_load(compiler, line);
+        while(fus_compiler_is_compiling(compiler)){
+            int e = fus_compiler_compile(compiler);
+            if(e == 1)return 1;
+            else if(e != 0){
+                printf("%s: %i: REPL caught compiler error code %i\n", __func__, __LINE__, e);
+            }else{
+                RET_IF_NZ(fus_arr_resize(runtime->frame->vars, fus_arr_len(compiler->frame->vars), true));
+                while(fus_runtime_is_running(runtime)){
+                    int e = fus_runtime_run(runtime);
+                    if(e == 1)return 1;
+                    else if(e != 0){
+                        printf("%s: %i: REPL caught runtime error code %i\n", __func__, __LINE__, e);
+                    }
+                }
+            }
         }
     }
 

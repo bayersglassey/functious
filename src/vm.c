@@ -50,8 +50,13 @@ int fus_vm_reset(struct fus_vm_t *vm){
 
 
 int fus_vm_exec(struct fus_vm_t *vm, const char *line){
-    RET_IF_NZ(fus_compiler_compile(vm->compiler, line));
+    fus_compiler_load(vm->compiler, line);
+    while(fus_compiler_is_compiling(vm->compiler)){
+        RET_IF_NZ(fus_compiler_compile(vm->compiler));
+    }
     RET_IF_NZ(fus_arr_resize(vm->runtime->frame->vars, fus_arr_len(vm->compiler->frame->vars), true));
-    RET_IF_NZ(fus_runtime_run(vm->runtime));
+    while(fus_runtime_is_running(vm->runtime)){
+        RET_IF_NZ(fus_runtime_run(vm->runtime));
+    }
     return 0;
 }

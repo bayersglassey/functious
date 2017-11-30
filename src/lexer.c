@@ -6,10 +6,16 @@
 #include "lexer.h"
 
 
-void fus_stream_init(struct fus_stream_t *stream){
+void fus_stream_init(struct fus_stream_t *stream, const char *s){
     stream->row = 0;
     stream->col = 0;
-    stream->s = NULL;
+    stream->s = s;
+    stream->is_streaming = s != NULL;
+}
+
+void fus_token_init(struct fus_token_t *token){
+    token->s = NULL;
+    token->s_len = 0;
 }
 
 bool isnamechar(char c){
@@ -121,6 +127,7 @@ struct fus_token_t fus_stream_get_token(struct fus_stream_t *stream){
         }
     }
 
+    stream->is_streaming = code_len > 0;
     stream->s = code + code_len;
     token.s = code;
     token.s_len = code_len;

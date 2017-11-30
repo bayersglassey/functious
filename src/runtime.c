@@ -257,6 +257,21 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
     return 0;
 }
 
+bool fus_runtime_is_running(struct fus_runtime_t *runtime){
+    struct fus_runtime_frame_t *frame = runtime->frame;
+    struct fus_arr_t *code = frame->code;
+    int code_len = fus_arr_len(code);
+    int code_index = frame->code_index;
+    if(code_index == code_len && frame->type == FUS_RUNTIME_FRAME_TYPE_GLOBAL)return false;
+
+    int n_args = code_len - code_index - 1;
+    int action = fus_arr_get(code, code_index).u.i;
+    struct fus_action_info_t *action_info = &runtime->action_infos[action];
+    if(n_args < action_info->n_args)return false;
+
+    return true;
+}
+
 int fus_runtime_run(struct fus_runtime_t *runtime){
     struct fus_runtime_frame_t *frame = runtime->frame;
     struct fus_arr_t *code = frame->code;

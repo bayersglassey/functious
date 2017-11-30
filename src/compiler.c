@@ -246,9 +246,23 @@ int fus_compiler_compile(struct fus_compiler_t *compiler){
 }
 
 int fus_compiler_compile_step(struct fus_compiler_t *compiler){
+
+    /* return codes:
+     *
+     *   0 - OK
+     *   1 - mem error
+     *   2 - compile error
+     *   3 - quit
+     *   4 - syscall
+     */
+
     struct fus_token_t token = compiler->token;
     if(token.s[0] == '#'){
         /* It's a comment, ignore it */
+    }else if(token.s_len == 5 && strncmp(token.s, "%quit", 5) == 0){
+        return 3;
+    }else if(token.s_len == 5 && strncmp(token.s, "%call", 5) == 0){
+        return 4;
     }else if(token.s_len == 5 && strncmp(token.s, "%void", 5) == 0){
         RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
         RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_void()));

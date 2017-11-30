@@ -39,6 +39,9 @@ struct fus_compiler_t *fus_compiler_create(struct fus_action_info_t *action_info
 int fus_compiler_push_frame(struct fus_compiler_t *compiler, int type);
 int fus_compiler_pop_frame(struct fus_compiler_t *compiler, struct fus_arr_t **code_ptr);
 
+int fus_compiler_push_action(struct fus_compiler_t *compiler, enum fus_action_e action);
+int fus_compiler_push_value(struct fus_compiler_t *compiler, struct fus_value_t value);
+
 bool fus_compiler_is_compiling(struct fus_compiler_t *compiler);
 void fus_compiler_load(struct fus_compiler_t *compiler, const char *s);
 int fus_compiler_compile(struct fus_compiler_t *compiler);

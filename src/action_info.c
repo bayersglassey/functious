@@ -344,7 +344,7 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(OVER, "%over", false, "**", "010", 0, NULL)
 
     FUS_ACTION_INFO_INIT(APPLY, "@", false, "f*", "*", 0, &fus_action_callback_apply)
-    FUS_ACTION_INFO_INIT(SYSCALL, "%call", false, "*", "", 0, NULL)
+    FUS_ACTION_INFO_INIT(SYSCALL, "", false, "*", "", 0, NULL)
 
     FUS_ACTION_INFO_INIT(POS, "+", false, "i", "0", 0, &fus_action_callback_pos)
     FUS_ACTION_INFO_INIT(NEG, "-", false, "i", "0", 0, &fus_action_callback_neg)

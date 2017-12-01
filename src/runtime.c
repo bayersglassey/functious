@@ -128,31 +128,6 @@ int fus_runtime_pop_code(struct fus_runtime_t *runtime){
     return 0;
 }
 
-bool match_signature(struct fus_arr_t *stack, int signature_len, const char *signature){
-    /*
-        Expects a stack signature, that is, a string whose characters
-        represent types.
-        The string represents the stack (with TOS at right).
-    */
-    int stack_len = fus_arr_len(stack);
-    if(signature_len > stack_len)return false;
-    for(int i = 0; i < signature_len; i++){
-        char c = signature[signature_len - 1 - i];
-        enum fus_type_e type = fus_type_from_c(c);
-        struct fus_value_t value = fus_arr_get(stack, stack_len - 1 - i);
-        if(c != '*' && type != value.type)return false;
-    }
-    return true;
-}
-
-void print_signature(FILE *file, struct fus_arr_t *stack){
-    int stack_len = fus_arr_len(stack);
-    for(int i = 0; i < stack_len; i++){
-        struct fus_value_t value = fus_arr_get(stack, i);
-        fputc(fus_type_to_c(value.type), file);
-    }
-}
-
 
 
 
@@ -181,11 +156,11 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
 
     /* Make sure stack has correct signature */
     {
-        bool match = match_signature(stack, signature_in_len, signature_in);
+        bool match = fus_arr_match_signature(stack, signature_in_len, signature_in);
         if(!match){
             fprintf(stderr, "%s: %i: Stack signature mismatch during %s. ", __func__, __LINE__, action_info->name);
             fprintf(stderr, "Expected: [%s] Found: [", signature_in);
-            print_signature(stderr, stack);
+            fus_arr_print_signature(stderr, stack);
             fprintf(stderr, "]\n");
             return 2;
         }

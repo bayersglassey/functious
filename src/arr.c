@@ -289,3 +289,28 @@ int fus_arr_pop_r(struct fus_arr_t *a, struct fus_value_t *value_ptr){
 int fus_arr_resize(struct fus_arr_t *a, int new_len, bool detach_on_shrink){
     return fus_arr_resize_values_end(a, a->values_start + new_len, detach_on_shrink);
 }
+
+
+bool fus_arr_match_signature(struct fus_arr_t *a, int signature_len, const char *signature){
+    /*
+        Expects an array signature, that is, a string whose characters
+        represent the types according to FUS_TYPE_SIGNATURE.
+    */
+    int len = fus_arr_len(a);
+    if(signature_len > len)return false;
+    for(int i = 0; i < signature_len; i++){
+        char c = signature[signature_len - 1 - i];
+        enum fus_type_e type = fus_type_from_c(c);
+        struct fus_value_t value = fus_arr_get(a, len - 1 - i);
+        if(c != '*' && type != value.type)return false;
+    }
+    return true;
+}
+
+void fus_arr_print_signature(FILE *file, struct fus_arr_t *a){
+    int len = fus_arr_len(a);
+    for(int i = 0; i < len; i++){
+        struct fus_value_t value = fus_arr_get(a, i);
+        fputc(fus_type_to_c(value.type), file);
+    }
+}

@@ -14,8 +14,11 @@ char makeprint(char c){
     else return '?';
 }
 
-const char *string_or_NULL(const char *s){
-    return s == NULL ? "<NULL>" : s;
+const char *string_or_null(const char *s){
+    return s == NULL? "<NULL>": s;
+}
+const char *nonull_string(const char *s){
+    return s == NULL? "": s;
 }
 
 size_t strnlen(const char *s, size_t maxlen){

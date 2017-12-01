@@ -6,7 +6,8 @@
 
 bool startswith(const char *str1, const char *str2);
 char makeprint(char c);
-const char *string_or_NULL(const char *s);
+const char *string_or_null(const char *s);
+const char *nonull_string(const char *s);
 size_t strnlen(const char *s, size_t maxlen);
 char *strdup(const char *s1);
 char *strndup(const char *s1, size_t len);

@@ -63,7 +63,7 @@ void fus_nametable_prettyprint(const struct fus_nametable_t *table){
 void fus_name_print(FILE *file, const struct fus_name_t *name){
     fprintf(file, "Name");
     if(name == NULL){fprintf(file, " NULL"); return;}
-    fprintf(file, " sym_i=%i name=\"%s\"", name->sym_i, string_or_NULL(name->name));
+    fprintf(file, " sym_i=%i name=\"%s\"", name->sym_i, string_or_null(name->name));
 }
 
 

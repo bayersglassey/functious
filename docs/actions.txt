@@ -72,8 +72,8 @@ obj
 
 arr
     %len
-    %repeat # ???
-    %concat # ???
+    %repeat
+    %concat
     '(...)
     ^
     =^
@@ -88,5 +88,5 @@ lambda
 
 str
     ""
-    %join
+    %str.concat
 

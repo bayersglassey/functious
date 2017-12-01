@@ -272,6 +272,37 @@ int fus_action_callback_arr_pop_r (struct fus_runtime_t *runtime, struct fus_val
 int fus_action_callback_str_len(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     outs[0].u.i = fus_str_len(ins[0].u.s); return 0;
 }
+int fus_action_callback_str_concat(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    struct fus_arr_t *a = ins[0].u.a;
+    int a_len = fus_arr_len(a);
+    int total_len = 0;
+    for(int i = 0; i < a_len; i++){
+        struct fus_value_t value = fus_arr_get(a, i);
+        if(value.type != FUS_TYPE_STR){
+            fprintf(stderr, "%s: %i: Expected type [s], got [%c]\n", __func__, __LINE__, fus_type_to_c(value.type));
+            return 2;
+        }
+        total_len += fus_str_len(value.u.s);
+    }
+    if(total_len > 0){
+        char *new_s = malloc(total_len + 1);
+        if(new_s == NULL)return 1;
+
+        int j = 0;
+        for(int i = 0; i < a_len; i++){
+            struct fus_str_t *s = fus_arr_get(a, i).u.s;
+            if(s == NULL || s->s == NULL)continue;
+            strcpy(new_s + j, s->s);
+            j += fus_str_len(s);
+        }
+
+        struct fus_str_t *new_ss = fus_str_create(new_s, false);
+        if(new_ss == NULL)return 1;
+        fus_str_attach(new_ss, 1);
+        outs[0].u.s = new_ss;
+    }
+    return 0;
+}
 
 /* obj ops */
 int fus_action_callback_obj_get(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
@@ -376,6 +407,7 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(ARR_POP_R,   ">>", false, "a", "0*", 0, &fus_action_callback_arr_pop_r )
 
     FUS_ACTION_INFO_INIT(STR_LEN, "%str.len", false, "s", "i", 0, &fus_action_callback_str_len)
+    FUS_ACTION_INFO_INIT(STR_CONCAT, "%str.concat", false, "a", "s", 0, &fus_action_callback_str_concat)
 
     FUS_ACTION_INFO_INIT(OBJ_GET, ".", true, "o", "*", 1, &fus_action_callback_obj_get)
     FUS_ACTION_INFO_INIT(OBJ_SET, "=.", true, "o*", "0", 1, &fus_action_callback_obj_set)

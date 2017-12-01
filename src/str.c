@@ -15,7 +15,6 @@
  *********************/
 
 void fus_str_init(struct fus_str_t *s){
-    s->own = false;
     s->refcount = 0;
     s->start = 0;
     s->end = 0;
@@ -24,7 +23,7 @@ void fus_str_init(struct fus_str_t *s){
 
 void fus_str_cleanup(struct fus_str_t *s){
     if(s == NULL)return;
-    if(s->own)free(s->s);
+    free(s->s);
     fus_str_init(s);
 }
 
@@ -51,17 +50,16 @@ bool fus_str_detach(struct fus_str_t *s, int refcount, bool free_if_no_refs){
 
 
 
-struct fus_str_t *fus_str_create(char *s, bool own){
+struct fus_str_t *fus_str_create(char *s, bool dup){
     struct fus_str_t *ss = malloc(sizeof(*ss));
     if(ss == NULL)return NULL;
 
     fus_str_init(ss);
-    ss->own = own;
 
     if(s != NULL){
         int len = strlen(s);
         ss->end = len;
-        if(own){
+        if(dup){
             s = strndup(s, len);
             if(s == NULL){
                 free(ss);

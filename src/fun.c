@@ -56,8 +56,15 @@ void fus_fun_code_repr(FILE *f, struct fus_action_info_t *action_infos, struct f
             fus_fun_code_repr(f, action_infos, nametable, else_code, 0, "{", "}", indent, depth, is_fusb);
             need_separator = true;
         }else{
-            need_separator = strlen(action_info->token) != 0;
-            fprintf(f, "%s", action_info->token);
+            if(action == FUS_ACTION_LITERAL){
+                need_separator = false;
+            }else if(strlen(action_info->token) == 0){
+                fprintf(f, "<PLEASE IMPLEMENT REPR FOR ACTION %s>", action_info->name);
+                need_separator = true;
+            }else{
+                fprintf(f, "%s", action_info->token);
+                need_separator = true;
+            }
 
             int arg_i = 0;
             int n_args = action_info->n_args;

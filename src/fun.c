@@ -10,26 +10,6 @@
 #include "arr.h"
 #include "util/string_utils.h"
 
-/*
-void fus_action_info_print(FILE *f, struct fus_action_info_t *action_info){
-    fprintf(f, "%s", string_or_NULL(action_info->name));
-    fprintf(f, " (%s):", string_or_NULL(action_info->token));
-    fprintf(f, " [%s] -> [%s]", string_or_NULL(action_info->signature_in), string_or_NULL(action_info->signature_out));
-}
-*/
-
-/*
-    const char *name;
-    const char *token;
-    bool sym_suffixed;
-    int signature_in_len;
-    const char *signature_in;
-    int signature_out_len;
-    const char *signature_out;
-    int n_args;
-    fus_action_callback_f *callback;
-*/
-
 void fus_fun_code_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_arr_t *code,
     int code_index,
     const char *txt_open, const char *txt_close,

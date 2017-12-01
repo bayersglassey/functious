@@ -259,9 +259,13 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
     struct fus_token_t token = compiler->token;
     if(token.s[0] == '#'){
         /* It's a comment, ignore it */
-    }else if(token.s_len == 5 && strncmp(token.s, "%quit", 5) == 0){
+    }else if(token.s_len == 5 && strncmp(token.s, "%exit", 5) == 0){
         return 3;
     }else if(token.s_len == 5 && strncmp(token.s, "%call", 5) == 0){
+        if(compiler->frame->stack_size == 0){
+            fprintf(stderr, "%s: %i: Can't call on an empty stack\n", __func__, __LINE__);
+            return 2;
+        }
         return 4;
     }else if(token.s_len == 5 && strncmp(token.s, "%void", 5) == 0){
         RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));

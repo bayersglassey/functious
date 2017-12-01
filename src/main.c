@@ -128,15 +128,20 @@ int main(int n_args, char *args[]){
         }
     }
 
+    int e = 0;
     switch(do_what){
         case DO_REPL:
-            RET_IF_NZ(repl(n_args, args, i)); break;
+            e = repl(n_args, args, i); break;
         case DO_TESTS:
-            RET_IF_NZ(run_tests(n_args, args, i)); break;
+            e = run_tests(n_args, args, i); break;
         case DO_HELP:
         default:
             print_help(); break;
     }
 
-    return 0;
+    if(e != 0){
+        fprintf(stderr, "Exiting with code %i\n", e);
+    }
+
+    return e;
 }

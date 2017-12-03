@@ -13,24 +13,24 @@
 #define BUFSIZE 200
 
 
-int repl_syscall(struct fus_vm_t *vm, struct fus_value_t value_in, struct fus_value_t *value_out){
+int repl_syscall(struct fus_vm_t *vm, struct fus_value_t value_in, struct fus_value_t *value_out_ptr){
     if(value_in.type != FUS_TYPE_ARR){
         fprintf(stderr, "%s: %i: Expected type [a], got [%c]\n", __func__, __LINE__, fus_type_to_c(value_in.type));
         return 2;
     }
+
     struct fus_arr_t *a_in = value_in.u.a;
-    const char *expected_signature = "y*";
-    if(!fus_arr_match_signature(a_in, 2, expected_signature, true)){
+    const char *expected_signature = "yy*";
+    if(!fus_arr_match_signature(a_in, 3, expected_signature, true)){
         fprintf(stderr, "%s: %i: Signature mismatch. ", __func__, __LINE__);
         fprintf(stderr, "Expected: [%s] Found: [", expected_signature);
         fus_arr_print_signature(stderr, a_in);
         fprintf(stderr, "]\n");
         return 2;
     }
-    struct fus_value_t call_value = fus_arr_get(a_in, 0);
-    struct fus_value_t arg_value = fus_arr_get(a_in, 1);
-    int call_y = call_value.u.y;
-    return fus_lib_std_call(vm->nametable, vm->action_infos, call_y, arg_value, value_out);
+
+    RET_IF_NZ(fus_lib_std_call(vm->nametable, vm->action_infos, fus_arr_get(a_in, 1).u.y, fus_arr_get(a_in, 2), value_out_ptr));
+    return 0;
 }
 
 int fus_repl(struct fus_vm_t *vm){

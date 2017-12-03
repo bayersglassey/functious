@@ -6,9 +6,9 @@
 
 #define FUS_LIB_STD_LIBCODE \
     "($\n" \
-    "    [=msg '(`putline msg)] =.putline\n" \
-    "    [=msg '(`getline msg)] =.getline\n" \
-    "    [=code '(`exit code)] =.exit\n" \
+    "    [=msg '(`std `putline msg)] =.putline\n" \
+    "    [=msg '(`std `getline msg)] =.getline\n" \
+    "    [=code '(`std `exit code)] =.exit\n" \
     ")"
 
 int fus_lib_std_call(struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos,

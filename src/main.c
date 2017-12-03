@@ -24,6 +24,7 @@ void print_help(){
         "  -T           Run tests\n"
         "Arguments (after choosing what to do):\n"
         "  -f           Load file\n"
+        "  -c           Execute code directly\n"
         "  -d           Debug mode on\n"
         "  -dc          Debug mode on (compiler only)\n"
         "  -dr          Debug mode on (runtime only)\n"
@@ -65,6 +66,10 @@ int parse_vm_options(struct fus_vm_t *vm, int n_args, char *args[], int arg_i){
             if(buffer == NULL)return 1;
             fus_vm_exec(vm, buffer);
             free(buffer);
+        }else if(strcmp(args[i], "-c") == 0){
+            i++;
+            char *code = args[i];
+            fus_vm_exec(vm, code);
         }else if(strcmp(args[i], "-d") == 0){
             printf("Debug mode on\n");
             vm->compiler->debug_print_step = true;

@@ -7,6 +7,31 @@ fun_repr is messed up... try:
     [=x '(x x)] %printstack
 
 
+Time to create a library ok?
+From a bunch of tutorials I've gathered the following hints:
+
+    # create a bunch of .o object files:
+    gcc -Wall -c *.c
+
+    # create archive:
+    ar rc libutil.a util_file.o util_net.o util_math.o 
+
+    # create archive (according to different tutorial):
+    ar -cvq libtseutil.a *.o
+
+    # see what's inside it:
+    ar -t libutil.a
+
+    # add an index to it:
+    ranlib libutil.a
+
+    # use it directly:
+    cc main.o libutil.a -o prog
+
+    # use it with -L and -l:
+    cc main.o -L. -lutil -o prog
+
+
 Dec 2
 -----
 

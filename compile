@@ -12,7 +12,8 @@ SRC_FNAMES=$(
     src_fnames src \
         value arr obj str fun \
         nametable lexer compiler runtime action_info \
-        vm main repl tests
+        vm main repl tests \
+        lib_std
 
 )
 

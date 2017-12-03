@@ -3,20 +3,17 @@
 #include <string.h>
 
 #include "util/util.h"
-#include "util/string_utils.h"
 #include "vm.h"
 #include "value.h"
 #include "arr.h"
-#include "nametable.h"
-#include "compiler.h"
-#include "runtime.h"
+#include "lib_std.h"
 
 
 /* lazy... get a real getline(), please */
 #define BUFSIZE 200
 
 
-int syscall(struct fus_runtime_t *runtime, struct fus_value_t value_in, struct fus_value_t *value_out){
+int repl_syscall(struct fus_vm_t *vm, struct fus_value_t value_in, struct fus_value_t *value_out){
     if(value_in.type != FUS_TYPE_ARR){
         fprintf(stderr, "%s: %i: Expected type [a], got [%c]\n", __func__, __LINE__, fus_type_to_c(value_in.type));
         return 2;
@@ -30,47 +27,10 @@ int syscall(struct fus_runtime_t *runtime, struct fus_value_t value_in, struct f
         fprintf(stderr, "]\n");
         return 2;
     }
-    int putline_y = fus_nametable_get_y(runtime->nametable, "putline", 7);
-    int getline_y = fus_nametable_get_y(runtime->nametable, "getline", 7);
-    int exit_y = fus_nametable_get_y(runtime->nametable, "exit", 4);
     struct fus_value_t call_value = fus_arr_get(a_in, 0);
     struct fus_value_t arg_value = fus_arr_get(a_in, 1);
     int call_y = call_value.u.y;
-    if(call_y == putline_y || call_y == getline_y){
-        if(arg_value.type != FUS_TYPE_STR){
-            fprintf(stderr, "%s: %i: Expected type [s], got [%c]\n", __func__, __LINE__, fus_type_to_c(arg_value.type));
-            return 2;
-        }
-        struct fus_str_t *s = arg_value.u.s;
-        if(call_y == getline_y){
-            char *buffer = malloc(BUFSIZE);
-            if(buffer == NULL)return 1;
-            printf("%s", nonull_string(s == NULL? NULL: s->s));
-            if(fgets(buffer, BUFSIZE, stdin) == NULL)return 1;
-
-            char *newline = strchr(buffer, '\n');
-            if(newline != NULL)*newline = '\0';
-
-            struct fus_str_t *s = fus_str_create(buffer, false);
-            *value_out = fus_value_str(s);
-        }else{
-            printf("%s\n", nonull_string(s == NULL? NULL: s->s));
-        }
-    }else if(call_y == exit_y){
-        if(arg_value.type != FUS_TYPE_INT){
-            fprintf(stderr, "%s: %i: Expected type [i], got [%c]\n", __func__, __LINE__, fus_type_to_c(arg_value.type));
-            return 2;
-        }
-        *value_out = arg_value;
-        fus_value_attach(arg_value, 1);
-        return 3;
-    }else{
-        fprintf(stderr, "%s: %i: Unrecognized call sym: ", __func__, __LINE__);
-        fus_value_repr(stderr, runtime->action_infos, runtime->nametable, call_value, 2, 0, true);
-        fprintf(stderr, "\n");
-        return 2;
-    }
-    return 0;
+    return fus_lib_std_call(vm->nametable, vm->action_infos, call_y, arg_value, value_out);
 }
 
 int fus_repl(struct fus_vm_t *vm){
@@ -112,7 +72,7 @@ int fus_repl(struct fus_vm_t *vm){
                     struct fus_value_t value_in = fus_arr_get_last(runtime->frame->stack);
                     struct fus_value_t value_out = fus_value_void();
 
-                    e = syscall(runtime, value_in, &value_out);
+                    e = repl_syscall(vm, value_in, &value_out);
                     if(e == 1)return e;
                     else if(e == 3){
                         return value_out.u.i;

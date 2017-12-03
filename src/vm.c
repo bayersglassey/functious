@@ -38,7 +38,7 @@ struct fus_vm_t *fus_vm_create(){
     struct fus_vm_t *vm = malloc(sizeof(*vm));
     if(vm == NULL)return NULL;
 
-    RET_NULL_IF_NZ(fus_vm_init(vm));
+    if(fus_vm_init(vm) != 0)return NULL;
 
     return vm;
 }

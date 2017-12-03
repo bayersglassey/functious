@@ -197,25 +197,29 @@ void fus_repr_separator(FILE *f, int indent, int depth){
 
 void fus_value_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_value_t value, int indent, int depth, bool is_fusb){
     fus_repr_tabs(f, indent, depth);
-    if(value.tag != FUS_TAG_NONE){
+    if(!is_fusb && value.tag != FUS_TAG_NONE){
         const char *name = fus_nametable_get_name(nametable, value.tag);
         fprintf(f, "%s: ", name);
     }
     switch(value.type){
         case FUS_TYPE_STR:
-            fus_str_repr(f, action_infos, nametable, value.u.s, indent, depth, is_fusb); return;
+            fus_str_repr(f, action_infos, nametable, value.u.s, indent, depth, is_fusb); break;
         case FUS_TYPE_FUN:
-            fus_fun_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); return;
+            fus_fun_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); break;
         case FUS_TYPE_ARR:
-            fus_arr_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); return;
+            fus_arr_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); break;
         case FUS_TYPE_ERR: fprintf(f, "%%err"); break;
         case FUS_TYPE_OBJ:
-            fus_obj_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); return;
-        case FUS_TYPE_VOID: fprintf(f, "%s", "%void"); return;
-        case FUS_TYPE_BOOL: fprintf(f, "%s", value.u.b? "%true": "%false"); return;
-        case FUS_TYPE_INT: fprintf(f, "%i", value.u.i); return;
-        case FUS_TYPE_SYM: fprintf(f, "`%s", fus_nametable_get_name(nametable, value.u.y)); return;
-        default: fprintf(f, "<UNKNOWN: %i>", value.type); return;
+            fus_obj_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); break;
+        case FUS_TYPE_VOID: fprintf(f, "%s", "%void"); break;
+        case FUS_TYPE_BOOL: fprintf(f, "%s", value.u.b? "%true": "%false"); break;
+        case FUS_TYPE_INT: fprintf(f, "%i", value.u.i); break;
+        case FUS_TYPE_SYM: fprintf(f, "`%s", fus_nametable_get_name(nametable, value.u.y)); break;
+        default: fprintf(f, "<UNKNOWN: %i>", value.type); break;
+    }
+    if(is_fusb && value.tag != FUS_TAG_NONE){
+        const char *name = fus_nametable_get_name(nametable, value.tag);
+        fprintf(f, " :%s", name);
     }
 }
 

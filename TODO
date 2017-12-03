@@ -1,5 +1,68 @@
 
 
+Dec 2
+-----
+
+The REPL %call thing is just not... proper.
+It breaks the simplicity of: compile -> resize runtime vars -> run
+It also forces the library to handle a weird edge case.
+Is it naive to think that our IO model can be "return something which includes a continuation"?..
+
+Then I played with a Haskell REPL for a bit.
+
+Ok, so Haskell's monads have their >> and >>= operators.
+In other words, (putStrLn "ASD") doesn't "contain a continuation".
+And that allows ghci to take that value and execute its IO behaviour.
+So if we were to implement those operators in fus, we would do something like:
+
+    '(`bind
+        '(`seq '(`putline "ASD") '(`putline "LIEN2") '(`getline "NAME? "))
+        [=name '(seq '(`putline '("Hallo, " name) %str.concat) '(`exit 0))]
+    )
+
+...although in fact, we don't need to have the structures be so explicit...
+That is, bind could be a function such that:
+    bind
+        '(`getline "NAME? ")
+    @
+        [=name '(putline '("Hallo, " name) %str.concat)]
+    @
+...results in:
+    '(`getline "NAME? " [=name '(putline '("Hallo, " name) %str.concat)])
+...but keeping them separate lets us keep the code for handling monaddy stuff separate from IO.
+AH! -- and lets us know what the %call thing is: it takes e.g.
+    '(`getline "NAME? ")
+and runs it, pushing result onto stack; and it takes e.g.
+    '(`bind '(`getline "NAME? ") [=name '(putline '("Hallo, " name) %str.concat)])
+and essentially does this:
+    << =y << =m1 << =f %drop
+    y `bind %sym.eq %assert
+    m1 %call =arg
+    f arg @ %call
+
+Ok, how about we separate out the libraries like this:
+    '(lib f args...)
+E.g.:
+    '(`io `putline "ASD")
+    '(`io `bind m1 [=x m2])
+
+
+...OK!
+So while we're at it, how about registering different backends or whatever?
+Right now, in repl_syscall, the meat of it is:
+    RET_IF_NZ(fus_lib_std_call(vm->nametable, vm->action_infos, call_value.u.y, arg_value, value_out_ptr));
+...So really we just want to replace fus_lib_std_call with a function pointer.
+And we want a map from the syms with which libraries were registered
+(like `std in this case) to their "call" functions.
+This map should live in the same fus_info_t struct we're thinking of putting nametable and action_infos in?..
+Or should it live on a vm?.. reasoning:
+    runtime shouldn't be able to handle syscalls.
+    runtime is just for processing fus data, running fus code, etc.
+    We should be able to wrap a runtime in something which interprets its results as syscalls.
+    A... syscaller.
+    A... system? A sys? Umm...
+
+
 Nov 28
 ------
 

@@ -20,7 +20,7 @@ int repl_syscall(struct fus_vm_t *vm, struct fus_value_t value_in, struct fus_va
     }
     struct fus_arr_t *a_in = value_in.u.a;
     const char *expected_signature = "y*";
-    if(!fus_arr_match_signature(a_in, 2, expected_signature)){
+    if(!fus_arr_match_signature(a_in, 2, expected_signature, true)){
         fprintf(stderr, "%s: %i: Signature mismatch. ", __func__, __LINE__);
         fprintf(stderr, "Expected: [%s] Found: [", expected_signature);
         fus_arr_print_signature(stderr, a_in);

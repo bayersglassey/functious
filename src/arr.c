@@ -291,13 +291,13 @@ int fus_arr_resize(struct fus_arr_t *a, int new_len, bool detach_on_shrink){
 }
 
 
-bool fus_arr_match_signature(struct fus_arr_t *a, int signature_len, const char *signature){
+bool fus_arr_match_signature(struct fus_arr_t *a, int signature_len, const char *signature, bool strict){
     /*
         Expects an array signature, that is, a string whose characters
         represent the types according to FUS_TYPE_SIGNATURE.
     */
     int len = fus_arr_len(a);
-    if(signature_len > len)return false;
+    if(strict && signature_len > len)return false;
     for(int i = 0; i < signature_len; i++){
         char c = signature[signature_len - 1 - i];
         enum fus_type_e type = fus_type_from_c(c);

@@ -156,7 +156,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
 
     /* Make sure stack has correct signature */
     {
-        bool match = fus_arr_match_signature(stack, signature_in_len, signature_in);
+        bool match = fus_arr_match_signature(stack, signature_in_len, signature_in, true);
         if(!match){
             fprintf(stderr, "%s: %i: Stack signature mismatch during %s. ", __func__, __LINE__, action_info->name);
             fprintf(stderr, "Expected: [%s] Found: [", signature_in);

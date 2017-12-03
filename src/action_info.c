@@ -358,6 +358,7 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(MKERR, "%err", false, "", "e", 0, NULL)
     FUS_ACTION_INFO_INIT(IF, "", false, "b", "", 2, &fus_action_callback_if)
     FUS_ACTION_INFO_INIT(CALL, "", false, "", "", 1, &fus_action_callback_call)
+    FUS_ACTION_INFO_INIT(MKARR_CALL, "", false, "", "", 1, &fus_action_callback_call)
 
     FUS_ACTION_INFO_INIT(TAG, ":", true, "*", "0", 1, &fus_action_callback_tag)
 

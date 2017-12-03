@@ -346,7 +346,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
             /* usually taken care of by pop_frame, but mkarr is "special" */
             compiler->frame->stack_size++;
 
-            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_CALL));
+            RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKARR_CALL));
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(code)));
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKARR));
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(arr_len)));

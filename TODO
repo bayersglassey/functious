@@ -1,5 +1,12 @@
 
 
+Dec 3
+-----
+
+fun_repr is messed up... try:
+    [=x '(x x)] %printstack
+
+
 Dec 2
 -----
 

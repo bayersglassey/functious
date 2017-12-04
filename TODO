@@ -11,6 +11,9 @@ Also, we need a "fus.h" to be included by projects using fus as a library.
 The following exits before printing:
     > "ASD" %print %exit
 
+fus_vm_exec doesn't check whether we end up back at global frame.
+That is, exec("(") works fine, despite leaving you "inside" an unclosed (...).
+
 
 Time to create a library ok?
 From a bunch of tutorials I've gathered the following hints:

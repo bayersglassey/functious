@@ -16,6 +16,14 @@ Not much at the moment.
 
 ## Installation & quick start
 
-The following should get you a working executable:  
+The main library is in src/fus/, and doesn't have a main().  
+There are two test apps included, which make use of the library, and define their own main().  
+These are the CLI app in /src/cli/, and the GUI app (using the SDL library) in /src/sdl/.  
+There is a short "compile" script which will use GCC to produce an executable "main".  
+For example:
 
-`gcc -o main src/*.c src/util/*.c`
+    `compile cli && main`
+
+And
+
+    `compile sdl && main`

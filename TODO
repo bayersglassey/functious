@@ -3,9 +3,10 @@
 Dec 3
 -----
 
-fun_repr is messed up... try:
-    [=x '(x x)] %printstack
+Whatever that "fus info" struct is going to be, it should also contain
+some options like whether to repr things with their refcounts.
 
+Also, we need a "fus.h" to be included by projects using fus as a library.
 
 The following exits before printing:
     > "ASD" %print %exit

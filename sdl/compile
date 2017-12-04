@@ -1,0 +1,15 @@
+
+source ./scripts/fnames.sh # import: get_fnames
+
+GCC=gcc
+CFLAGS="-Wall -g -std=c99 -Werror -Wno-unused-but-set-variable -D DEBUG -rdynamic $(sdl2-config --cflags --libs)"
+
+SRC_FNAMES=$(
+
+    src_fnames sdl/src \
+        main
+
+)
+
+"$GCC" -o main $CFLAGS $SRC_FNAMES
+

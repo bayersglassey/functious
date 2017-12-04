@@ -19,7 +19,7 @@ int test_thing(SDL_Renderer *renderer){
             case SDL_QUIT: loop = false; break;
             default: break;
         }
-    SDL_SetRenderDrawColor(renderer, 0x00, 0x00, 0x00, 0x00);
+        SDL_SetRenderDrawColor(renderer, 0x00, 0x00, 0x00, 0x00);
         SDL_RenderClear(renderer);
         SDL_RenderPresent(renderer);
     }
@@ -30,9 +30,9 @@ int main(int n_args, char *args[]){
     int e = 0;
     if(SDL_Init(SDL_INIT_VIDEO)){
         e = 1;
-    fprintf(stderr, "SDL_Init error: %s\n", SDL_GetError());
+        fprintf(stderr, "SDL_Init error: %s\n", SDL_GetError());
     }else{
-    SDL_Window *window = SDL_CreateWindow("Hello World!",
+        SDL_Window *window = SDL_CreateWindow("Hello World!",
             SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
             640, 480, SDL_WINDOW_SHOWN);
 

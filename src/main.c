@@ -64,12 +64,12 @@ int parse_vm_options(struct fus_vm_t *vm, int n_args, char *args[], int arg_i){
             char *filename = args[i];
             char *buffer = load_file(filename);
             if(buffer == NULL)return 1;
-            fus_vm_exec(vm, buffer);
+            RET_IF_NZ(fus_vm_exec(vm, buffer));
             free(buffer);
         }else if(strcmp(args[i], "-c") == 0){
             i++;
             char *code = args[i];
-            fus_vm_exec(vm, code);
+            RET_IF_NZ(fus_vm_exec(vm, code));
         }else if(strcmp(args[i], "-d") == 0){
             printf("Debug mode on\n");
             vm->compiler->debug_print_step = true;

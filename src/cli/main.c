@@ -4,11 +4,11 @@
 #include <string.h>
 
 #include "util/util.h"
-#include "vm.h"
-#include "compiler.h"
-#include "runtime.h"
-#include "repl.h"
-#include "tests.h"
+#include "fus/vm.h"
+#include "fus/compiler.h"
+#include "fus/runtime.h"
+#include "fus/repl.h"
+#include "fus/tests.h"
 
 #define FUS_VERSION_MAJOR "0"
 #define FUS_VERSION_MINOR "0"

@@ -3,10 +3,14 @@
 #include <stdbool.h>
 #include <SDL2/SDL.h>
 
+#include "fus/vm.h"
+
 
 #define RET_IF_NZ(body) do{int e=body; if(e){return e;}}while(0)
 
 int test_thing(SDL_Renderer *renderer){
+    struct fus_vm_t *vm = fus_vm_create();
+
     SDL_Event event;
     bool loop = true;
     while(loop){

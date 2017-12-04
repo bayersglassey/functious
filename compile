@@ -1,20 +1,29 @@
 
-source ./scripts/fnames.sh # import: get_fnames
+###############################################################################
+# SCRIPT ARGUMENTS
 
-GCC=gcc
-CFLAGS="-Wall -Wno-unused-variable -g -std=c99 -Werror -Wno-unused-but-set-variable -D DEBUG -rdynamic $@"
+# The "app" should have a subdirectory of src/, and each app should
+# have its own main().
+APP="$1"
+shift
 
-SRC_FNAMES=$(
+if test ! -n "$APP" -o ! -d "src/$APP"; then
+    echo "Expected app name as first argument: no subdir \"$APP\" of src/"
+    exit 1
+fi
 
-    src_fnames src/util \
-        util string_utils
 
-    src_fnames src \
-        value arr obj str fun \
-        nametable lexer compiler runtime action_info \
-        vm main repl tests \
-        lib_std
+###############################################################################
+# GCC
 
-)
+GCC="gcc"
+CWFLAGS="-Wall -Wno-unused-variable -Wno-unused-but-set-variable -Werror"
+CFLAGS="$CWFLAGS -g -std=c99 -D DEBUG -rdynamic $@"
+SRC_FNAMES="src/util/*.c src/fus/*.c src/$APP/*.c"
 
-"$GCC" -o main $CFLAGS $SRC_FNAMES
+if test "$APP" = "sdl"; then
+    echo "SDL DETECTED!"
+    CFLAGS+=" $(sdl2-config --cflags --libs)"
+fi
+
+"$GCC" -o main -I./src $CFLAGS $SRC_FNAMES

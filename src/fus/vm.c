@@ -24,6 +24,9 @@ int fus_vm_init(struct fus_vm_t *vm){
     vm->runtime = fus_runtime_create(vm->action_infos, vm->nametable);
     if(vm->runtime == NULL)return 1;
 
+    vm->n_syscalls = 0;
+    vm->syscalls = NULL;
+
     RET_IF_NZ(fus_compiler_push_frame(vm->compiler, FUS_COMPILER_FRAME_TYPE_GLOBAL));
     RET_IF_NZ(fus_runtime_push_frame(vm->runtime, FUS_RUNTIME_FRAME_TYPE_GLOBAL, NULL, 0, vm->compiler->frame->code));
 
@@ -60,3 +63,21 @@ int fus_vm_exec(struct fus_vm_t *vm, const char *line){
     }
     return 0;
 }
+
+
+
+int fus_vm_push_syscall(struct fus_vm_t *vm, fus_syscall *syscall, int *i_ptr){
+    int new_n_syscalls = vm->n_syscalls + 1;
+
+    fus_syscall **new_syscalls = realloc(vm->syscalls, sizeof(*new_syscalls) * new_n_syscalls);
+    if(new_syscalls == NULL)return 1;
+
+    new_syscalls[new_n_syscalls - 1] = syscall;
+
+    vm->n_syscalls = new_n_syscalls;
+    vm->syscalls = new_syscalls;
+
+    *i_ptr = new_n_syscalls - 1;
+    return 0;
+}
+

@@ -1,5 +1,32 @@
 
 
+Dec 7
+-----
+
+In lib_io.c, we want:
+
+    (=getline =putline =exit $ ...)
+
+...But get an error unless we do:
+
+    =getline =putline =exit ($ ...)
+
+Ah! The issue is in fus_vm_run:
+
+    RET_IF_NZ(fus_arr_resize(vm->runtime->frame->vars, fus_arr_len(vm->compiler->frame->vars), true));
+
+...That fus_arr_len(vm->compiler->frame->vars) won't find vars in a frame further down.
+So we need... compiler->max_n_vars or something.
+This will affect [...] as well, right?
+In fus_compiler_compile_step:
+
+    int n_template_vars = fus_arr_len(vars);
+
+Hmm.
+So: just add compiler->max_n_vars
+
+
+
 Dec 3
 -----
 

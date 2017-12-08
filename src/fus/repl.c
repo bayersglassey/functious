@@ -6,7 +6,7 @@
 #include "vm.h"
 #include "value.h"
 #include "arr.h"
-#include "lib_std.h"
+#include "lib_io.h"
 
 
 /* lazy... get a real getline(), please */
@@ -20,8 +20,8 @@ int repl_syscall(struct fus_vm_t *vm, struct fus_value_t value_in, struct fus_va
     }
 
     struct fus_arr_t *a_in = value_in.u.a;
-    const char *expected_signature = "yy*";
-    if(!fus_arr_match_signature(a_in, 3, expected_signature, true)){
+    const char *expected_signature = "i*";
+    if(!fus_arr_match_signature(a_in, 2, expected_signature, true)){
         fprintf(stderr, "%s: %i: Signature mismatch. ", __func__, __LINE__);
         fprintf(stderr, "Expected: [%s] Found: [", expected_signature);
         fus_arr_print_signature(stderr, a_in);
@@ -29,7 +29,16 @@ int repl_syscall(struct fus_vm_t *vm, struct fus_value_t value_in, struct fus_va
         return 2;
     }
 
-    RET_IF_NZ(fus_lib_std_call(vm->nametable, vm->action_infos, fus_arr_get(a_in, 1).u.y, fus_arr_get(a_in, 2), value_out_ptr));
+    int syscall_i = fus_arr_get(a_in, 0).u.i;
+    if(syscall_i < 0 || syscall_i >= vm->n_syscalls){
+        fprintf(stderr, "%s: %i: Syscall index %i out of bounds (vm->n_syscalls == %i).\n", __func__, __LINE__,
+            syscall_i, vm->n_syscalls);
+        return 2;
+    }
+
+    fus_syscall *syscall = vm->syscalls[syscall_i];
+
+    RET_IF_NZ((*syscall)(vm->nametable, vm->action_infos, fus_arr_get(a_in, 1), value_out_ptr));
     return 0;
 }
 
@@ -37,7 +46,7 @@ int fus_repl(struct fus_vm_t *vm){
     struct fus_compiler_t *compiler = vm->compiler;
     struct fus_runtime_t *runtime = vm->runtime;
 
-    RET_IF_NZ(fus_vm_exec(vm, FUS_LIB_STD_LIBCODE));
+    RET_IF_NZ(fus_lib_io_register(vm));
 
     bool quit = false;
     while(!quit){

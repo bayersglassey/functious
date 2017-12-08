@@ -245,6 +245,12 @@ int fus_compiler_compile(struct fus_compiler_t *compiler){
     return 0;
 }
 
+int fus_compiler_compile_literal(struct fus_compiler_t *compiler, struct fus_value_t value){
+    RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
+    RET_IF_NZ(fus_compiler_push_value(compiler, value));
+    return 0;
+}
+
 int fus_compiler_compile_step(struct fus_compiler_t *compiler){
 
     /* return codes:

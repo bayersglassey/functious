@@ -52,32 +52,46 @@ int fus_vm_reset(struct fus_vm_t *vm){
 }
 
 
-int fus_vm_exec(struct fus_vm_t *vm, const char *line){
+int fus_vm_compile(struct fus_vm_t *vm, const char *line){
     fus_compiler_load(vm->compiler, line);
     while(fus_compiler_is_compiling(vm->compiler)){
         RET_IF_NZ(fus_compiler_compile(vm->compiler));
     }
+    return 0;
+}
+int fus_vm_run(struct fus_vm_t *vm){
     RET_IF_NZ(fus_arr_resize(vm->runtime->frame->vars, fus_arr_len(vm->compiler->frame->vars), true));
     while(fus_runtime_is_running(vm->runtime)){
         RET_IF_NZ(fus_runtime_run(vm->runtime));
     }
     return 0;
 }
+int fus_vm_exec(struct fus_vm_t *vm, const char *line){
+    RET_IF_NZ(fus_vm_compile(vm, line));
+    RET_IF_NZ(fus_vm_run(vm));
+    return 0;
+}
+int fus_vm_exec_literal(struct fus_vm_t *vm, struct fus_value_t value){
+    RET_IF_NZ(fus_compiler_compile_literal(vm->compiler, value));
+    RET_IF_NZ(fus_vm_run(vm));
+    return 0;
+}
 
 
 
-int fus_vm_push_syscall(struct fus_vm_t *vm, fus_syscall *syscall, int *i_ptr){
+int fus_vm_push_syscall(struct fus_vm_t *vm, fus_syscall *syscall){
     int new_n_syscalls = vm->n_syscalls + 1;
 
     fus_syscall **new_syscalls = realloc(vm->syscalls, sizeof(*new_syscalls) * new_n_syscalls);
     if(new_syscalls == NULL)return 1;
 
-    new_syscalls[new_n_syscalls - 1] = syscall;
+    int new_syscall_i = new_n_syscalls - 1;
+    new_syscalls[new_syscall_i] = syscall;
 
     vm->n_syscalls = new_n_syscalls;
     vm->syscalls = new_syscalls;
 
-    *i_ptr = new_n_syscalls - 1;
+    // RET_IF_NZ(fus_vm_exec_literal(vm, fus_value_int(new_syscall_i)));
     return 0;
 }
 

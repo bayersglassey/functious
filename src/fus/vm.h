@@ -3,12 +3,9 @@
 
 #include "nametable.h"
 #include "action_info.h"
+#include "syscall.h"
 #include "compiler.h"
 #include "runtime.h"
-
-
-typedef int fus_syscall(struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos,
-    int call_y, struct fus_value_t value_in, struct fus_value_t *value_out);
 
 
 struct fus_vm_t {
@@ -24,8 +21,10 @@ struct fus_vm_t {
 struct fus_vm_t *fus_vm_create();
 void fus_vm_cleanup(struct fus_vm_t *vm);
 int fus_vm_reset(struct fus_vm_t *vm);
-int fus_vm_exec(struct fus_vm_t *vm, const char *line);
 
-int fus_vm_push_syscall(struct fus_vm_t *vm, fus_syscall *syscall, int *i_ptr);
+int fus_vm_exec(struct fus_vm_t *vm, const char *line);
+int fus_vm_exec_literal(struct fus_vm_t *vm, struct fus_value_t value);
+
+int fus_vm_push_syscall(struct fus_vm_t *vm, fus_syscall *syscall);
 
 #endif

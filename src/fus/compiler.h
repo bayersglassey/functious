@@ -45,6 +45,7 @@ int fus_compiler_push_value(struct fus_compiler_t *compiler, struct fus_value_t 
 bool fus_compiler_is_compiling(struct fus_compiler_t *compiler);
 void fus_compiler_load(struct fus_compiler_t *compiler, const char *s);
 int fus_compiler_compile(struct fus_compiler_t *compiler);
+int fus_compiler_compile_literal(struct fus_compiler_t *compiler, struct fus_value_t value);
 int fus_compiler_compile_step(struct fus_compiler_t *compiler);
 
 #endif

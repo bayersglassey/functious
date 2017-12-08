@@ -19,21 +19,12 @@ int fus_lib_io_register(struct fus_vm_t *vm){
     RET_IF_NZ(fus_vm_push_syscall(vm, &fus_lib_io_putline));
     RET_IF_NZ(fus_vm_push_syscall(vm, &fus_lib_io_exit));
     RET_IF_NZ(fus_vm_exec(vm,
-        "($\n"
-        "  [=msg '(0 msg)] =.getline\n"
-        "  [=msg '(1 msg)] =.putline\n"
-        "  [=code '(2 code)] =.exit\n"
-        ")"
-    ));
-    /*
-    RET_IF_NZ(fus_vm_exec(vm,
-        "(=getline =putline =exit $\n"
+        "=exit =putline =getline ($\n"
         "  [=msg '(getline msg)] =.getline\n"
         "  [=msg '(putline msg)] =.putline\n"
         "  [=code '(exit code)] =.exit\n"
         ")"
     ));
-    */
     return 0;
 }
 

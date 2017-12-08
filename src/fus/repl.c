@@ -46,7 +46,9 @@ int fus_repl(struct fus_vm_t *vm){
     struct fus_compiler_t *compiler = vm->compiler;
     struct fus_runtime_t *runtime = vm->runtime;
 
+    /* register libs */
     RET_IF_NZ(fus_lib_io_register(vm));
+    RET_IF_NZ(fus_vm_exec(vm, "=io ($ io =.io)"));
 
     bool quit = false;
     while(!quit){

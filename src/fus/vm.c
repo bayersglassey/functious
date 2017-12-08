@@ -91,7 +91,7 @@ int fus_vm_push_syscall(struct fus_vm_t *vm, fus_syscall *syscall){
     vm->n_syscalls = new_n_syscalls;
     vm->syscalls = new_syscalls;
 
-    // RET_IF_NZ(fus_vm_exec_literal(vm, fus_value_int(new_syscall_i)));
+    RET_IF_NZ(fus_vm_exec_literal(vm, fus_value_int(new_syscall_i)));
     return 0;
 }
 

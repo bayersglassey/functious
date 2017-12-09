@@ -1,5 +1,119 @@
 
 
+Dec 8
+-----
+
+To continue the TODO from yesterday, our var/upval system is obnoxious.
+It's a half-assed attempt to be "efficient" instead of using fus objs.
+As a result, we have bugs and still can't even see variable names in code repr.
+I therefore propose getting rid of the var/upval split, and having vars be an obj of arr,
+where the arr elements are vars' values.
+That is, "3 =x" pushes 3 onto the x variable.
+When that x goes out of scope, we pop it.
+..."goes out of scope"... which is detected at compile time by having an obj of arr,
+where the arr's elements are vars' info, e.g. refcounts.
+If we would like to be lazy, we can make actions for pushing/popping vars.
+So, "x" and "=x" would fail if used before "%push.x" or "%new.x" or w/e.
+Let's say "+x" and "-x" are push/pop.
+They transfer to/from stack, btw.
+*** In other words, "=x" is the same as "-x %drop +x"!
+You could say that it is a requirement that all vars be empty @ end of a function.
+That is, [+x 2] is wrong, because it leaves a dangling x.
+Acceptable are: [%drop 2] and [+x -x] (the latter is obviously equivalent to []).
+
+    [+f [+x [+z -f -x %dup @ @ -z @]] %dup @] +Y
+
+...ok, so if we're going to go this far, we should probably require manual management of upvals too.
+E.g. f is left dangling in the above.
+Instead we should do sth like:
+
+    [+f [+x [+z -f -x %dup @ @ -z @] -f =.f -x =.x] -f =.f %dup @] +Y
+
+I think our old obsession with being able to guarantee that some values would only have 1
+reference at certain points in execution (and could therefore be destructively updated)
+will never work out... *if* we also want order of execution not to matter.
+Let's be serious about what we want to use this language for, anyway: games and compilers.
+And maybe unix utilities.
+Anyway.
+
+Ok so: order of execution matters.
+
+Fine, so how do upvals work?
+First create an object, then turn it into a lambda with =[...]:
+
+    [+f ($ -f =.f) =[+x ($ -f =.f -x =.x) =[+z -f -x %dup @ @ -z @]] %dup @] +Y
+
+Compare this against our "lambda template" structure, which isn't even a C struct
+in current prototype, and is therefore best described by selected parts of the
+code in compiler.c which generate it:
+
+    for(int j = 0; j < n_template_upvals; j++){
+        RET_IF_NZ(fus_arr_push_r(template_upvals, fus_value_bool(is_upval)));
+        RET_IF_NZ(fus_arr_push_r(template_upvals, fus_value_int(i)));
+    }
+    RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKLAMBDA));
+    RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(template_upvals)));
+    RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(n_template_vars)));
+    RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(code)));
+
+...And the code in action_info.c which converts that into a slapdash lambda arr thing:
+
+    fus_arr_set(f, 0, fus_value_tagged(y_upvals, fus_value_arr(upvals)));
+    fus_arr_set(f, 1, fus_value_tagged(y_n_vars, fus_value_int(n_template_vars)));
+    fus_arr_set(f, 2, fus_value_tagged(y_code, fus_value_arr(code)));
+
+...And the code in action_info.c's callback_apply:
+
+    RET_IF_NZ(fus_runtime_push_frame(runtime, FUS_RUNTIME_FRAME_TYPE_LAMBDA, upvals, n_vars, code));
+    RET_IF_NZ(fus_arr_push_r(runtime->frame->stack, ins[1]));
+
+...Finally in runtime.c we have fus_runtime_push_frame doing:
+
+    new_frame->vars = fus_arr_create(n_vars);
+    new_frame->upvals = upvals;
+    new_frame->code = code;
+
+...so the question is, how is the situation improved by moving all this logic into the bytecode?
+It would certainly improve the stuff in compiler.c.
+And the representation of a lambda template / lambda.
+We would have "[...]" be equivalent to "$ =[...]"...
+Oh, and I believe it would improve the compiler_frame situation.
+We wouldn't need "scope"-type frames.
+In fact, all frames would be what compiler.c currently refers to as "root frames", e.g.
+[...] and global.
+If we wanted to have blocks aka {...}, that would be a separate thing -- each frame
+would have a codestack, as it does now in fact.
+
+Basically, what this is all about is recognizing that lexical scoping is not necessarily "natural",
+and represents some computational effort, which might as well be made explicit in the bytecode.
+
+That said, it also makes me want to implement explicit constants, so that lambdas don't need
+to be passed constants via scoping:
+
+    3 +&x # ???
+    [&x ++] +f
+
+...That's more versatile if it works on strings of bytecode instead of values:
+
+    &add{++}
+    1 2 &add
+
+    &x{3}
+    [&x ++] +f
+
+Ok, so what would a "method" look like?..
+
+    ($
+        [$ %swap =.self =[+x -self .g x @]] =.f
+        [1 ++] =.g
+    ) =FG
+
+    FG .@ f 3 @  # 4
+
+...This may be a terrible idea.
+Keeping in mind we plan to compile to this, though, not write in it directly.
+
+
 Dec 7
 -----
 
@@ -16,14 +130,20 @@ Ah! The issue is in fus_vm_run:
     RET_IF_NZ(fus_arr_resize(vm->runtime->frame->vars, fus_arr_len(vm->compiler->frame->vars), true));
 
 ...That fus_arr_len(vm->compiler->frame->vars) won't find vars in a frame further down.
-So we need... compiler->max_n_vars or something.
+So we need... compiler->frame->max_n_vars or something.
 This will affect [...] as well, right?
 In fus_compiler_compile_step:
 
     int n_template_vars = fus_arr_len(vars);
 
 Hmm.
-So: just add compiler->max_n_vars
+So: just add compiler->frame->max_n_vars?..
+It needs to be updated whenever we push a var.
+    fus_compiler_frame_setvar
+Also need max_n_upvals?
+Updated whenver we push an upval:
+    fus_compiler_frame_getvar
+...these multiple kinds of frames are really annoying...
 
 
 

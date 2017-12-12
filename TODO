@@ -1,4 +1,120 @@
 
+Dec 11
+------
+
+Continuations:
+
+Lambdas are '(callstack stack vars)
+Callstack is an arr of arr, like '(code code code ...)
+
+    fus_runtime_push_frame(runtime, FUS_RUNTIME_FRAME_TYPE_LAMBDA, callstack, stack, vars);
+
+
+Dec 10
+------
+
+Continuations:
+
+Need to save "codestack" in addition to code, code_index, stack, and vars!
+Unless we take the route of having "JMP"-style actions.
+Or unless we say that you can't %ret from inside {...}.
+...But what would a repr look like of [{%ret ...} ...] after the ret?
+That is, what is the repr of "...}" ?..
+I guess it could be achieved by just dropping the "}".
+That is, "...} ..." == "... ...".
+So code_repr would look like:
+
+    for(action in code){
+        // repr the action
+    }
+    for(code in codestack){
+        for(action in code){
+            // repr the action
+        }
+    }
+
+
+Alternatively: "...} ..." can repr as "{...} ...".
+Similarly, "...} ...} ..." would be "{{...} ...} ...".
+(Whereas JMP etc would be really hard to show.)
+- Although loops would still be hard.
+Like, "%foreach {... %ret ...}" after the ret: "{...}" according
+to our above comments, but that's not right.
+..Ah, but it can just "finish" the current iteration, then show the "for"?..
+Like: "{...} %foreach {... %ret ...}"
+...Except it will also have to show what the TOS needs to be before that %foreach.
+Hmmmm. Doable, but weeeird.
+...right, because how are we going to save the state of the %foreach, anyway?
+We don't want to have to add a runtime "frame type" of "foreach" or whatever.
+So really, let's accept {...} as a basic building block, and implement %foreach
+as some kind of %break.
+(As opposed to %foreach {...} where the {...} is an argument to the %foreach.)
+
+
+
+Dec 9
+-----
+
+Move towards a "lambda" object which contains code, code_index, stack, and vars,
+and is basically a continuation?
+This lets us replace [=x [=y ...]] with sth like: [=x %ret =y ...]
+...where %ret returns the lambda as-is.
+So I guess %yield would combine TOS and the rest of the lambda, and return them?..
+Also it finally gives us an easy way to wrap binops up in lambdas: [%ret ++] =add
+Also it gives us a good way to do upvals! Look:
+
+    [=upval1 %ret =upval2 %ret ...] upval1 @ upval2 @ =f
+
+Oooohhhh my goodness.
+Ok so while we're at it, what do vars look like?
+...For now, just use an obj, ok? And "x", "=x" as before.
+That's clear enough that later we can change how it works internally without
+having to change a bunch of fus code.
+
+runtime_push_frame:
+    used to take n_vars and upvals.
+    Now, should take... a lambda??
+
+        struct fus_runtime_t {
+            struct fus_nametable_t *nametable;
+            struct fus_action_info_t *action_infos;
+            struct fus_runtime_frame_t *frame;
+            bool debug_print_step;
+            bool debug_paused;
+        };
+
+        struct fus_runtime_frame_t {
+            int type;
+            struct fus_runtime_frame_t *parent;
+            struct fus_arr_t *vars;
+            struct fus_arr_t *stack;
+
+            /* callstack is an array whose elements come in (code_index, code) pairs */
+            struct fus_arr_t *callstack;
+            struct fus_arr_t *code;
+            int code_index;
+        };
+
+    Ah, there's the callstack, too.
+    Let's deconstruct & reconstruct the lambdas, so keep the frame struct basically as it currently is.
+
+
+actions which need to be changed:
+
+    mklambda
+    if
+    getvar
+    setvar
+    apply
+
+other stuff which need to be changed:
+
+    fus_runtime_push_frame(runtime, FUS_RUNTIME_FRAME_TYPE_LAMBDA, code, code_index, stack, vars);
+
+
+Get rid of mkarr!.. :\
+
+
 
 Dec 8
 -----

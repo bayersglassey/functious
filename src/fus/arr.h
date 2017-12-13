@@ -20,10 +20,13 @@ void fus_arr_init(struct fus_arr_t *a);
 void fus_arr_cleanup(struct fus_arr_t *a);
 void fus_arr_attach(struct fus_arr_t *a, int refcount);
 bool fus_arr_detach(struct fus_arr_t *a, int refcount, bool free_if_no_refs);
-int fus_arr_alloc(struct fus_arr_t **a_ptr);
+int fus_arr_mkunique(struct fus_arr_t **a_ptr);
 struct fus_arr_t *fus_arr_create(int n);
 
 struct fus_action_info_t;
+void fus_arr_repr_inner(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
+    struct fus_arr_t *a, int indent, int depth, bool is_fusb
+);
 void fus_arr_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
     struct fus_arr_t *a, int indent, int depth, bool is_fusb
 );
@@ -39,6 +42,7 @@ struct fus_value_t *fus_arr_get_ptr(struct fus_arr_t *a, int i);
 void fus_arr_set(struct fus_arr_t *a, int i, struct fus_value_t value);
 int fus_arr_push_l(struct fus_arr_t *a, struct fus_value_t value);
 int fus_arr_pop_l(struct fus_arr_t *a, struct fus_value_t *value_ptr);
+int fus_arr_pop_l_many(struct fus_arr_t *a, struct fus_value_t *values_ptr, int n);
 int fus_arr_push_r(struct fus_arr_t *a, struct fus_value_t value);
 int fus_arr_push_r_many(struct fus_arr_t *a, struct fus_value_t value, int n);
 int fus_arr_pop_r(struct fus_arr_t *a, struct fus_value_t *value_ptr);

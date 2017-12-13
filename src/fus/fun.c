@@ -8,11 +8,11 @@
 #include "value.h"
 #include "fun.h"
 #include "arr.h"
+#include "obj.h"
 #include "util/string_utils.h"
 
 
 void fus_fun_code_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_arr_t *code,
-    int code_index,
     const char *txt_open, const char *txt_close,
     int indent, int old_depth, bool is_fusb
 ){
@@ -20,53 +20,42 @@ void fus_fun_code_repr(FILE *f, struct fus_action_info_t *action_infos, struct f
     int code_len = fus_arr_len(code);
     bool need_separator = false;
 
-    fus_repr_tabs(f, indent, old_depth);
-    fprintf(f, txt_open);
+    if(txt_open != NULL){
+        fus_repr_tabs(f, indent, old_depth);
+        fprintf(f, txt_open);
+    }
+
     fprintf(f, "#%i ", code->refcount);
     fus_repr_break(f, indent, old_depth);
 
-    for(int i = code_index; i < code_len; i++){
+    for(int i = 0; i < code_len; i++){
         int action = fus_arr_get(code, i).u.i;
         struct fus_action_info_t *action_info = &action_infos[action];
 
         if(need_separator)fus_repr_separator(f, indent, depth);
 
-        if(action == FUS_ACTION_GETVAR){
-            fus_repr_tabs(f, indent, depth);
-            fprintf(f, "x%i", fus_arr_get(code, i + 1).u.i);
-            need_separator = true;
-        }else if(action == FUS_ACTION_SETVAR){
-            fus_repr_tabs(f, indent, depth);
-            fprintf(f, "=x%i", fus_arr_get(code, i + 1).u.i);
-            need_separator = true;
-        }else if(action == FUS_ACTION_GETUPVAL){
-            fus_repr_tabs(f, indent, depth);
-            fprintf(f, "y%i", fus_arr_get(code, i + 1).u.i);
-            need_separator = true;
-        }else if(action == FUS_ACTION_CALL){
+        if(action == FUS_ACTION_CALL){
             struct fus_arr_t *call_code = fus_arr_get(code, i + 1).u.a;
-            fus_fun_code_repr(f, action_infos, nametable, call_code, 0, "{", "}", indent, depth, is_fusb);
+            fus_fun_code_repr(f, action_infos, nametable, call_code, "{", "}", indent, depth, is_fusb);
             need_separator = true;
         }else if(action == FUS_ACTION_MKARR_CALL){
             struct fus_arr_t *call_code = fus_arr_get(code, i + 1).u.a;
-            fus_fun_code_repr(f, action_infos, nametable, call_code, 0, "'(", ")", indent, depth, is_fusb);
+            fus_fun_code_repr(f, action_infos, nametable, call_code, "'(", ")", indent, depth, is_fusb);
             need_separator = true;
 
             /* in addition to its argument, MKARR_CALL consumes the MKARR (and its argument) which are assumed to follow */
             i += 2;
         }else if(action == FUS_ACTION_MKLAMBDA){
-            struct fus_arr_t *template_upvals = fus_arr_get(code, i + 1).u.a;
-            int template_n_vars = fus_arr_get(code, i + 2).u.i;
-            struct fus_arr_t *template_code = fus_arr_get(code, i + 3).u.a;
-            fus_fun_code_repr(f, action_infos, nametable, template_code, 0, "[", "]", indent, depth, is_fusb);
+            struct fus_arr_t *template_code = fus_arr_get(code, i + 1).u.a;
+            fus_fun_code_repr(f, action_infos, nametable, template_code, "[", "]", indent, depth, is_fusb);
             need_separator = true;
         }else if(action == FUS_ACTION_IF){
             struct fus_arr_t *then_code = fus_arr_get(code, i + 1).u.a;
             struct fus_arr_t *else_code = fus_arr_get(code, i + 2).u.a;
             fus_repr_tabs(f, indent, depth);
             fprintf(f, "?");
-            fus_fun_code_repr(f, action_infos, nametable, then_code, 0, "{", "}", indent, depth, is_fusb);
-            fus_fun_code_repr(f, action_infos, nametable, else_code, 0, "{", "}", indent, depth, is_fusb);
+            fus_fun_code_repr(f, action_infos, nametable, then_code, "{", "}", indent, depth, is_fusb);
+            fus_fun_code_repr(f, action_infos, nametable, else_code, "{", "}", indent, depth, is_fusb);
             need_separator = true;
         }else{
             if(action == FUS_ACTION_LITERAL){
@@ -102,33 +91,32 @@ void fus_fun_code_repr(FILE *f, struct fus_action_info_t *action_infos, struct f
         i += action_info->n_args;
     }
 
-    fus_repr_break(f, indent, old_depth);
-    fus_repr_tabs(f, indent, old_depth);
-    fprintf(f, txt_close);
+    if(txt_close != NULL){
+        fus_repr_break(f, indent, old_depth);
+        fus_repr_tabs(f, indent, old_depth);
+        fprintf(f, txt_close);
+    }
 }
 
 void fus_fun_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_arr_t *a, int indent, int depth, bool is_fusb){
-    //fprintf(f, "[");
-
-    int REPR_AS_ARR = false;
+    fprintf(f, "[");
 
     if(a != NULL){
         fprintf(f, "#%i ", a->refcount);
         fus_repr_break(f, indent, depth);
-        if(REPR_AS_ARR){
-            fus_value_repr(f, action_infos, nametable, fus_arr_get(a, 0), indent, depth+1, is_fusb);
-            fus_repr_separator(f, indent, depth);
-            fus_value_repr(f, action_infos, nametable, fus_arr_get(a, 1), indent, depth+1, is_fusb);
-            fus_repr_separator(f, indent, depth);
-            fus_value_repr(f, action_infos, nametable, fus_arr_get(a, 2), indent, depth+1, is_fusb);
-        }else{
-            struct fus_arr_t *code = fus_arr_get(a, 2).u.a;
-            fus_fun_code_repr(f, action_infos, nametable, code, 0, "[", "]", indent, depth, is_fusb);
-        }
-        //fus_repr_break(f, indent, depth);
+
+        struct fus_arr_t *code = fus_arr_get(a, 0).u.a;
+        struct fus_arr_t *stack = fus_arr_get(a, 1).u.a;
+        struct fus_arr_t *vars = fus_arr_get(a, 2).u.a;
+
+        fus_arr_repr_inner(f, action_infos, nametable, stack, indent, depth+1, is_fusb);
+        fus_obj_repr_inner(f, action_infos, nametable, vars, indent, depth+1, is_fusb);
+        fus_fun_code_repr(f, action_infos, nametable, code, NULL, NULL, indent, depth, is_fusb);
+
+        fus_repr_break(f, indent, depth);
     }
 
-    //fus_repr_tabs(f, indent, depth);
-    //fprintf(f, "]");
+    fus_repr_tabs(f, indent, depth);
+    fprintf(f, "]");
 }
 

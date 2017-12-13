@@ -54,7 +54,7 @@ bool fus_arr_detach(struct fus_arr_t *a, int refcount, bool free_if_no_refs){
     return false;
 }
 
-int fus_arr_alloc(struct fus_arr_t **a_ptr){
+int fus_arr_mkunique(struct fus_arr_t **a_ptr){
     struct fus_arr_t *a = *a_ptr;
     if(a == NULL){
         a = malloc(sizeof(*a));
@@ -97,19 +97,26 @@ struct fus_arr_t *fus_arr_create(int n){
 }
 
 
-void fus_arr_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
+void fus_arr_repr_inner(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
     struct fus_arr_t *a, int indent, int depth, bool is_fusb
 ){
-    fprintf(f, is_fusb? "'(": "'(");
     if(a != NULL){
         fprintf(f, "#%i ", a->refcount);
         for(int i = a->values_start; i < a->values_end; i++){
             if(i == a->values_start)fus_repr_break(f, indent, depth);
             else fus_repr_separator(f, indent, depth);
-            fus_value_repr(f, action_infos, nametable, a->values[i], indent, depth+1, is_fusb);
+            fus_value_repr(f, action_infos, nametable, a->values[i], indent, depth, is_fusb);
         }
         if(a->values_end - a->values_start > 0)fus_repr_break(f, indent, depth);
     }
+}
+void fus_arr_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
+    struct fus_arr_t *a, int indent, int depth, bool is_fusb
+){
+    fprintf(f, is_fusb? "'(": "'(");
+
+    fus_arr_repr_inner(f, action_infos, nametable, a, indent, depth+1, is_fusb);
+
     fus_repr_tabs(f, indent, depth);
     fprintf(f, is_fusb? ")": ")");
 }
@@ -259,8 +266,18 @@ int fus_arr_push_l(struct fus_arr_t *a, struct fus_value_t value){
 }
 
 int fus_arr_pop_l(struct fus_arr_t *a, struct fus_value_t *value_ptr){
-    *value_ptr = fus_arr_get(a, 0);
+    if(value_ptr != NULL)*value_ptr = fus_arr_get(a, 0);
     RET_IF_NZ(fus_arr_resize_values_start(a, a->values_start+1, true));
+    return 0;
+}
+
+int fus_arr_pop_l_many(struct fus_arr_t *a, struct fus_value_t *values_ptr, int n){
+    if(values_ptr != NULL){
+        for(int i = 0; i < n; i++){
+            values_ptr[i] = fus_arr_get(a, i);
+        }
+    }
+    RET_IF_NZ(fus_arr_resize_values_start(a, a->values_start+n, true));
     return 0;
 }
 

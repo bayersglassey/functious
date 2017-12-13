@@ -28,8 +28,6 @@ struct fus_compiler_t {
 struct fus_compiler_frame_t {
     int type;
     struct fus_compiler_frame_t *parent;
-    struct fus_arr_t *vars;
-    struct fus_arr_t *upvals;
     int stack_size;
     struct fus_arr_t *code;
 };

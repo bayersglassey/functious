@@ -70,7 +70,6 @@ int fus_repl(struct fus_vm_t *vm){
             if(e != 0){
                 printf("%s: %i: REPL caught compiler error code %i\n", __func__, __LINE__, e);
             }else{
-                RET_IF_NZ(fus_arr_resize(runtime->frame->vars, fus_arr_len(compiler->frame->vars), true));
                 while(fus_runtime_is_running(runtime)){
                     int e = fus_runtime_run(runtime);
                     if(e == 1)return 1;

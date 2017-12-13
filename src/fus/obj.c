@@ -8,23 +8,23 @@
 #include "obj.h"
 
 
-int fus_obj_get_int(struct fus_arr_t *a, int i, int *y, struct fus_value_t *value){
+int fus_obj_get_int(struct fus_arr_t *a, int i, int *y_ptr, struct fus_value_t *value_ptr){
     if(a == NULL || i < 0 || i >= (a->values_end - a->values_start)){
         fprintf(stderr, "%s: %i: Could not get from obj\n", __func__, __LINE__);
         return 2;
     }
     int j = i * 2 + a->values_start;
-    if(y != NULL)*y = a->values[j].u.y;
-    if(value != NULL)*value = a->values[j + 1];
+    if(y_ptr != NULL)*y_ptr = a->values[j].u.y;
+    if(value_ptr != NULL)*value_ptr = a->values[j + 1];
     return 0;
 }
 
-int fus_obj_get_sym(struct fus_arr_t *a, int *i, int y, struct fus_value_t *value){
+int fus_obj_get_sym(struct fus_arr_t *a, int *i_ptr, int y, struct fus_value_t *value_ptr){
     if(a != NULL){
         for(int j = a->values_start; j < a->values_end; j += 2){
             if(a->values[j].u.y == y){
-                if(i != NULL)*i = (j - a->values_start) / 2;
-                if(value != NULL)*value = a->values[j + 1];
+                if(i_ptr != NULL)*i_ptr = (j - a->values_start) / 2;
+                if(value_ptr != NULL)*value_ptr = a->values[j + 1];
                 return 0;
             }
         }
@@ -83,21 +83,29 @@ int fus_obj_set_sym(struct fus_arr_t *a, int *i, int y, struct fus_value_t value
 }
 
 
-void fus_obj_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
+void fus_obj_repr_inner(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
     struct fus_arr_t *a, int indent, int depth, bool is_fusb
 ){
-    fprintf(f, is_fusb? "($": "$(");
     if(a != NULL){
         fprintf(f, "#%i ", a->refcount);
         for(int i = a->values_start; i < a->values_end; i+=2){
             if(i == a->values_start)fus_repr_break(f, indent, depth);
             else fus_repr_separator(f, indent, depth);
-            fus_value_repr(f, action_infos, nametable, a->values[i+1], indent, depth+1, is_fusb);
+            fus_value_repr(f, action_infos, nametable, a->values[i+1], indent, depth, is_fusb);
             const char *name = fus_nametable_get_name(nametable, a->values[i].u.y);
             fprintf(f, " =.%s", name);
         }
         if(a->values_end - a->values_start > 0)fus_repr_break(f, indent, depth);
     }
+}
+
+void fus_obj_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
+    struct fus_arr_t *a, int indent, int depth, bool is_fusb
+){
+    fprintf(f, is_fusb? "($": "$(");
+
+    fus_obj_repr_inner(f, action_infos, nametable, a, indent, depth+1, is_fusb);
+
     fus_repr_tabs(f, indent, depth);
     fprintf(f, is_fusb? ")": ")");
 }

@@ -1,4 +1,54 @@
 
+Dec 14
+------
+
+serializer.[ch]:
+
+serializer_frame->code // should become ->data or ->value ?..
+TYPE_CALL -> TYPE_ARR
+
+Still an instance of "compile"?..
+
+stack_size, stack_effect. Any other "stack"?..
+
+Remove the getname, setname bits, and remove the '`' from sym value pushing bit
+
+Remove is_fusb.
+Move repr into serializer (or make a separate repr.[ch]).
+It should repr in the serializer format.
+Only arr, obj need special repr?.. i.e. code is just arr with specific start/end symbols
+
+serializer->code ==> serializer->values (still just an arr_t)
+
+TAGS: Are we getting rid of them, or keeping them?
+If keeping them, serializer should use "tag:" not ":tag".
+
+fus_serializer_pop_frame -- it returns serializer->values, then frees serializer...
+what is the effect on values->refcount?..
+ANSWER: serializer doesn't hold references.
+Arrs on it have 0 refcount.
+So when it "returns" them, it just passes the bare pointers around. No refcounts involved.
+...
+...NOPE ACTUALLY:
+
+    if(values_ptr != NULL){
+        *values_ptr = old_frame->values;
+        fus_arr_detach(old_frame->values, 1, false);
+    } else fus_arr_detach(old_frame->values, 1, true);
+    free(old_frame);
+
+...I seem to have added "free_if_no_refs" at some point:
+
+    bool fus_arr_detach(struct fus_arr_t *a, int refcount, bool free_if_no_refs)
+
+
+fus_serializer_pop_frame -- should return a single value instead of its values.
+If type is PAREN, it should check fus_arr_len(values) == 1
+
+Remove fus_serializer_push_action
+Remove fus_serializer_serialize_literal
+
+
 Dec 11
 ------
 
@@ -7,7 +57,7 @@ Continuations:
 Lambdas are '(callstack stack vars)
 Callstack is an arr of arr, like '(code code code ...)
 
-    fus_runtime_push_frame(runtime, FUS_RUNTIME_FRAME_TYPE_LAMBDA, callstack, stack, vars);
+    fus_runtime_push_frame(runtime, callstack, stack, vars);
 
 
 Dec 10

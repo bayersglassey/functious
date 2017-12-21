@@ -16,6 +16,7 @@ int main(int n_args, char *args[]){
     fus_action_infos_init(action_infos);
     nametable = fus_nametable_create();
     struct fus_serializer_t *serializer = fus_serializer_create(action_infos, nametable);
+    RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_PAREN));
 
     for(int i = 1; i < n_args; i++){
         if(strcmp(args[i], "-f") == 0){
@@ -37,5 +38,6 @@ int main(int n_args, char *args[]){
     RET_IF_NZ(fus_serializer_serialize(serializer));
 
 
+    printf("OK!\n");
     return 0;
 }

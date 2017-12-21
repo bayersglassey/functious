@@ -108,8 +108,8 @@ int fus_compiler_push_value(struct fus_compiler_t *compiler, struct fus_value_t 
 
 
 
-bool fus_compiler_is_compiling(struct fus_compiler_t *compiler){
-    return compiler->stream.is_streaming;
+bool fus_compiler_is_empty(struct fus_compiler_t *compiler){
+    return compiler->stream.is_empty;
 }
 
 void fus_compiler_load(struct fus_compiler_t *compiler, const char *s){

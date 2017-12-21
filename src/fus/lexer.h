@@ -5,7 +5,7 @@
 
 
 struct fus_stream_t {
-    bool is_streaming;
+    bool is_empty;
     int row;
     int col;
     const char *s;

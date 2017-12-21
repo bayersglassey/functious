@@ -54,7 +54,7 @@ int fus_vm_reset(struct fus_vm_t *vm){
 
 int fus_vm_compile(struct fus_vm_t *vm, const char *line){
     fus_compiler_load(vm->compiler, line);
-    while(fus_compiler_is_compiling(vm->compiler)){
+    while(!fus_compiler_is_empty(vm->compiler)){
         RET_IF_NZ(fus_compiler_compile(vm->compiler));
     }
     return 0;

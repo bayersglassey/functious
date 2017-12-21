@@ -57,7 +57,7 @@ int fus_repl(struct fus_vm_t *vm){
         if(fgets(line, BUFSIZE, stdin) == NULL)return 1;
 
         fus_compiler_load(compiler, line);
-        while(fus_compiler_is_compiling(compiler)){
+        while(!fus_compiler_is_empty(compiler)){
             bool pending_syscall = false;
             int e = fus_compiler_compile(compiler);
             if(e == 1 || e == 3)return e;

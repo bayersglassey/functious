@@ -32,31 +32,6 @@ void print_help(){
     );
 }
 
-char *load_file(const char *filename){
-    FILE *f = fopen(filename, "r");
-    long f_size;
-    char *f_buffer;
-    size_t n_read_bytes;
-    if(f == NULL){
-        fprintf(stderr, "Could not open file: %s\n", filename);
-        return NULL;
-    }
-
-    fseek(f, 0, SEEK_END);
-    f_size = ftell(f);
-    fseek(f, 0, SEEK_SET);
-
-    f_buffer = malloc(f_size + 1);
-    if(f_buffer == NULL){
-        fprintf(stderr, "Could not allocate buffer for file: %s (%li bytes)\n", filename, f_size);
-        fclose(f);
-        return NULL;
-    }
-    n_read_bytes = fread(f_buffer, 1, f_size, f);
-    fclose(f);
-    return f_buffer;
-}
-
 int parse_vm_options(struct fus_vm_t *vm, int n_args, char *args[], int arg_i){
     for(int i = arg_i; i < n_args; i++){
         if(strcmp(args[i], "-f") == 0){

@@ -29,6 +29,13 @@ struct fus_token_t fus_stream_get_token(struct fus_stream_t *stream){
     int code_len = 0;
     char c;
 
+    if(code == NULL){
+        stream->is_empty = true;
+        token.s = ""; /* not sure if NULL would break anything */
+        token.s_len = 0;
+        return token;
+    }
+
     // COMMENT_TOKENS == 1: each comment becomes a token
     // COMMENT_TOKENS == 0: comments are thrown away entirely
     #define COMMENT_TOKENS 1

@@ -85,13 +85,13 @@ int fus_serializer_serialize(struct fus_serializer_t *serializer){
 
         if(serializer->debug_print_step){
             printf("\n");
-            printf("COMPILING TOKEN: %.*s\n", serializer->token.s_len, serializer->token.s);
+            printf("SERIALIZING TOKEN: %.*s\n", serializer->token.s_len, serializer->token.s);
         }
 
         RET_IF_NZ(fus_serializer_serialize_step(serializer));
 
         if(serializer->debug_print_step){
-            printf("DONE COMPILING TOKEN\n");
+            printf("DONE SERIALIZING TOKEN\n");
         }
     }
     return 0;

@@ -5,26 +5,36 @@
 
 #include "util/util.h"
 #include "fus/serializer.h"
+#include "fus/nametable.h"
+#include "fus/action_info.h"
 
 
 int main(int n_args, char *args[]){
+
+    struct fus_nametable_t *nametable;
+    struct fus_action_info_t action_infos[FUS_ACTIONS];
+    fus_action_infos_init(action_infos);
+    nametable = fus_nametable_create();
+    struct fus_serializer_t *serializer = fus_serializer_create(action_infos, nametable);
 
     for(int i = 1; i < n_args; i++){
         if(strcmp(args[i], "-f") == 0){
             i++;
             char *filename = args[i];
-            char *buffer = load_file(filename);
-            if(buffer == NULL)return 1;
-            // RET_IF_NZ(fus_vm_exec(vm, buffer));
-            free(buffer);
+            char *s = load_file(filename);
+            if(s == NULL)return 1;
+            fus_serializer_load(serializer, s);
+            free(s);
         }else if(strcmp(args[i], "-c") == 0){
             i++;
-            char *code = args[i];
-            // RET_IF_NZ(fus_vm_exec(vm, code));
+            char *s = args[i];
+            fus_serializer_load(serializer, s);
         }else{
             printf("Unrecognized option: %s\n", args[i]); return 2;
         }
     }
+
+    RET_IF_NZ(fus_serializer_serialize(serializer));
 
 
     return 0;

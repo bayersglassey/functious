@@ -18,7 +18,6 @@ struct fus_serializer_t *fus_serializer_create(struct fus_action_info_t *action_
     if(serializer == NULL)return NULL;
 
     fus_stream_init(&serializer->stream, NULL);
-    fus_token_init(&serializer->token);
 
     serializer->action_infos = action_infos;
     serializer->nametable = nametable;
@@ -46,16 +45,16 @@ int fus_serializer_push_frame(struct fus_serializer_t *serializer, int type){
 }
 
 int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_arr_t **values_ptr){
-    struct fus_serializer_frame_t *old_frame = serializer->frame;
-    struct fus_arr_t *values = old_frame->values;
+    struct fus_serializer_frame_t *frame = serializer->frame;
+    struct fus_arr_t *values = frame->values;
 
-    serializer->frame = old_frame->parent;
+    serializer->frame = frame->parent;
 
     if(values_ptr != NULL){
-        *values_ptr = old_frame->values;
-        fus_arr_detach(old_frame->values, 1, false);
-    } else fus_arr_detach(old_frame->values, 1, true);
-    free(old_frame);
+        *values_ptr = frame->values;
+        fus_arr_detach(frame->values, 1, false);
+    } else fus_arr_detach(frame->values, 1, true);
+    free(frame);
 
     return 0;
 }
@@ -75,20 +74,19 @@ bool fus_serializer_is_empty(struct fus_serializer_t *serializer){
 
 void fus_serializer_load(struct fus_serializer_t *serializer, const char *s){
     fus_stream_init(&serializer->stream, s);
-    fus_token_init(&serializer->token);
 }
 
 int fus_serializer_serialize(struct fus_serializer_t *serializer){
     while(1){
-        serializer->token = fus_stream_get_token(&serializer->stream);
-        if(serializer->token.s_len == 0)return 0;
+        struct fus_token_t token = fus_stream_get_token(&serializer->stream);
+        if(token.s_len == 0)return 0;
 
         if(serializer->debug_print_step){
             printf("\n");
-            printf("SERIALIZING TOKEN: %.*s\n", serializer->token.s_len, serializer->token.s);
+            printf("SERIALIZING TOKEN: %.*s\n", token.s_len, token.s);
         }
 
-        RET_IF_NZ(fus_serializer_serialize_step(serializer));
+        RET_IF_NZ(fus_serializer_serialize_step(serializer, token));
 
         if(serializer->debug_print_step){
             printf("DONE SERIALIZING TOKEN\n");
@@ -97,8 +95,7 @@ int fus_serializer_serialize(struct fus_serializer_t *serializer){
     return 0;
 }
 
-int fus_serializer_serialize_step(struct fus_serializer_t *serializer){
-    struct fus_token_t token = serializer->token;
+int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fus_token_t token){
     if(token.s[0] == '#'){
         /* It's a comment, ignore it */
     }else if(token.s_len == 5 && strncmp(token.s, "%void", 5) == 0){

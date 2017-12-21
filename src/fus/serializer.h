@@ -16,7 +16,6 @@
 
 struct fus_serializer_t {
     struct fus_stream_t stream;
-    struct fus_token_t token;
     struct fus_nametable_t *nametable;
     struct fus_action_info_t *action_infos;
     struct fus_serializer_frame_t *frame;
@@ -39,6 +38,6 @@ int fus_serializer_push_value(struct fus_serializer_t *serializer, struct fus_va
 bool fus_serializer_is_empty(struct fus_serializer_t *serializer);
 void fus_serializer_load(struct fus_serializer_t *serializer, const char *s);
 int fus_serializer_serialize(struct fus_serializer_t *serializer);
-int fus_serializer_serialize_step(struct fus_serializer_t *serializer);
+int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fus_token_t token);
 
 #endif

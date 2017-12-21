@@ -43,14 +43,11 @@ struct fus_value_t fus_value_tagged(int y, struct fus_value_t value){
 
 /* creation: */
 
-#define ATTACH_ON_CREATE false
-
 struct fus_value_t fus_value_str(struct fus_str_t *s){
     struct fus_value_t value;
     value.type = FUS_TYPE_STR;
     value.tag = FUS_TAG_NONE;
     value.u.s = s;
-    if(ATTACH_ON_CREATE)fus_str_attach(s, 1);
     return value;
 }
 
@@ -59,7 +56,6 @@ struct fus_value_t fus_value_fun(struct fus_arr_t *a){
     value.type = FUS_TYPE_FUN;
     value.tag = FUS_TAG_NONE;
     value.u.a = a;
-    if(ATTACH_ON_CREATE)fus_arr_attach(a, 1);
     return value;
 }
 
@@ -68,7 +64,6 @@ struct fus_value_t fus_value_arr(struct fus_arr_t *a){
     value.type = FUS_TYPE_ARR;
     value.tag = FUS_TAG_NONE;
     value.u.a = a;
-    if(ATTACH_ON_CREATE)fus_arr_attach(a, 1);
     return value;
 }
 
@@ -77,7 +72,6 @@ struct fus_value_t fus_value_err(struct fus_arr_t *a){
     value.type = FUS_TYPE_ERR;
     value.tag = FUS_TAG_NONE;
     value.u.a = a;
-    if(ATTACH_ON_CREATE)fus_arr_attach(a, 1);
     return value;
 }
 
@@ -86,7 +80,14 @@ struct fus_value_t fus_value_obj(struct fus_arr_t *a){
     value.type = FUS_TYPE_OBJ;
     value.tag = FUS_TAG_NONE;
     value.u.a = a;
-    if(ATTACH_ON_CREATE)fus_arr_attach(a, 1);
+    return value;
+}
+
+struct fus_value_t fus_value_code(struct fus_arr_t *a){
+    struct fus_value_t value;
+    value.type = FUS_TYPE_CODE;
+    value.tag = FUS_TAG_NONE;
+    value.u.a = a;
     return value;
 }
 
@@ -101,6 +102,14 @@ struct fus_value_t fus_value_bool(bool b){
 struct fus_value_t fus_value_int(int i){
     struct fus_value_t value;
     value.type = FUS_TYPE_INT;
+    value.tag = FUS_TAG_NONE;
+    value.u.i = i;
+    return value;
+}
+
+struct fus_value_t fus_value_action(enum fus_action_e i){
+    struct fus_value_t value;
+    value.type = FUS_TYPE_ACTION;
     value.tag = FUS_TAG_NONE;
     value.u.i = i;
     return value;
@@ -133,8 +142,10 @@ struct fus_value_t fus_value(enum fus_type_e type){
         case FUS_TYPE_OBJ: return fus_value_obj(NULL);
         case FUS_TYPE_ARR: return fus_value_arr(NULL);
         case FUS_TYPE_ERR: return fus_value_err(NULL);
+        case FUS_TYPE_CODE: return fus_value_code(NULL);
         case FUS_TYPE_BOOL: return fus_value_bool(false);
         case FUS_TYPE_INT: return fus_value_int(0);
+        case FUS_TYPE_ACTION: return fus_value_int(FUS_ACTION_NONE);
         case FUS_TYPE_SYM: return fus_value_sym(0);
 
         default:
@@ -150,10 +161,12 @@ void fus_value_attach(struct fus_value_t value, int refcount){
         case FUS_TYPE_ARR:
         case FUS_TYPE_ERR:
         case FUS_TYPE_OBJ:
+        case FUS_TYPE_CODE:
             fus_arr_attach(value.u.a, refcount); break;
         case FUS_TYPE_VOID:
         case FUS_TYPE_BOOL:
         case FUS_TYPE_INT:
+        case FUS_TYPE_ACTION:
         case FUS_TYPE_SYM:
         default:
             break;
@@ -168,10 +181,12 @@ bool fus_value_detach(struct fus_value_t value, int refcount, bool free_if_no_re
         case FUS_TYPE_ARR:
         case FUS_TYPE_ERR:
         case FUS_TYPE_OBJ:
+        case FUS_TYPE_CODE:
             return fus_arr_detach(value.u.a, refcount, free_if_no_refs);
         case FUS_TYPE_VOID:
         case FUS_TYPE_BOOL:
         case FUS_TYPE_INT:
+        case FUS_TYPE_ACTION:
         case FUS_TYPE_SYM:
         default:
             break;
@@ -211,9 +226,12 @@ void fus_value_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_
         case FUS_TYPE_ERR: fprintf(f, "%%err"); break;
         case FUS_TYPE_OBJ:
             fus_obj_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); break;
+        case FUS_TYPE_CODE:
+            fus_arr_repr(f, action_infos, nametable, value.u.a, indent, depth, is_fusb); break;
         case FUS_TYPE_VOID: fprintf(f, "%s", "%void"); break;
         case FUS_TYPE_BOOL: fprintf(f, "%s", value.u.b? "%true": "%false"); break;
         case FUS_TYPE_INT: fprintf(f, "%i", value.u.i); break;
+        case FUS_TYPE_ACTION: fprintf(f, "<ACTION %i>", value.u.i); break;
         case FUS_TYPE_SYM: fprintf(f, "`%s", fus_nametable_get_name(nametable, value.u.y)); break;
         default: fprintf(f, "<UNKNOWN: %i>", value.type); break;
     }

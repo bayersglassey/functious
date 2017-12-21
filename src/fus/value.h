@@ -21,11 +21,14 @@
 enum fus_type_e {
     FUS_TYPE_VOID, FUS_TYPE_BOOL, FUS_TYPE_INT, FUS_TYPE_SYM,
     FUS_TYPE_STR, FUS_TYPE_FUN, FUS_TYPE_ARR, FUS_TYPE_ERR, FUS_TYPE_OBJ,
+    FUS_TYPE_CODE, FUS_TYPE_ACTION,
     FUS_TYPES,
 };
 
+enum fus_action_e;
+
 /* maps chars to FUS_TYPE_ ints */
-#define FUS_TYPE_SIGNATURE "vbiysfaeo"
+#define FUS_TYPE_SIGNATURE "vbiysfaeocx"
 
 struct fus_str_t;
 struct fus_arr_t;
@@ -74,8 +77,10 @@ struct fus_value_t fus_value_fun(struct fus_arr_t *a);
 struct fus_value_t fus_value_arr(struct fus_arr_t *a);
 struct fus_value_t fus_value_err(struct fus_arr_t *a);
 struct fus_value_t fus_value_obj(struct fus_arr_t *a);
+struct fus_value_t fus_value_code(struct fus_arr_t *a);
 struct fus_value_t fus_value_bool(bool b);
 struct fus_value_t fus_value_int(int i);
+struct fus_value_t fus_value_action(enum fus_action_e i);
 struct fus_value_t fus_value_sym(int y);
 struct fus_value_t fus_value_void();
 

@@ -31,7 +31,7 @@ struct fus_serializer_frame_t {
 
 struct fus_serializer_t *fus_serializer_create(struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable);
 int fus_serializer_push_frame(struct fus_serializer_t *serializer, int type);
-int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_arr_t **values_ptr);
+int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_value_t *value_ptr);
 
 int fus_serializer_push_value(struct fus_serializer_t *serializer, struct fus_value_t value);
 

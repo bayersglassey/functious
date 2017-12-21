@@ -44,17 +44,33 @@ int fus_serializer_push_frame(struct fus_serializer_t *serializer, int type){
     return 0;
 }
 
-int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_arr_t **values_ptr){
+int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_value_t *value_ptr){
     struct fus_serializer_frame_t *frame = serializer->frame;
     struct fus_arr_t *values = frame->values;
 
     serializer->frame = frame->parent;
 
-    if(values_ptr != NULL){
-        *values_ptr = frame->values;
+    if(value_ptr != NULL){
+        switch(frame->type){
+            case FUS_SERIALIZER_FRAME_TYPE_PAREN: {
+                int n_values = fus_arr_len(values);
+                if(n_values != 1){
+                    fprintf(stderr, "%s: %i: Paren with %i values (should be 1)\n", __func__, __LINE__, n_values);
+                    return 2;
+                }
+                *value_ptr = fus_arr_get_first(values);
+                break;
+            }
+            case FUS_SERIALIZER_FRAME_TYPE_ARR: *value_ptr = fus_value_arr(values); break;
+            case FUS_SERIALIZER_FRAME_TYPE_OBJ: *value_ptr = fus_value_obj(values); break;
+            case FUS_SERIALIZER_FRAME_TYPE_CODE: *value_ptr = fus_value_code(values); break;
+            case FUS_SERIALIZER_FRAME_TYPE_FUN: *value_ptr = fus_value_fun(values); break;
+            default:
+                fprintf(stderr, "%s: %i: Unrecognized frame type: %i\n", __func__, __LINE__, frame->type);
+                return 2;
+        }
         fus_arr_detach(frame->values, 1, false);
     } else fus_arr_detach(frame->values, 1, true);
-    free(frame);
 
     return 0;
 }
@@ -116,36 +132,27 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
     }else if(token.s_len == 2 && strncmp(token.s, "$(", 2) == 0){
         RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_OBJ));
     }else if(token.s_len == 1 && token.s[0] == ')'){
-        if(serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_PAREN){
-            struct fus_arr_t *values;
-            RET_IF_NZ(fus_serializer_pop_frame(serializer, &values));
-            int values_len = fus_arr_len(values);
-            if(values_len != 1){
-                fprintf(stderr, "%s: %i: Paren expects 1 value, got %i\n", __func__, __LINE__, values_len);
-                return 2;
-            }
-            RET_IF_NZ(fus_serializer_push_value(serializer, fus_arr_get_first(values)));
-        }else if(serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_ARR){
-            struct fus_arr_t *values;
-            RET_IF_NZ(fus_serializer_pop_frame(serializer, &values));
-            RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_arr(values)));
-        }else if(serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_OBJ){
-            struct fus_arr_t *values;
-            RET_IF_NZ(fus_serializer_pop_frame(serializer, &values));
-            RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_obj(values)));
+        if(
+            serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_PAREN ||
+            serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_ARR ||
+            serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_OBJ
+        ){
+            struct fus_value_t value;
+            RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
+            RET_IF_NZ(fus_serializer_push_value(serializer, value));
         }else{
-            fprintf(stderr, "%s: %i: Can't close paren\n", __func__, __LINE__);
+            fprintf(stderr, "%s: %i: Wrong closing symbol: ')'\n", __func__, __LINE__);
             return 2;
         }
     }else if(token.s_len == 1 && token.s[0] == '['){
         RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_FUN));
     }else if(token.s_len == 1 && token.s[0] == ']'){
         if(serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_FUN){
-            struct fus_arr_t *values;
-            RET_IF_NZ(fus_serializer_pop_frame(serializer, &values));
-            RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_fun(values)));
+            struct fus_value_t value;
+            RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
+            RET_IF_NZ(fus_serializer_push_value(serializer, value));
         }else{
-            fprintf(stderr, "%s: %i: Can't close lambda\n", __func__, __LINE__);
+            fprintf(stderr, "%s: %i: Wrong closing symbol: ']'\n", __func__, __LINE__);
             return 2;
         }
     }else if(token.s[0] == '"'){

@@ -155,6 +155,17 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
             fprintf(stderr, "%s: %i: Wrong closing symbol: ']'\n", __func__, __LINE__);
             return 2;
         }
+    }else if(token.s_len == 1 && token.s[0] == '{'){
+        RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_CODE));
+    }else if(token.s_len == 1 && token.s[0] == '}'){
+        if(serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_CODE){
+            struct fus_value_t value;
+            RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
+            RET_IF_NZ(fus_serializer_push_value(serializer, value));
+        }else{
+            fprintf(stderr, "%s: %i: Wrong closing symbol: '}'\n", __func__, __LINE__);
+            return 2;
+        }
     }else if(token.s[0] == '"'){
         char *s;
         RET_IF_NZ(parse_str(token.s, token.s_len, &s));

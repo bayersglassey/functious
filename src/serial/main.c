@@ -37,6 +37,9 @@ int main(int n_args, char *args[]){
 
     RET_IF_NZ(fus_serializer_serialize(serializer));
 
+    struct fus_value_t value;
+    RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
+    printf("GOT: "); fus_value_repr(stdout, action_infos, nametable, value, 0, 0, true); printf("\n");
 
     printf("OK!\n");
     return 0;

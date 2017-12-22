@@ -42,7 +42,6 @@ struct fus_value_t {
         int y;
         struct fus_str_t *s;
         struct fus_arr_t *a;
-        struct fus_obj_t *o;
     } u;
 };
 

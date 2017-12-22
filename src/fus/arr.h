@@ -4,12 +4,13 @@
 #include <stdio.h>
 #include <stdbool.h>
 
+#include "value_header.h"
 #include "nametable.h"
 #include "action_info.h"
 
 
 struct fus_arr_t {
-    int refcount;
+    struct fus_value_header_t header;
     int values_size;
     int values_start;
     int values_end;

@@ -8,6 +8,7 @@
 #include "action_info.h"
 #include "arr.h"
 #include "value.h"
+#include "value_header.h"
 #include "util/util.h"
 
 
@@ -17,7 +18,7 @@
  *********************/
 
 void fus_arr_init(struct fus_arr_t *a){
-    a->refcount = 0;
+    fus_value_header_init(&a->header);
     a->values_size = 0;
     a->values_start = 0;
     a->values_end = 0;
@@ -36,17 +37,17 @@ void fus_arr_cleanup(struct fus_arr_t *a){
 
 void fus_arr_attach(struct fus_arr_t *a, int refcount){
     if(a == NULL)return;
-    a->refcount += refcount;
+    a->header.refcount += refcount;
 }
 
 bool fus_arr_detach(struct fus_arr_t *a, int refcount, bool free_if_no_refs){
     if(a == NULL)return false;
-    a->refcount -= refcount;
-    if(a->refcount < 0){
+    a->header.refcount -= refcount;
+    if(a->header.refcount < 0){
         fprintf(stderr, "WARNING: Negative arr refcount: %i - %i = %i\n",
-            a->refcount + refcount, refcount, a->refcount);
+            a->header.refcount + refcount, refcount, a->header.refcount);
     }
-    if(free_if_no_refs && a->refcount <= 0){
+    if(free_if_no_refs && a->header.refcount <= 0){
         fus_arr_cleanup(a);
         free(a);
         return true;
@@ -62,14 +63,14 @@ int fus_arr_mkunique(struct fus_arr_t **a_ptr){
         fus_arr_init(a);
         fus_arr_attach(a, 1);
         *a_ptr = a;
-    }else if(a->refcount > 1){
+    }else if(a->header.refcount > 1){
         struct fus_arr_t *new_a = malloc(sizeof(*a));
         if(new_a == NULL)return 1;
         memcpy(new_a, a, sizeof(*a));
 
         /* new_a is "splitting off" one of the references to a, so that it can be modified without affecting the other references */
-        a->refcount -= 1;
-        new_a->refcount = 1;
+        a->header.refcount -= 1;
+        new_a->header.refcount = 1;
 
         struct fus_value_t *new_values = malloc(sizeof(*new_a->values) * new_a->values_size);
         if(new_values == NULL)return 1;
@@ -101,7 +102,7 @@ void fus_arr_repr_inner(FILE *f, struct fus_action_info_t *action_infos, struct 
     struct fus_arr_t *a, int indent, int depth, bool is_fusb
 ){
     if(a != NULL){
-        fprintf(f, "#%i ", a->refcount);
+        fprintf(f, "#%i ", a->header.refcount);
         for(int i = a->values_start; i < a->values_end; i++){
             if(i == a->values_start)fus_repr_break(f, indent, depth);
             else fus_repr_separator(f, indent, depth);

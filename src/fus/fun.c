@@ -25,7 +25,7 @@ void fus_fun_code_repr(FILE *f, struct fus_action_info_t *action_infos, struct f
         fprintf(f, txt_open);
     }
 
-    fprintf(f, "#%i ", code->refcount);
+    fprintf(f, "#%i ", code->header.refcount);
     fus_repr_break(f, indent, old_depth);
 
     for(int i = 0; i < code_len; i++){
@@ -102,7 +102,7 @@ void fus_fun_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_na
     fprintf(f, "[");
 
     if(a != NULL){
-        fprintf(f, "#%i ", a->refcount);
+        fprintf(f, "#%i ", a->header.refcount);
         fus_repr_break(f, indent, depth);
 
         struct fus_arr_t *code = fus_arr_get(a, 0).u.a;

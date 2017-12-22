@@ -87,7 +87,7 @@ void fus_obj_repr_inner(FILE *f, struct fus_action_info_t *action_infos, struct 
     struct fus_arr_t *a, int indent, int depth, bool is_fusb
 ){
     if(a != NULL){
-        fprintf(f, "#%i ", a->refcount);
+        fprintf(f, "#%i ", a->header.refcount);
         for(int i = a->values_start; i < a->values_end; i+=2){
             if(i == a->values_start)fus_repr_break(f, indent, depth);
             else fus_repr_separator(f, indent, depth);

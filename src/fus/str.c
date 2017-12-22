@@ -6,6 +6,8 @@
 #include "nametable.h"
 #include "action_info.h"
 #include "str.h"
+#include "value.h"
+#include "value_header.h"
 #include "util/string_utils.h"
 
 
@@ -15,7 +17,7 @@
  *********************/
 
 void fus_str_init(struct fus_str_t *s){
-    s->refcount = 0;
+    fus_value_header_init(&s->header);
     s->start = 0;
     s->end = 0;
     s->s = NULL;
@@ -30,17 +32,17 @@ void fus_str_cleanup(struct fus_str_t *s){
 
 void fus_str_attach(struct fus_str_t *s, int refcount){
     if(s == NULL)return;
-    s->refcount += refcount;
+    s->header.refcount += refcount;
 }
 
 bool fus_str_detach(struct fus_str_t *s, int refcount, bool free_if_no_refs){
     if(s == NULL)return false;
-    s->refcount -= refcount;
-    if(s->refcount < 0){
+    s->header.refcount -= refcount;
+    if(s->header.refcount < 0){
         fprintf(stderr, "WARNING: Negative str refcount: %i - %i = %i\n",
-            s->refcount + refcount, refcount, s->refcount);
+            s->header.refcount + refcount, refcount, s->header.refcount);
     }
-    if(free_if_no_refs && s->refcount <= 0){
+    if(free_if_no_refs && s->header.refcount <= 0){
         fus_str_cleanup(s);
         free(s);
         return true;
@@ -76,7 +78,7 @@ struct fus_str_t *fus_str_create(char *s, bool dup){
 void fus_str_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_str_t *s, int indent, int depth, bool is_fusb){
     fprintf(f, "\"");
     if(s != NULL){
-        fprintf(f, "<%i>", s->refcount);
+        fprintf(f, "<%i>", s->header.refcount);
         fprintf(f, "%s", s->s);
     }
     fprintf(f, "\"");

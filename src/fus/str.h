@@ -2,11 +2,13 @@
 #define _FUS_STR_H_
 
 #include <stdbool.h>
+
+#include "value_header.h"
 #include "nametable.h"
 #include "action_info.h"
 
 struct fus_str_t {
-    int refcount;
+    struct fus_value_header_t header;
     int start;
     int end;
     char *s;

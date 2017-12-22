@@ -153,6 +153,21 @@ struct fus_value_t fus_value(enum fus_type_e type){
     }
 }
 
+struct fus_value_header_t *fus_value_get_header(struct fus_value_t value){
+    switch(value.type){
+        case FUS_TYPE_STR:
+            return value.u.s != NULL? &value.u.s->header: NULL;
+        case FUS_TYPE_FUN:
+        case FUS_TYPE_ARR:
+        case FUS_TYPE_ERR:
+        case FUS_TYPE_OBJ:
+        case FUS_TYPE_CODE:
+            return value.u.a != NULL? &value.u.a->header: NULL;
+        default:
+            return NULL;
+    }
+}
+
 void fus_value_attach(struct fus_value_t value, int refcount){
     switch(value.type){
         case FUS_TYPE_STR:
@@ -163,11 +178,6 @@ void fus_value_attach(struct fus_value_t value, int refcount){
         case FUS_TYPE_OBJ:
         case FUS_TYPE_CODE:
             fus_arr_attach(value.u.a, refcount); break;
-        case FUS_TYPE_VOID:
-        case FUS_TYPE_BOOL:
-        case FUS_TYPE_INT:
-        case FUS_TYPE_ACTION:
-        case FUS_TYPE_SYM:
         default:
             break;
     }
@@ -183,17 +193,11 @@ bool fus_value_detach(struct fus_value_t value, int refcount, bool free_if_no_re
         case FUS_TYPE_OBJ:
         case FUS_TYPE_CODE:
             return fus_arr_detach(value.u.a, refcount, free_if_no_refs);
-        case FUS_TYPE_VOID:
-        case FUS_TYPE_BOOL:
-        case FUS_TYPE_INT:
-        case FUS_TYPE_ACTION:
-        case FUS_TYPE_SYM:
         default:
             break;
     }
     return false;
 }
-
 
 
 void fus_repr_tabs(FILE *f, int indent, int depth){

@@ -62,7 +62,22 @@ int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_val
                 break;
             }
             case FUS_SERIALIZER_FRAME_TYPE_ARR: *value_ptr = fus_value_arr(values); break;
-            case FUS_SERIALIZER_FRAME_TYPE_OBJ: *value_ptr = fus_value_obj(values); break;
+            case FUS_SERIALIZER_FRAME_TYPE_OBJ: {
+                int n_values = fus_arr_len(values);
+                if(n_values % 2 != 0){
+                    fprintf(stderr, "%s: %i: Obj with %i values (should be multiple of 2)\n", __func__, __LINE__, n_values);
+                    return 2;
+                }
+                for(int i = 0; i < n_values; i += 2){
+                    int type = fus_arr_get(values, i).type;
+                    if(type != FUS_TYPE_SYM){
+                        fprintf(stderr, "%s: %i: Obj value %i not sym: %c\n", __func__, __LINE__, i, fus_type_to_c(type));
+                        return 2;
+                    }
+                }
+                *value_ptr = fus_value_obj(values);
+                break;
+            }
             case FUS_SERIALIZER_FRAME_TYPE_CODE: *value_ptr = fus_value_code(values); break;
             case FUS_SERIALIZER_FRAME_TYPE_FUN: *value_ptr = fus_value_fun(values); break;
             default:

@@ -141,7 +141,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
     {
         bool match = fus_arr_match_signature(stack, signature_in_len, signature_in, true);
         if(!match){
-            fprintf(stderr, "%s: %i: Stack signature mismatch during %s. ", __func__, __LINE__, action_info->name);
+            ERR_INFO(); fprintf(stderr, "Stack signature mismatch during %s. ", action_info->name);
             fprintf(stderr, "Expected: [%s] Found: [", signature_in);
             fus_arr_print_signature(stderr, stack);
             fprintf(stderr, "]\n");
@@ -274,7 +274,7 @@ int fus_runtime_run(struct fus_runtime_t *runtime){
                 }
 
                 if(fus_arr_len(frame->stack) == 0){
-                    fprintf(stderr, "%s: %i: frame->stack is empty", __func__, __LINE__);
+                    ERR_INFO(); fprintf(stderr, "frame->stack is empty");
                     return 2;
                 }
 
@@ -289,7 +289,7 @@ int fus_runtime_run(struct fus_runtime_t *runtime){
                 if(runtime->debug_print_step){printf("~ RETURN FROM FRAME\n");}
             }
         }else if(code_len < 0){
-            fprintf(stderr, "%s: %i: code_len %i is < 0", __func__, __LINE__, code_len);
+            ERR_INFO(); fprintf(stderr, "code_len %i is < 0", code_len);
             return 2;
         }else{
             /* Make sure there are enough args for the next action before executing it */

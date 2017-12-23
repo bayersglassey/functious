@@ -96,7 +96,7 @@ int fus_action_callback_call(struct fus_runtime_t *runtime, struct fus_value_t i
 
 int fus_action_callback_tag(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     if(outs[0].tag != FUS_TAG_NONE){
-        fprintf(stderr, "%s: %i: Can't overwrite tag\n", __func__, __LINE__);
+        ERR_INFO(); fprintf(stderr, "Can't overwrite tag\n");
         return 2;
     }
     outs[0].tag = args[0].u.y;
@@ -235,7 +235,7 @@ int fus_action_callback_str_concat(struct fus_runtime_t *runtime, struct fus_val
     for(int i = 0; i < a_len; i++){
         struct fus_value_t value = fus_arr_get(a, i);
         if(value.type != FUS_TYPE_STR){
-            fprintf(stderr, "%s: %i: Expected type [s], got [%c]\n", __func__, __LINE__, fus_type_to_c(value.type));
+            ERR_INFO(); fprintf(stderr, "Expected type [s], got [%c]\n", fus_type_to_c(value.type));
             return 2;
         }
         total_len += fus_str_len(value.u.s);
@@ -286,7 +286,7 @@ int fus_action_callback_print_stack(struct fus_runtime_t *runtime, struct fus_va
 }
 int fus_action_callback_assert(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     if(!ins[0].u.b){
-        fprintf(stderr, "%s: %i: Failed assertion\n", __func__, __LINE__);
+        ERR_INFO(); fprintf(stderr, "Failed assertion\n");
         return 2;
     }
     return 0;

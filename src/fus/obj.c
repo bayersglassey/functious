@@ -10,7 +10,7 @@
 
 int fus_obj_get_int(struct fus_arr_t *a, int i, int *y_ptr, struct fus_value_t *value_ptr){
     if(a == NULL || i < 0 || i >= (a->values_end - a->values_start)){
-        fprintf(stderr, "%s: %i: Could not get from obj\n", __func__, __LINE__);
+        ERR_INFO(); fprintf(stderr, "Could not get from obj\n");
         return 2;
     }
     int j = i * 2 + a->values_start;
@@ -29,14 +29,14 @@ int fus_obj_get_sym(struct fus_arr_t *a, int *i_ptr, int y, struct fus_value_t *
             }
         }
     }
-    // fprintf(stderr, "%s: %i: Could not get from obj\n", __func__, __LINE__);
+    // ERR_INFO(); fprintf(stderr, "Could not get from obj\n");
     return 2;
 }
 
 
 int fus_obj_set_int(struct fus_arr_t *a, int i, int *y, struct fus_value_t value){
     if(a == NULL || i < 0 || i >= (a->values_end - a->values_start)){
-        fprintf(stderr, "%s: %i: Could not set to obj\n", __func__, __LINE__);
+        ERR_INFO(); fprintf(stderr, "Could not set to obj\n");
         return 2;
     }
     int j = i * 2 + a->values_start;
@@ -48,7 +48,7 @@ int fus_obj_set_int(struct fus_arr_t *a, int i, int *y, struct fus_value_t value
 
 int fus_obj_set_sym(struct fus_arr_t *a, int *i, int y, struct fus_value_t value){
     if(a == NULL){
-        fprintf(stderr, "%s: %i: Could not set to obj\n", __func__, __LINE__);
+        ERR_INFO(); fprintf(stderr, "Could not set to obj\n");
         return 2;
     }
 

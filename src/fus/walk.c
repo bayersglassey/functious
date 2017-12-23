@@ -2,6 +2,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 
+#include "util/util.h"
 #include "fus/walk.h"
 #include "fus/value.h"
 
@@ -75,7 +76,7 @@ struct fus_walk_t fus_walk_next(struct fus_walk_t walk){
         }
     }else{
         /* Shouldn't really happen... presumably it's already DONE?.. */
-        fprintf(stderr, "%s: %i: No next walk from state %i\n", __func__, __LINE__, walk.state);
+        ERR_INFO(); fprintf(stderr, "No next walk from state %i\n", walk.state);
         walk.state = FUS_WALK_STATE_DONE;
     }
     return walk;

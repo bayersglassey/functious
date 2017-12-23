@@ -15,14 +15,14 @@
 
 int repl_syscall(struct fus_vm_t *vm, struct fus_value_t value_in, struct fus_value_t *value_out_ptr){
     if(value_in.type != FUS_TYPE_ARR){
-        fprintf(stderr, "%s: %i: Expected type [a], got [%c]\n", __func__, __LINE__, fus_type_to_c(value_in.type));
+        ERR_INFO(); fprintf(stderr, "Expected type [a], got [%c]\n", fus_type_to_c(value_in.type));
         return 2;
     }
 
     struct fus_arr_t *a_in = value_in.u.a;
     const char *expected_signature = "i*";
     if(!fus_arr_match_signature(a_in, 2, expected_signature, true)){
-        fprintf(stderr, "%s: %i: Signature mismatch. ", __func__, __LINE__);
+        ERR_INFO(); fprintf(stderr, "Signature mismatch. ");
         fprintf(stderr, "Expected: [%s] Found: [", expected_signature);
         fus_arr_print_signature(stderr, a_in);
         fprintf(stderr, "]\n");

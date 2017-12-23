@@ -34,7 +34,7 @@ int fus_lib_io_putline(
     struct fus_value_t value_in, struct fus_value_t *value_out
 ){
     if(value_in.type != FUS_TYPE_STR){
-        fprintf(stderr, "%s: %i: Expected type [s], got [%c]\n", __func__, __LINE__, fus_type_to_c(value_in.type));
+        ERR_INFO(); fprintf(stderr, "Expected type [s], got [%c]\n", fus_type_to_c(value_in.type));
         return 2;
     }
     struct fus_str_t *s = value_in.u.s;
@@ -47,7 +47,7 @@ int fus_lib_io_getline(
     struct fus_value_t value_in, struct fus_value_t *value_out
 ){
     if(value_in.type != FUS_TYPE_STR){
-        fprintf(stderr, "%s: %i: Expected type [s], got [%c]\n", __func__, __LINE__, fus_type_to_c(value_in.type));
+        ERR_INFO(); fprintf(stderr, "Expected type [s], got [%c]\n", fus_type_to_c(value_in.type));
         return 2;
     }
     struct fus_str_t *s = value_in.u.s;
@@ -71,7 +71,7 @@ int fus_lib_io_exit(
     struct fus_value_t value_in, struct fus_value_t *value_out
 ){
     if(value_in.type != FUS_TYPE_INT){
-        fprintf(stderr, "%s: %i: Expected type [i], got [%c]\n", __func__, __LINE__, fus_type_to_c(value_in.type));
+        ERR_INFO(); fprintf(stderr, "Expected type [i], got [%c]\n", fus_type_to_c(value_in.type));
         return 2;
     }
     *value_out = value_in;

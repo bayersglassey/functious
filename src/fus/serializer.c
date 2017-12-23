@@ -55,7 +55,7 @@ int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_val
             case FUS_SERIALIZER_FRAME_TYPE_PAREN: {
                 int n_values = fus_arr_len(values);
                 if(n_values != 1){
-                    fprintf(stderr, "%s: %i: Paren with %i values (should be 1)\n", __func__, __LINE__, n_values);
+                    ERR_INFO(); fprintf(stderr, "Paren with %i values (should be 1)\n", n_values);
                     fus_serializer_print_lineinfo(stderr, serializer);
                     return 2;
                 }
@@ -66,13 +66,13 @@ int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_val
             case FUS_SERIALIZER_FRAME_TYPE_OBJ: {
                 int n_values = fus_arr_len(values);
                 if(n_values % 2 != 0){
-                    fprintf(stderr, "%s: %i: Obj with %i values (should be multiple of 2)\n", __func__, __LINE__, n_values);
+                    ERR_INFO(); fprintf(stderr, "Obj with %i values (should be multiple of 2)\n", n_values);
                     return 2;
                 }
                 for(int i = 0; i < n_values; i += 2){
                     int type = fus_arr_get(values, i).type;
                     if(type != FUS_TYPE_SYM){
-                        fprintf(stderr, "%s: %i: Obj value %i not sym: %c\n", __func__, __LINE__, i, fus_type_to_c(type));
+                        ERR_INFO(); fprintf(stderr, "Obj value %i not sym: %c\n", i, fus_type_to_c(type));
                         return 2;
                     }
                 }
@@ -82,7 +82,7 @@ int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_val
             case FUS_SERIALIZER_FRAME_TYPE_CODE: *value_ptr = fus_value_code(values); break;
             case FUS_SERIALIZER_FRAME_TYPE_FUN: *value_ptr = fus_value_fun(values); break;
             default:
-                fprintf(stderr, "%s: %i: Unrecognized frame type: %i\n", __func__, __LINE__, frame->type);
+                ERR_INFO(); fprintf(stderr, "Unrecognized frame type: %i\n", frame->type);
                 return 2;
         }
         fus_arr_detach(frame->values, 1, false);
@@ -134,7 +134,7 @@ int fus_serializer_serialize(struct fus_serializer_t *serializer){
 
 int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fus_token_t token){
     if(serializer->frame == NULL){
-        fprintf(stderr, "%s: %i: No serializer frame\n", __func__, __LINE__);
+        ERR_INFO(); fprintf(stderr, "No serializer frame\n");
         return 2;
     }
 
@@ -162,7 +162,7 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
             RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
             RET_IF_NZ(fus_serializer_push_value(serializer, value));
         }else{
-            fprintf(stderr, "%s: %i: Wrong closing symbol: ')'\n", __func__, __LINE__);
+            ERR_INFO(); fprintf(stderr, "Wrong closing symbol: ')'\n");
             return 2;
         }
     }else if(token.s_len == 1 && token.s[0] == '['){
@@ -173,7 +173,7 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
             RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
             RET_IF_NZ(fus_serializer_push_value(serializer, value));
         }else{
-            fprintf(stderr, "%s: %i: Wrong closing symbol: ']'\n", __func__, __LINE__);
+            ERR_INFO(); fprintf(stderr, "Wrong closing symbol: ']'\n");
             return 2;
         }
     }else if(token.s_len == 1 && token.s[0] == '{'){
@@ -184,14 +184,14 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
             RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
             RET_IF_NZ(fus_serializer_push_value(serializer, value));
         }else{
-            fprintf(stderr, "%s: %i: Wrong closing symbol: '}'\n", __func__, __LINE__);
+            ERR_INFO(); fprintf(stderr, "Wrong closing symbol: '}'\n");
             return 2;
         }
     }else if(token.s[0] == '"'){
         char *s;
         RET_IF_NZ(parse_str(token.s, token.s_len, &s));
         if(s == NULL){
-            fprintf(stderr, "%s: %i: Can't parse str: %.*s\n", __func__, __LINE__, token.s_len, token.s);
+            ERR_INFO(); fprintf(stderr, "Can't parse str: %.*s\n", token.s_len, token.s);
             return 2;
         }else{
             struct fus_str_t *ss = fus_str_create(s, true);
@@ -202,14 +202,14 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
     }else if(isdigit(token.s[0]) || (token.s_len >= 2 && (token.s[0] == '-' || token.s[0] == '+') && isdigit(token.s[1]))){
         int i;
         if(parse_int(token.s, token.s_len, &i)){
-            fprintf(stderr, "%s: %i: Can't parse int: %.*s\n", __func__, __LINE__, token.s_len, token.s);
+            ERR_INFO(); fprintf(stderr, "Can't parse int: %.*s\n", token.s_len, token.s);
             return 2;
         }else{
             RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_int(i)));
         }
     }else if(token.s_len >= 2 && token.s[0] == '`' && isnamechar(token.s[1])){
         if(!check_name(token.s+1, token.s_len-1)){
-            fprintf(stderr, "%s: %i: Can't parse name: %.*s\n", __func__, __LINE__, token.s_len, token.s);
+            ERR_INFO(); fprintf(stderr, "Can't parse name: %.*s\n", token.s_len, token.s);
             return 2;
         }
         int y = fus_nametable_get_y(serializer->nametable, token.s+1, token.s_len-1);
@@ -232,7 +232,7 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
         }
 
         if(action_info_index == -1){
-            fprintf(stderr, "%s: %i: Can't parse action: %.*s\n", __func__, __LINE__, token.s_len, token.s);
+            ERR_INFO(); fprintf(stderr, "Can't parse action: %.*s\n", token.s_len, token.s);
             return 2;
         }
 
@@ -241,17 +241,17 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
         bool is_assign = token.s[token.s_len - 1] == '=';
         int name_len = is_assign? token.s_len - 1: token.s_len;
         if(!check_name(token.s, name_len)){
-            fprintf(stderr, "%s: %i: Can't parse name: %.*s\n", __func__, __LINE__, name_len, token.s);
+            ERR_INFO(); fprintf(stderr, "Can't parse name: %.*s\n", name_len, token.s);
             return 2;
         }else{
             int y = fus_nametable_get_y(serializer->nametable, token.s, token.s_len);
             if(y < 0)return 1;
 
-            fprintf(stderr, "%s: %i: IMPLEMENT VARIABLES PLZ\n", __func__, __LINE__);
+            ERR_INFO(); fprintf(stderr, "IMPLEMENT VARIABLES PLZ\n");
             return 2;
         }
     }else{
-        fprintf(stderr, "%s: %i: Can't parse token: %.*s\n", __func__, __LINE__, token.s_len, token.s);
+        ERR_INFO(); fprintf(stderr, "Can't parse token: %.*s\n", token.s_len, token.s);
         return 2;
     }
     return 0;

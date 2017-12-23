@@ -10,9 +10,9 @@
 
 int parse_color(struct fus_value_t value, SDL_Color *c_ptr){
     int ii[3];
-    if(value.type != FUS_TYPE_ARR){fprintf(stderr, "%s: %i: Expected arr\n", __func__, __LINE__); return 2;}
+    if(value.type != FUS_TYPE_ARR){ERR_INFO(); fprintf(stderr, "Expected arr\n"); return 2;}
     for(int i = 0; i < 3; i++){
-        if(fus_arr_get(value.u.a, i).type != FUS_TYPE_INT){fprintf(stderr, "%s: %i: Expected int\n", __func__, __LINE__); return 2;}
+        if(fus_arr_get(value.u.a, i).type != FUS_TYPE_INT){ERR_INFO(); fprintf(stderr, "Expected int\n"); return 2;}
         ii[i] = fus_arr_get(value.u.a, i).u.i;
     }
     c_ptr->r = ii[0];
@@ -24,9 +24,9 @@ int parse_color(struct fus_value_t value, SDL_Color *c_ptr){
 
 int parse_rect(struct fus_value_t value, SDL_Rect *r_ptr){
     int ii[4];
-    if(value.type != FUS_TYPE_ARR){fprintf(stderr, "%s: %i: Expected arr\n", __func__, __LINE__); return 2;}
+    if(value.type != FUS_TYPE_ARR){ERR_INFO(); fprintf(stderr, "Expected arr\n"); return 2;}
     for(int i = 0; i < 4; i++){
-        if(fus_arr_get(value.u.a, i).type != FUS_TYPE_INT){fprintf(stderr, "%s: %i: Expected int\n", __func__, __LINE__); return 2;}
+        if(fus_arr_get(value.u.a, i).type != FUS_TYPE_INT){ERR_INFO(); fprintf(stderr, "Expected int\n"); return 2;}
         ii[i] = fus_arr_get(value.u.a, i).u.i;
     }
     r_ptr->x = ii[0];
@@ -52,9 +52,9 @@ int test_thing(SDL_Renderer *renderer, const char *code){
     int stack_len = fus_arr_len(stack);
     for(int i = 0; i < stack_len; i++){
         struct fus_value_t value = fus_arr_get(stack, i);
-        if(value.type != FUS_TYPE_ARR){fprintf(stderr, "%s: %i: Expected arr\n", __func__, __LINE__); return 2;}
-        if(fus_arr_len(value.u.a) != 2){fprintf(stderr, "%s: %i: Expected arr len == 2\n", __func__, __LINE__); return 2;}
-        if(fus_arr_get(value.u.a, 0).type != FUS_TYPE_SYM){fprintf(stderr, "%s: %i: Expected sym\n", __func__, __LINE__); return 2;}
+        if(value.type != FUS_TYPE_ARR){ERR_INFO(); fprintf(stderr, "Expected arr\n"); return 2;}
+        if(fus_arr_len(value.u.a) != 2){ERR_INFO(); fprintf(stderr, "Expected arr len == 2\n"); return 2;}
+        if(fus_arr_get(value.u.a, 0).type != FUS_TYPE_SYM){ERR_INFO(); fprintf(stderr, "Expected sym\n"); return 2;}
         int y = fus_arr_get(value.u.a, 0).u.y;
         int setcolor_y = fus_nametable_get_y(vm->nametable, "setcolor", 8);
         int clear_y = fus_nametable_get_y(vm->nametable, "clear", 5);
@@ -69,7 +69,7 @@ int test_thing(SDL_Renderer *renderer, const char *code){
             SDL_Rect r;
             RET_IF_NZ(parse_rect(fus_arr_get(value.u.a, 1), &r));
             SDL_RenderFillRect(renderer, &r);
-        }else{fprintf(stderr, "%s: %i: Unrecognized sym\n", __func__, __LINE__);}
+        }else{ERR_INFO(); fprintf(stderr, "Unrecognized sym\n");}
     }
     SDL_RenderPresent(renderer);
     SDL_Event event;

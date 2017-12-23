@@ -89,7 +89,7 @@ int fus_compiler_push_action(struct fus_compiler_t *compiler, enum fus_action_e 
     int action_stack_effect = action_info->signature_out_len - action_info->signature_in_len;
 
     if(frame->stack_size - action_info->signature_in_len < 0){
-        fprintf(stderr, "%s: %i: Negative stack size\n", __func__, __LINE__);
+        ERR_INFO(); fprintf(stderr, "Negative stack size\n");
         return 2;
     }
 
@@ -162,7 +162,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
         return 3;
     }else if(token.s_len == 5 && strncmp(token.s, "%call", 5) == 0){
         if(compiler->frame->stack_size == 0){
-            fprintf(stderr, "%s: %i: Can't call on an empty stack\n", __func__, __LINE__);
+            ERR_INFO(); fprintf(stderr, "Can't call on an empty stack\n");
             return 2;
         }
         return 4;
@@ -195,7 +195,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(stack_diff)));
             RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_ELSE));
         }else{
-            fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
+            ERR_INFO(); fprintf(stderr, "Can't close block\n");
             return 2;
         }
     }else if(token.s_len == 1 && token.s[0] == '}'){
@@ -219,7 +219,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
             }
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_arr(code)));
         }else{
-            fprintf(stderr, "%s: %i: Can't close block\n", __func__, __LINE__);
+            ERR_INFO(); fprintf(stderr, "Can't close block\n");
             return 2;
         }
     }else if(token.s_len == 1 && token.s[0] == '('){
@@ -235,7 +235,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
         }else if(compiler->frame->type == FUS_COMPILER_FRAME_TYPE_MKARR){
             int arr_len = compiler->frame->stack_size - compiler->frame->parent->stack_size;
             if(arr_len < 0){
-                fprintf(stderr, "%s: %i: Mkarr with len %i (expected: >= 0)\n", __func__, __LINE__, arr_len);
+                ERR_INFO(); fprintf(stderr, "Mkarr with len %i (expected: >= 0)\n", arr_len);
                 return 2;
             }
 
@@ -250,14 +250,14 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_MKARR));
             RET_IF_NZ(fus_compiler_push_value(compiler, fus_value_int(arr_len)));
         }else{
-            fprintf(stderr, "%s: %i: Can't close scope\n", __func__, __LINE__);
+            ERR_INFO(); fprintf(stderr, "Can't close scope\n");
             return 2;
         }
     }else if(token.s_len == 1 && token.s[0] == '['){
         RET_IF_NZ(fus_compiler_push_frame(compiler, FUS_COMPILER_FRAME_TYPE_MKLAMBDA));
     }else if(token.s_len == 1 && token.s[0] == ']'){
         if(compiler->frame->parent == NULL || compiler->frame->type != FUS_COMPILER_FRAME_TYPE_MKLAMBDA){
-            fprintf(stderr, "%s: %i: Can't close lambda\n", __func__, __LINE__);
+            ERR_INFO(); fprintf(stderr, "Can't close lambda\n");
             return 2;
         }else if(compiler->frame->stack_size != 1){
             fprintf(stderr, "%s: %i: Finished lambda with stack size %i (expected: 1)\n", __func__, __LINE__,
@@ -273,7 +273,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
         char *s;
         RET_IF_NZ(parse_str(token.s, token.s_len, &s));
         if(s == NULL){
-            fprintf(stderr, "%s: %i: Can't parse str: %.*s\n", __func__, __LINE__, token.s_len, token.s);
+            ERR_INFO(); fprintf(stderr, "Can't parse str: %.*s\n", token.s_len, token.s);
             return 2;
         }else{
             struct fus_str_t *ss = fus_str_create(s, true);
@@ -285,7 +285,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
     }else if(isdigit(token.s[0]) || (token.s_len >= 2 && (token.s[0] == '-' || token.s[0] == '+') && isdigit(token.s[1]))){
         int i;
         if(parse_int(token.s, token.s_len, &i)){
-            fprintf(stderr, "%s: %i: Can't parse int: %.*s\n", __func__, __LINE__, token.s_len, token.s);
+            ERR_INFO(); fprintf(stderr, "Can't parse int: %.*s\n", token.s_len, token.s);
             return 2;
         }else{
             RET_IF_NZ(fus_compiler_push_action(compiler, FUS_ACTION_LITERAL));
@@ -293,7 +293,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
         }
     }else if(isnamechar(token.s[0])){
         if(!check_name(token.s, token.s_len)){
-            fprintf(stderr, "%s: %i: Can't parse name: %.*s\n", __func__, __LINE__, token.s_len, token.s);
+            ERR_INFO(); fprintf(stderr, "Can't parse name: %.*s\n", token.s_len, token.s);
             return 2;
         }else{
             int y = fus_nametable_get_y(compiler->nametable, token.s, token.s_len);
@@ -304,7 +304,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
         }
     }else if(token.s_len >= 2 && token.s[0] == '=' && isnamechar(token.s[1])){
         if(!check_name(token.s+1, token.s_len-1)){
-            fprintf(stderr, "%s: %i: Can't parse name: %.*s\n", __func__, __LINE__, token.s_len, token.s);
+            ERR_INFO(); fprintf(stderr, "Can't parse name: %.*s\n", token.s_len, token.s);
             return 2;
         }else{
             int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
@@ -315,7 +315,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
         }
     }else if(token.s_len >= 2 && token.s[0] == '`' && isnamechar(token.s[1])){
         if(!check_name(token.s+1, token.s_len-1)){
-            fprintf(stderr, "%s: %i: Can't parse name: %.*s\n", __func__, __LINE__, token.s_len, token.s);
+            ERR_INFO(); fprintf(stderr, "Can't parse name: %.*s\n", token.s_len, token.s);
             return 2;
         }else{
             int y = fus_nametable_get_y(compiler->nametable, token.s+1, token.s_len-1);
@@ -356,7 +356,7 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
             }
         }
         if(!found){
-            fprintf(stderr, "%s: %i: Can't parse token: %.*s\n", __func__, __LINE__, token.s_len, token.s);
+            ERR_INFO(); fprintf(stderr, "Can't parse token: %.*s\n", token.s_len, token.s);
             return 2;
         }else{
             RET_IF_NZ(fus_compiler_push_action(compiler, action_info_index));

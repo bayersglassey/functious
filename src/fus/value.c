@@ -221,10 +221,11 @@ void fus_value_repr_atom(FILE *f, struct fus_value_t value, struct fus_nametable
             struct fus_str_t *s = value.u.s;
             fprintf(f, "\"");
             if(s != NULL){
-                fprintf(f, "<%i>", s->header.refcount);
+                // fprintf(f, "<%i>", s->header.refcount);
                 fprintf(f, "%s", s->s);
             }
             fprintf(f, "\"");
+            break;
         }
         case FUS_TYPE_FUN:
         case FUS_TYPE_ARR:

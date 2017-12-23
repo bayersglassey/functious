@@ -34,6 +34,7 @@ int fus_serializer_push_frame(struct fus_serializer_t *serializer, int type);
 int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_value_t *value_ptr);
 
 int fus_serializer_push_value(struct fus_serializer_t *serializer, struct fus_value_t value);
+void fus_serializer_print_lineinfo(FILE *f, struct fus_serializer_t *serializer);
 
 bool fus_serializer_is_empty(struct fus_serializer_t *serializer);
 void fus_serializer_load(struct fus_serializer_t *serializer, const char *s);

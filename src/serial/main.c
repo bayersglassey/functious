@@ -27,17 +27,17 @@ int main(int n_args, char *args[]){
             char *s = load_file(filename);
             if(s == NULL)return 1;
             fus_serializer_load(serializer, s);
+            RET_IF_NZ(fus_serializer_serialize(serializer));
             free(s);
         }else if(strcmp(args[i], "-c") == 0){
             i++;
             char *s = args[i];
             fus_serializer_load(serializer, s);
+            RET_IF_NZ(fus_serializer_serialize(serializer));
         }else{
             printf("Unrecognized option: %s\n", args[i]); return 2;
         }
     }
-
-    RET_IF_NZ(fus_serializer_serialize(serializer));
 
     struct fus_value_t value;
     RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));

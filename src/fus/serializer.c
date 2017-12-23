@@ -56,6 +56,7 @@ int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_val
                 int n_values = fus_arr_len(values);
                 if(n_values != 1){
                     fprintf(stderr, "%s: %i: Paren with %i values (should be 1)\n", __func__, __LINE__, n_values);
+                    fus_serializer_print_lineinfo(stderr, serializer);
                     return 2;
                 }
                 *value_ptr = fus_arr_get_first(values);
@@ -94,6 +95,11 @@ int fus_serializer_push_value(struct fus_serializer_t *serializer, struct fus_va
     struct fus_serializer_frame_t *frame = serializer->frame;
     RET_IF_NZ(fus_arr_push_r(frame->values, value));
     return 0;
+}
+
+void fus_serializer_print_lineinfo(FILE *f, struct fus_serializer_t *serializer){
+    struct fus_stream_t *stream = &serializer->stream;
+    fprintf(f, "@ %i, %i\n", stream->row, stream->col);
 }
 
 

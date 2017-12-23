@@ -3,12 +3,17 @@ Dec 21
 ------
 
 Add an ERR_LOG() macro or something, all this fprintf(stderr, "%s: %i: ...") stuff is killing me
+UPDATE: do not do this, C is garbage, stay the hell away from __VA_ARGS__
 
 fus_serializer_pop_frame needs to check that e.g. objs are in proper form (sym, value, sym, value, ...)
 
 repr for code is just '(...)
 Make a generic repr, which accepts start/end text.
 -- repr.[ch]
+....even better: make a generic traverser, which builds a tree, with pointers like:
+    next_depth_first
+    next_breadth_first
+..ok, there is walk.[ch] now, but it doesn't yet find LCDs
 
 
 Dec 14

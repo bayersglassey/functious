@@ -39,6 +39,11 @@ int main(int n_args, char *args[]){
         }
     }
 
+    if(serializer->frame->parent != NULL){
+        ERR_INFO(); fprintf(stderr, "Unclosed block\n"); return 2;
+        return 2;
+    }
+
     struct fus_value_t value;
     RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
     printf("REPR: "); fus_value_repr(stdout, value, nametable, action_infos, 0); printf("\n");

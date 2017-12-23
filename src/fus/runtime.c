@@ -12,7 +12,6 @@
 #include "value.h"
 #include "arr.h"
 #include "obj.h"
-#include "fun.h"
 #include "runtime.h"
 #include "action_info.h"
 
@@ -27,11 +26,11 @@ void debug_print(struct fus_runtime_t *runtime, const char *msg, bool newline){
         if(msg != NULL)printf("~~~ %s\n", msg);
 
         printf("~ CODE: ");
-        fus_fun_code_repr(stdout, runtime->action_infos, runtime->nametable, fus_runtime_frame_get_code(runtime->frame), "{", "}", 0, 0, true);
+        fus_value_repr(stdout, fus_value_code(fus_runtime_frame_get_code(runtime->frame)), runtime->nametable, runtime->action_infos, 0);
         printf("\n");
 
         printf("~ STACK: ");
-        fus_arr_repr(stdout, runtime->action_infos, runtime->nametable, runtime->frame->stack, 0, 0, true);
+        fus_value_repr(stdout, fus_value_arr(runtime->frame->stack), runtime->nametable, runtime->action_infos, 0);
         printf("\n");
     }
 }
@@ -157,7 +156,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
         for(int i = 0; i < signature_in_len; i++){
             struct fus_value_t value = fus_arr_get(stack, stack_len - signature_in_len + i);
             if(runtime->debug_print_step){
-                printf("~  %i: ", i); fus_value_repr(stdout, runtime->action_infos, runtime->nametable, value, 0, 0, true); printf("\n");
+                printf("~  %i: ", i); fus_value_repr(stdout, value, runtime->nametable, runtime->action_infos, 0); printf("\n");
             }
             ins[i] = value;
         }
@@ -189,7 +188,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
                 value = fus_value(type);
             }
             if(runtime->debug_print_step){
-                printf("~  %c: ", c); fus_value_repr(stdout, runtime->action_infos, runtime->nametable, value, 0, 0, true); printf("\n");
+                printf("~  %c: ", c); fus_value_repr(stdout, value, runtime->nametable, runtime->action_infos, 0); printf("\n");
             }
             outs[i] = value;
             fus_value_attach(value, 1);
@@ -207,7 +206,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
         if(runtime->debug_print_step){printf("~ DETACHING INS:\n");}
         for(int i = 0; i < signature_in_len; i++){
             if(runtime->debug_print_step){
-                printf("~  %i: ", i); fus_value_repr(stdout, runtime->action_infos, runtime->nametable, ins[i], 0, 0, true); printf("\n");
+                printf("~  %i: ", i); fus_value_repr(stdout, ins[0], runtime->nametable, runtime->action_infos, 0); printf("\n");
             }
             fus_value_detach(ins[i], 1, true);
         }
@@ -240,15 +239,6 @@ int fus_runtime_run(struct fus_runtime_t *runtime){
     struct fus_runtime_frame_t *frame = runtime->frame;
     struct fus_arr_t *code = fus_runtime_frame_get_code(frame);
     int code_len = fus_arr_len(code);
-
-    /*
-    printf("RUNNING CODE: ");
-    for(int i = 0; i < code_len; i++){
-        fus_value_repr(stdout, runtime->action_infos, runtime->nametable, fus_arr_get(code, i), 0, 0, true);
-        printf(" ");
-    }
-    printf("\n");
-    */
 
     while(1){
         struct fus_runtime_frame_t *frame = runtime->frame;

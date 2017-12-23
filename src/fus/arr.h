@@ -6,8 +6,6 @@
 
 #include "value.h"
 #include "value_header.h"
-#include "nametable.h"
-#include "action_info.h"
 
 struct fus_arr_t;
 
@@ -17,17 +15,6 @@ void fus_arr_attach(struct fus_arr_t *a, int refcount);
 bool fus_arr_detach(struct fus_arr_t *a, int refcount, bool free_if_no_refs);
 int fus_arr_mkunique(struct fus_arr_t **a_ptr);
 struct fus_arr_t *fus_arr_create(int n);
-
-struct fus_action_info_t;
-void fus_arr_repr_inner(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
-    struct fus_arr_t *a, int indent, int depth, bool is_fusb
-);
-void fus_arr_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
-    struct fus_arr_t *a, int indent, int depth, bool is_fusb
-);
-void fus_arr_repr_signature(FILE *f, struct fus_arr_t *a);
-
-
 
 int fus_arr_len(struct fus_arr_t *a);
 struct fus_value_t fus_arr_get(struct fus_arr_t *a, int i);

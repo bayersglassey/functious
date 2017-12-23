@@ -14,6 +14,9 @@
 
 #define FUS_TAG_NONE -1
 
+struct fus_action_info_t;
+struct fus_nametable_t;
+
 
 /*******************
  * STRUCTS & ENUMS *
@@ -84,9 +87,8 @@ struct fus_value_t fus_value(enum fus_type_e type);
 struct fus_value_header_t *fus_value_get_header(struct fus_value_t value);
 void fus_value_attach(struct fus_value_t value, int refcount);
 bool fus_value_detach(struct fus_value_t value, int refcount, bool free_if_no_refs);
-void fus_value_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_value_t value, int indent, int depth, bool is_fusb);
 void fus_value_repr_atom(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos);
-void fus_value_repr_full(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos);
+void fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos, int indent);
 
 
 /* value constructors */
@@ -104,12 +106,6 @@ struct fus_value_t fus_value_int(int i);
 struct fus_value_t fus_value_action(enum fus_action_e i);
 struct fus_value_t fus_value_sym(int y);
 struct fus_value_t fus_value_void();
-
-
-/* repr utils */
-void fus_repr_tabs(FILE *f, int indent, int depth);
-void fus_repr_break(FILE *f, int indent, int depth);
-void fus_repr_separator(FILE *f, int indent, int depth);
 
 
 #endif

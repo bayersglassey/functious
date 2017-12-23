@@ -3,8 +3,6 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "nametable.h"
-#include "action_info.h"
 #include "str.h"
 #include "value.h"
 #include "value_header.h"
@@ -72,16 +70,6 @@ struct fus_str_t *fus_str_create(char *s, bool dup){
     }
 
     return ss;
-}
-
-
-void fus_str_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable, struct fus_str_t *s, int indent, int depth, bool is_fusb){
-    fprintf(f, "\"");
-    if(s != NULL){
-        fprintf(f, "<%i>", s->header.refcount);
-        fprintf(f, "%s", s->s);
-    }
-    fprintf(f, "\"");
 }
 
 

@@ -273,14 +273,14 @@ int fus_action_callback_obj_set(struct fus_runtime_t *runtime, struct fus_value_
 }
 
 int fus_action_callback_print(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
-    fus_value_repr(stdout, runtime->action_infos, runtime->nametable, ins[0], 2, 0, true); printf("\n");
+    fus_value_repr(stdout, ins[0], runtime->nametable, runtime->action_infos, 2); printf("\n");
     return 0;
 }
 int fus_action_callback_print_stack(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     int stack_len = fus_arr_len(runtime->frame->stack);
     for(int i = 0; i < stack_len; i++){
         struct fus_value_t value = fus_arr_get(runtime->frame->stack, i);
-        fus_value_repr(stdout, runtime->action_infos, runtime->nametable, value, 2, 0, true); printf("\n");
+        fus_value_repr(stdout, value, runtime->nametable, runtime->action_infos, 2); printf("\n");
     }
     return 0;
 }

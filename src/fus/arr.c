@@ -4,8 +4,6 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "nametable.h"
-#include "action_info.h"
 #include "arr.h"
 #include "value.h"
 #include "value_header.h"
@@ -98,39 +96,6 @@ struct fus_arr_t *fus_arr_create(int n){
         return NULL;
     }
     return a;
-}
-
-
-void fus_arr_repr_inner(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
-    struct fus_arr_t *a, int indent, int depth, bool is_fusb
-){
-    if(a != NULL){
-        fprintf(f, "#%i ", a->header.refcount);
-        for(int i = a->values_start; i < a->values_end; i++){
-            if(i == a->values_start)fus_repr_break(f, indent, depth);
-            else fus_repr_separator(f, indent, depth);
-            fus_value_repr(f, action_infos, nametable, a->values[i], indent, depth, is_fusb);
-        }
-        if(a->values_end - a->values_start > 0)fus_repr_break(f, indent, depth);
-    }
-}
-void fus_arr_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
-    struct fus_arr_t *a, int indent, int depth, bool is_fusb
-){
-    fprintf(f, is_fusb? "'(": "'(");
-
-    fus_arr_repr_inner(f, action_infos, nametable, a, indent, depth+1, is_fusb);
-
-    fus_repr_tabs(f, indent, depth);
-    fprintf(f, is_fusb? ")": ")");
-}
-
-void fus_arr_repr_signature(FILE *f, struct fus_arr_t *a){
-    printf("'(");
-    for(int i = a->values_start; i < a->values_end; i++){
-        printf("%c", fus_type_to_c(a->values[i].type));
-    }
-    printf(")");
 }
 
 

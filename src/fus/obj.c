@@ -82,30 +82,3 @@ int fus_obj_set_sym(struct fus_arr_t *a, int *i, int y, struct fus_value_t value
 
 }
 
-
-void fus_obj_repr_inner(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
-    struct fus_arr_t *a, int indent, int depth, bool is_fusb
-){
-    if(a != NULL){
-        fprintf(f, "#%i ", a->header.refcount);
-        for(int i = a->values_start; i < a->values_end; i+=2){
-            if(i == a->values_start)fus_repr_break(f, indent, depth);
-            else fus_repr_separator(f, indent, depth);
-            fus_value_repr(f, action_infos, nametable, a->values[i+1], indent, depth, is_fusb);
-            const char *name = fus_nametable_get_name(nametable, a->values[i].u.y);
-            fprintf(f, " =.%s", name);
-        }
-        if(a->values_end - a->values_start > 0)fus_repr_break(f, indent, depth);
-    }
-}
-
-void fus_obj_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable,
-    struct fus_arr_t *a, int indent, int depth, bool is_fusb
-){
-    fprintf(f, is_fusb? "($": "$(");
-
-    fus_obj_repr_inner(f, action_infos, nametable, a, indent, depth+1, is_fusb);
-
-    fus_repr_tabs(f, indent, depth);
-    fprintf(f, is_fusb? ")": ")");
-}

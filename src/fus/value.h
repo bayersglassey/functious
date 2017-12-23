@@ -6,6 +6,7 @@
 
 #include "nametable.h"
 #include "action_info.h"
+
 #include "str.h"
 #include "arr.h"
 #include "obj.h"
@@ -30,9 +31,6 @@ enum fus_action_e;
 /* maps chars to FUS_TYPE_ ints */
 #define FUS_TYPE_SIGNATURE "vbiysfaeocx"
 
-struct fus_str_t;
-struct fus_arr_t;
-
 struct fus_value_t {
     enum fus_type_e type;
     int tag;
@@ -43,6 +41,24 @@ struct fus_value_t {
         struct fus_str_t *s;
         struct fus_arr_t *a;
     } u;
+};
+
+struct fus_str_t {
+    struct fus_value_header_t header;
+    int start;
+    int end;
+    char *s;
+};
+
+struct fus_arr_t {
+    struct fus_value_header_t header;
+    int values_size;
+    int values_start;
+    int values_end;
+    struct fus_value_t *values;
+
+    struct fus_value_t walk_parent;
+    int walk_child_i;
 };
 
 

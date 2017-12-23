@@ -3,17 +3,13 @@
 
 #include <stdbool.h>
 
+#include "value.h"
 #include "value_header.h"
 #include "nametable.h"
 #include "action_info.h"
 
-struct fus_str_t {
-    struct fus_value_header_t header;
-    int start;
-    int end;
-    char *s;
-};
 
+struct fus_str_t;
 
 void fus_str_init(struct fus_str_t *s);
 void fus_str_cleanup(struct fus_str_t *s);

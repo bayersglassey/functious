@@ -4,18 +4,12 @@
 #include <stdio.h>
 #include <stdbool.h>
 
+#include "value.h"
 #include "value_header.h"
 #include "nametable.h"
 #include "action_info.h"
 
-
-struct fus_arr_t {
-    struct fus_value_header_t header;
-    int values_size;
-    int values_start;
-    int values_end;
-    struct fus_value_t *values;
-};
+struct fus_arr_t;
 
 void fus_arr_init(struct fus_arr_t *a);
 void fus_arr_cleanup(struct fus_arr_t *a);

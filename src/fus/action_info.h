@@ -7,6 +7,8 @@
 #include "runtime.h"
 #include "value.h"
 
+struct fus_value_t;
+
 
 enum fus_action_e {
     FUS_ACTION_NONE,

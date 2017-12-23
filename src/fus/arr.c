@@ -23,6 +23,9 @@ void fus_arr_init(struct fus_arr_t *a){
     a->values_start = 0;
     a->values_end = 0;
     a->values = NULL;
+
+    a->walk_parent = fus_value_void();
+    a->walk_child_i = 0;
 }
 
 void fus_arr_cleanup(struct fus_arr_t *a){

@@ -1,0 +1,77 @@
+
+#include <stdbool.h>
+#include <stdio.h>
+
+#include "fus/walk.h"
+#include "fus/value.h"
+
+
+
+struct fus_walk_t fus_walk_start(struct fus_value_t value){
+    return fus_walk_enter(value, 0, fus_value_void());
+}
+
+struct fus_walk_t fus_walk_enter(struct fus_value_t value, int depth, struct fus_value_t parent){
+    struct fus_walk_t walk;
+    walk.depth = depth;
+    walk.value = value;
+    walk.parent = parent;
+    if(
+        (
+            value.type == FUS_TYPE_FUN ||
+            value.type == FUS_TYPE_ARR ||
+            value.type == FUS_TYPE_ERR ||
+            value.type == FUS_TYPE_OBJ ||
+            value.type == FUS_TYPE_CODE
+        ) && fus_arr_len(value.u.a) > 0
+    ){
+        value.u.a->walk_child_i = 0;
+        value.u.a->walk_parent = parent;
+        walk.state = FUS_WALK_STATE_OPEN;
+    }else{
+        walk.state = FUS_WALK_STATE_ATOM;
+    }
+    return walk;
+}
+
+struct fus_walk_t fus_walk_next(struct fus_walk_t walk){
+    if(walk.state == FUS_WALK_STATE_OPEN){
+        /* Walk to first child */
+        struct fus_value_t parent = walk.value;
+        struct fus_value_t child = fus_arr_get_first(walk.value.u.a);
+        walk = fus_walk_enter(child, walk.depth + 1, parent);
+    }else if(walk.state == FUS_WALK_STATE_ATOM || walk.state == FUS_WALK_STATE_CLOSE){
+        /* Attempt to return to parent */
+        struct fus_value_t parent = walk.parent;
+        if(parent.type == FUS_TYPE_VOID){
+            /* No parent, end walk */
+            walk.value = parent;
+            walk.state = FUS_WALK_STATE_DONE;
+        }else{
+            struct fus_arr_t *a = parent.u.a;
+            int a_len = fus_arr_len(a);
+            a->walk_child_i++;
+            if(a->walk_child_i >= a_len){
+                /* Parent has no more children, so close it */
+                walk.value = parent;
+                walk.parent = a->walk_parent;
+                walk.state = FUS_WALK_STATE_CLOSE;
+                walk.depth--;
+
+                /* Reset parent's walk-related stuff */
+                a->walk_child_i = 0;
+                a->walk_parent = fus_value_void();
+            }else{
+                /* Walk to parent's next child */
+                struct fus_value_t child = fus_arr_get(a, a->walk_child_i);
+                walk = fus_walk_enter(child, walk.depth, parent);
+            }
+        }
+    }else{
+        /* Shouldn't really happen... presumably it's already DONE?.. */
+        fprintf(stderr, "%s: %i: No next walk from state %i\n", __func__, __LINE__, walk.state);
+        walk.state = FUS_WALK_STATE_DONE;
+    }
+    return walk;
+}
+

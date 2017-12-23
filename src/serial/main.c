@@ -7,6 +7,24 @@
 #include "fus/serializer.h"
 #include "fus/nametable.h"
 #include "fus/action_info.h"
+#include "fus/walk.h"
+
+
+void repr(struct fus_value_t value){
+    struct fus_walk_t walk = fus_walk_start(value);
+    printf("REPR:\n");
+    while(walk.state != FUS_WALK_STATE_DONE){
+        for(int i = 0; i < walk.depth + 1; i++)printf("  ");
+        if(walk.state == FUS_WALK_STATE_OPEN){
+            printf("(\n");
+        }else if(walk.state == FUS_WALK_STATE_CLOSE){
+            printf(")\n");
+        }else{
+            printf("x\n");
+        }
+        walk = fus_walk_next(walk);
+    }
+}
 
 
 int main(int n_args, char *args[]){
@@ -40,6 +58,8 @@ int main(int n_args, char *args[]){
     struct fus_value_t value;
     RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
     printf("GOT: "); fus_value_repr(stdout, action_infos, nametable, value, 0, 0, true); printf("\n");
+
+    repr(value);
 
     printf("OK!\n");
     return 0;

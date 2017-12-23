@@ -7,6 +7,7 @@
 #include "nametable.h"
 #include "action_info.h"
 #include "value.h"
+#include "walk.h"
 #include "str.h"
 #include "arr.h"
 #include "obj.h"
@@ -31,6 +32,16 @@ int fus_type_to_c(enum fus_type_e type){
 }
 
 
+const char *FUS_TYPE_TXT_OPEN[FUS_TYPES] = {
+    "", "", "", "",
+    "", "[", "'(", "%err(", "$(",
+    "{", ""
+};
+const char *FUS_TYPE_TXT_CLOSE[FUS_TYPES] = {
+    "", "", "", "",
+    "", "]", ")", ")", ")",
+    "}", ""
+};
 
 
 /* General methods */
@@ -244,4 +255,64 @@ void fus_value_repr(FILE *f, struct fus_action_info_t *action_infos, struct fus_
         fprintf(f, " :%s", name);
     }
 }
+
+void fus_value_repr_atom(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos){
+    if(value.tag != FUS_TAG_NONE){
+        const char *name = fus_nametable_get_name(nametable, value.tag);
+        fprintf(f, "%s: ", name);
+    }
+    switch(value.type){
+        case FUS_TYPE_STR: {
+            struct fus_str_t *s = value.u.s;
+            fprintf(f, "\"");
+            if(s != NULL){
+                fprintf(f, "<%i>", s->header.refcount);
+                fprintf(f, "%s", s->s);
+            }
+            fprintf(f, "\"");
+        }
+        case FUS_TYPE_FUN:
+        case FUS_TYPE_ARR:
+        case FUS_TYPE_ERR:
+        case FUS_TYPE_OBJ:
+        case FUS_TYPE_CODE:
+            fprintf(f, "%s%s%s", FUS_TYPE_TXT_OPEN[value.type], fus_arr_len(value.u.a) > 0? "...": "", FUS_TYPE_TXT_CLOSE[value.type]);
+            break;
+        case FUS_TYPE_VOID: fprintf(f, "%s", "%void"); break;
+        case FUS_TYPE_BOOL: fprintf(f, "%s", value.u.b? "%true": "%false"); break;
+        case FUS_TYPE_INT: fprintf(f, "%i", value.u.i); break;
+        case FUS_TYPE_ACTION: fprintf(f, "<ACTION %i>", value.u.i); break;
+        case FUS_TYPE_SYM: fprintf(f, "`%s", fus_nametable_get_name(nametable, value.u.y)); break;
+        default: fprintf(f, "<UNKNOWN: %i>", value.type); break;
+    }
+}
+
+void fus_value_repr_full(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos){
+    struct fus_walk_t walk = fus_walk_start(value);
+
+    while(walk.state != FUS_WALK_STATE_DONE){
+        for(int i = 0; i < walk.depth; i++)fprintf(f, "  ");
+
+        if(walk.parent.type == FUS_TYPE_OBJ && walk.parent.u.a->walk_child_i % 2 == 0){
+            fus_value_repr_atom(f, walk.value, nametable, action_infos);
+            walk = fus_walk_next(walk);
+            fprintf(f, " ");
+        }
+
+        if(walk.state == FUS_WALK_STATE_OPEN){
+            fprintf(f, "%s\n", FUS_TYPE_TXT_OPEN[walk.value.type]);
+            for(int i = 0; i < walk.depth + 1; i++)fprintf(f, "  ");
+            fprintf(f, "#refcount=%i", walk.value.u.a->header.refcount);
+        }else if(walk.state == FUS_WALK_STATE_CLOSE){
+            fprintf(f, "%s", FUS_TYPE_TXT_CLOSE[walk.value.type]);
+        }else{
+            fus_value_repr_atom(f, walk.value, nametable, action_infos);
+        }
+
+        walk = fus_walk_next(walk);
+
+        if(walk.state != FUS_WALK_STATE_DONE)fprintf(f, "\n");
+    }
+}
+
 

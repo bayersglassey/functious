@@ -76,7 +76,7 @@ struct fus_walk_t fus_walk_next(struct fus_walk_t walk){
         }
     }else{
         /* Shouldn't really happen... presumably it's already DONE?.. */
-        ERR_INFO(); fprintf(stderr, "No next walk from state %i\n", walk.state);
+        ERR_INFO(); fprintf(stderr, "No next walk from state %i%s\n", walk.state, walk.state == FUS_WALK_STATE_DONE? " (DONE)": "");
         walk.state = FUS_WALK_STATE_DONE;
     }
     return walk;

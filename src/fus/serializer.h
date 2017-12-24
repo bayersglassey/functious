@@ -26,6 +26,7 @@ struct fus_serializer_frame_t {
     int type;
     struct fus_serializer_frame_t *parent;
     struct fus_arr_t *values;
+    struct fus_arr_t *vars;
 };
 
 

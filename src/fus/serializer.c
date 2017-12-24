@@ -38,8 +38,11 @@ int fus_serializer_push_frame(struct fus_serializer_t *serializer, int type){
 
     new_frame->values = fus_arr_create(0);
     if(new_frame->values == NULL)return 1;
-
     fus_arr_attach(new_frame->values, 1);
+
+    new_frame->vars = fus_arr_create(0);
+    if(new_frame->vars == NULL)return 1;
+    fus_arr_attach(new_frame->vars, 1);
 
     serializer->frame = new_frame;
     return 0;
@@ -88,6 +91,8 @@ int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_val
         fus_arr_detach(frame->values, 1, false);
     } else fus_arr_detach(frame->values, 1, true);
 
+    fus_arr_detach(frame->vars, 1, true);
+
     return 0;
 }
 
@@ -99,7 +104,19 @@ int fus_serializer_push_value(struct fus_serializer_t *serializer, struct fus_va
 
 void fus_serializer_print_lineinfo(FILE *f, struct fus_serializer_t *serializer){
     struct fus_stream_t *stream = &serializer->stream;
-    fprintf(f, "row=%i, col=%i: ", stream->row, stream->col);
+    fprintf(f, "row=%i, col=%i: ", stream->row+1, stream->col+1);
+}
+
+int fus_serializer_get_var(struct fus_serializer_t *serializer, int y, struct fus_value_t *value_ptr){
+    struct fus_serializer_frame_t *frame = serializer->frame;
+    while(frame != NULL){
+        if(fus_obj_get_sym(frame->vars, NULL, y, value_ptr) == 0){
+            return 0;
+        }
+        frame = frame->parent;
+    }
+    SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Could not find name %i\n", y);
+    return 2;
 }
 
 
@@ -237,18 +254,34 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
         }
 
         RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_action(action_info_index)));
+    }else if(token.s_len >= 2 && token.s[0] == '=' && isnamechar(token.s[1])){
+        if(!check_name(token.s + 1, token.s_len - 1)){
+            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Can't parse name: %.*s\n", token.s_len - 1, token.s + 1);
+            return 2;
+        }else{
+            int y = fus_nametable_get_y(serializer->nametable, token.s + 1, token.s_len - 1);
+            if(y < 0)return 1;
+
+            struct fus_arr_t *values = serializer->frame->values;
+            struct fus_arr_t *vars = serializer->frame->vars;
+
+            struct fus_value_t value;
+            RET_IF_NZ(fus_arr_pop_r(values, &value));
+            RET_IF_NZ(fus_obj_set_sym(vars, NULL, y, value));
+        }
     }else if(isnamechar(token.s[0])){
-        bool is_assign = token.s[token.s_len - 1] == '=';
-        int name_len = is_assign? token.s_len - 1: token.s_len;
-        if(!check_name(token.s, name_len)){
-            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Can't parse name: %.*s\n", name_len, token.s);
+        if(!check_name(token.s, token.s_len)){
+            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Can't parse name: %.*s\n", token.s_len, token.s);
             return 2;
         }else{
             int y = fus_nametable_get_y(serializer->nametable, token.s, token.s_len);
             if(y < 0)return 1;
 
-            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "IMPLEMENT VARIABLES PLZ\n");
-            return 2;
+            struct fus_value_t value;
+            RET_IF_NZ(fus_serializer_get_var(serializer, y, &value));
+
+            struct fus_arr_t *values = serializer->frame->values;
+            RET_IF_NZ(fus_arr_push_r(values, value));
         }
     }else{
         SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Can't parse token: %.*s\n", token.s_len, token.s);

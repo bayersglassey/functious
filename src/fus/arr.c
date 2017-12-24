@@ -128,12 +128,12 @@ int fus_arr_resize_values(struct fus_arr_t *a, int new_values_size){
     return 0;
 }
 
-int fus_arr_resize_values_start(struct fus_arr_t *a, int new_values_start, bool detach_on_shrink){
+int fus_arr_resize_values_start(struct fus_arr_t *a, int new_values_start, bool free_if_no_refs){
     int diff = new_values_start - a->values_start;
 
-    if(detach_on_shrink && diff > 0){
+    if(diff > 0){
         for(int i = a->values_start; i < new_values_start; i++){
-            fus_value_detach(a->values[i], 1, true);
+            fus_value_detach(a->values[i], 1, free_if_no_refs);
         }
     }
 
@@ -171,12 +171,12 @@ int fus_arr_resize_values_start(struct fus_arr_t *a, int new_values_start, bool 
     return 0;
 }
 
-int fus_arr_resize_values_end(struct fus_arr_t *a, int new_values_end, bool detach_on_shrink){
+int fus_arr_resize_values_end(struct fus_arr_t *a, int new_values_end, bool free_if_no_refs){
     int diff = new_values_end - a->values_end;
 
-    if(detach_on_shrink && diff < 0){
+    if(diff < 0){
         for(int i = new_values_end; i < a->values_end; i++){
-            fus_value_detach(a->values[i], 1, true);
+            fus_value_detach(a->values[i], 1, free_if_no_refs);
         }
     }
 
@@ -236,7 +236,7 @@ int fus_arr_push_l(struct fus_arr_t *a, struct fus_value_t value){
 
 int fus_arr_pop_l(struct fus_arr_t *a, struct fus_value_t *value_ptr){
     if(value_ptr != NULL)*value_ptr = fus_arr_get(a, 0);
-    RET_IF_NZ(fus_arr_resize_values_start(a, a->values_start+1, true));
+    RET_IF_NZ(fus_arr_resize_values_start(a, a->values_start+1, value_ptr == NULL));
     return 0;
 }
 
@@ -246,7 +246,7 @@ int fus_arr_pop_l_many(struct fus_arr_t *a, struct fus_value_t *values_ptr, int 
             values_ptr[i] = fus_arr_get(a, i);
         }
     }
-    RET_IF_NZ(fus_arr_resize_values_start(a, a->values_start+n, true));
+    RET_IF_NZ(fus_arr_resize_values_start(a, a->values_start+n, values_ptr == NULL));
     return 0;
 }
 
@@ -268,12 +268,12 @@ int fus_arr_push_r_many(struct fus_arr_t *a, struct fus_value_t value, int n){
 
 int fus_arr_pop_r(struct fus_arr_t *a, struct fus_value_t *value_ptr){
     if(value_ptr != NULL)*value_ptr = fus_arr_get(a, a->values_end - a->values_start - 1);
-    if(fus_arr_resize_values_end(a, a->values_end-1, true))return 1;
+    if(fus_arr_resize_values_end(a, a->values_end-1, value_ptr == NULL))return 1;
     return 0;
 }
 
-int fus_arr_resize(struct fus_arr_t *a, int new_len, bool detach_on_shrink){
-    return fus_arr_resize_values_end(a, a->values_start + new_len, detach_on_shrink);
+int fus_arr_resize(struct fus_arr_t *a, int new_len, bool free_if_no_refs){
+    return fus_arr_resize_values_end(a, a->values_start + new_len, free_if_no_refs);
 }
 
 

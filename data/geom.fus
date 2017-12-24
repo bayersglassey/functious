@@ -1,0 +1,38 @@
+
+'(1 0 0 0) =A
+'(0 1 0 0) =B
+'(0 0 1 0) =C
+'(0 0 0 1) =D
+'(1 0 0 1) =AD
+'(`draw `sq `pos A `draw `sq `pos AD `draw `sq `pos D `draw `sq) =sq4
+
+
+# '(
+#     "  +-"
+#     "  | \"
+#     "  |  -+"
+#     "  | / |"
+#     "  +-   \"
+#     "  |     |"
+#     " / \   -+"
+#     "|   | /"
+#     "*---+-"
+# ) =sixth_text
+
+'(255 0 0) =c0
+'(0 255 0) =c1
+'(0 0 255) =c2
+'(
+    `color c0 `draw `tri
+    `pos C
+        `rot 10 `color c1 `draw `sq
+        `rot 1 `color c2 `draw `tri
+) =sixth
+'(
+    `rot  0 `call sixth `rot  1 `call sixth `rot  2 `call sixth
+    `rot  3 `call sixth `rot  4 `call sixth `rot  5 `call sixth
+    `rot  6 `call sixth `rot  7 `call sixth `rot  8 `call sixth
+    `rot  9 `call sixth `rot 10 `call sixth `rot 11 `call sixth
+) =hex
+
+hex

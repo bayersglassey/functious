@@ -1,4 +1,5 @@
 
+
 Dec 23
 ------
 
@@ -6,61 +7,6 @@ Get decent errors (row, col) on the serializer. DONE
 
 Get variables in the serializer & repr (or make a special repr for it)
  - serializer OK
-
-Get C parsers for simple datatypes, supporting deconstruction of tuples & objs:
-    '(iii)      # 3 ints
-    a           # an arr of unspecified content & length
-    $(x:i y:i)  # you get the idea
-    '(yi...)    # popping from array?? That is, this reads out 3 variables: a sym, an int, and an arr (whose start was bumped forward by 2)...
-...this should be a vargsy function like scanf.
-    #include <stdarg.h>
-    int fus_value_scan(struct fus_value_t value, const char *msg, ...){
-        int e = 0;
-        va_list arg;
-        va_start(arg, msg);
-        const char *s = msg;
-        while(*s != '\0'){
-            if(s[0] == 'i'){
-                s++;
-                int *i_ptr = var_arg(arg, int*);
-                *i_ptr = 999;
-            }else if(s[0] == 'b'){
-                s++;
-                bool *b_ptr = var_arg(arg, bool*);
-                *b_ptr = true;
-            }else if(s[0] == 'y'){
-                s++;
-                int *y_ptr = var_arg(arg, int*);
-                *y_ptr = 999;
-            }else if(s[0] == 's'){
-                s++;
-                char **s_ptr = var_arg(arg, char**);
-                *s_ptr = "HALLO";
-            }else if(s[0] == '*'){
-                s++;
-                struct fus_value_t *value_ptr = var_arg(arg, struct fus_value_t*);
-                *value_ptr = ...;
-            }else if(s[0] == 'a'){
-                s++;
-                struct fus_arr_t *a_ptr = var_arg(arg, struct fus_arr_t*);
-                *a_ptr = ...;
-                /* similarly for 'o', 'f', ... */
-            }else if(s[0] == '\'' && s[1] == '('){
-                /* so we need some kind of "callstack"... */
-                s+=2;
-            }else if(s[0] == '\$' && s[1] == '('){
-                s+=2;
-            }else if(s[0] == '\$' && s[1] == ')'){
-                s++;
-            }else{
-                fprintf(stderr, "Unrecognized value structure!\n");
-                e = 2;
-                break;
-            }
-        }
-        va_end(arg);
-        return e;
-    }
 
 
 Dec 21

@@ -61,36 +61,60 @@ int fus_walk_open(struct fus_walk_t *walk){
     return 0;
 }
 
+int fus_walk_close(struct fus_walk_t *walk){
+    struct fus_value_t parent = walk->parent;
+    if(!fus_value_uses_arr(parent)){
+        ERR_INFO(); fprintf(stderr, "Can't close with parent value of type %c\n", fus_type_to_c(parent.type));
+        return 2;
+    }
+    struct fus_arr_t *a = parent.u.a;
+
+    walk->value = parent;
+    walk->parent = a->walk_parent;
+    walk->state = FUS_WALK_STATE_CLOSE;
+    walk->depth--;
+
+    /* Reset parent's walk-related stuff */
+    a->walk_child_i = 0;
+    a->walk_parent = fus_value_void();
+
+    return 0;
+}
+
+int fus_walk_continue(struct fus_walk_t *walk){
+    struct fus_value_t parent = walk->parent;
+    if(!fus_value_uses_arr(parent)){
+        ERR_INFO(); fprintf(stderr, "Can't continue with parent value of type %c\n", fus_type_to_c(parent.type));
+        return 2;
+    }
+
+    struct fus_arr_t *a = parent.u.a;
+    int a_len = fus_arr_len(a);
+    a->walk_child_i++;
+
+    if(a->walk_child_i >= a_len){
+        /* Parent has no more children, so close it */
+        return fus_walk_close(walk);
+    }else{
+        /* Walk to parent's next child */
+        struct fus_value_t child = fus_arr_get(a, a->walk_child_i);
+        *walk = fus_walk_enter(child, walk->depth, parent);
+    }
+    return 0;
+}
+
 int fus_walk_step(struct fus_walk_t *walk){
     if(walk->state == FUS_WALK_STATE_OPEN){
         /* Walk to first child */
         return fus_walk_open(walk);
     }else if(walk->state == FUS_WALK_STATE_ATOM || walk->state == FUS_WALK_STATE_CLOSE){
-        /* Attempt to return to parent */
-        struct fus_value_t parent = walk->parent;
-        if(parent.type == FUS_TYPE_VOID){
+        if(walk->parent.type == FUS_TYPE_VOID){
             /* No parent, end walk */
-            walk->value = parent;
+            walk->value = walk->parent;
             walk->state = FUS_WALK_STATE_DONE;
         }else{
-            struct fus_arr_t *a = parent.u.a;
-            int a_len = fus_arr_len(a);
-            a->walk_child_i++;
-            if(a->walk_child_i >= a_len){
-                /* Parent has no more children, so close it */
-                walk->value = parent;
-                walk->parent = a->walk_parent;
-                walk->state = FUS_WALK_STATE_CLOSE;
-                walk->depth--;
-
-                /* Reset parent's walk-related stuff */
-                a->walk_child_i = 0;
-                a->walk_parent = fus_value_void();
-            }else{
-                /* Walk to parent's next child */
-                struct fus_value_t child = fus_arr_get(a, a->walk_child_i);
-                *walk = fus_walk_enter(child, walk->depth, parent);
-            }
+            /* Continue walking through parent */
+            return fus_walk_continue(walk);
         }
     }else{
         ERR_INFO(); fprintf(stderr, "No next walk from state %i (%s)\n", walk->state, fus_walk_state_name(walk->state));

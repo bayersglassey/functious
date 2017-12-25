@@ -73,22 +73,6 @@ int test_thing(SDL_Renderer *renderer, const char *code){
     return 0;
 }
 
-int test_thing2(SDL_Renderer *renderer){
-    SDL_Event event;
-    bool loop = true;
-    while(loop){
-        SDL_PollEvent(&event);
-        switch(event.type){
-            case SDL_QUIT: loop = false; break;
-            default: break;
-        }
-        SDL_SetRenderDrawColor(renderer, 0x00, 0x00, 0x00, 0x00);
-        SDL_RenderClear(renderer);
-        SDL_RenderPresent(renderer);
-    }
-    return 0;
-}
-
 int main(int n_args, char *args[]){
     int e = 0;
     if(SDL_Init(SDL_INIT_VIDEO)){

@@ -6,33 +6,17 @@
 #include "util/util.h"
 #include "fus/vm.h"
 #include "fus/arr.h"
+#include "fus/value.h"
 
 
 int parse_color(struct fus_value_t value, SDL_Color *c_ptr){
-    int ii[3];
-    if(value.type != FUS_TYPE_ARR){ERR_INFO(); fprintf(stderr, "Expected arr\n"); return 2;}
-    for(int i = 0; i < 3; i++){
-        if(fus_arr_get(value.u.a, i).type != FUS_TYPE_INT){ERR_INFO(); fprintf(stderr, "Expected int\n"); return 2;}
-        ii[i] = fus_arr_get(value.u.a, i).u.i;
-    }
-    c_ptr->r = ii[0];
-    c_ptr->g = ii[1];
-    c_ptr->b = ii[2];
+    RET_IF_NZ(fus_value_scan(value, "'(iii)", &c_ptr->r, &c_ptr->g, &c_ptr->b));
     c_ptr->a = 255;
     return 0;
 }
 
 int parse_rect(struct fus_value_t value, SDL_Rect *r_ptr){
-    int ii[4];
-    if(value.type != FUS_TYPE_ARR){ERR_INFO(); fprintf(stderr, "Expected arr\n"); return 2;}
-    for(int i = 0; i < 4; i++){
-        if(fus_arr_get(value.u.a, i).type != FUS_TYPE_INT){ERR_INFO(); fprintf(stderr, "Expected int\n"); return 2;}
-        ii[i] = fus_arr_get(value.u.a, i).u.i;
-    }
-    r_ptr->x = ii[0];
-    r_ptr->y = ii[1];
-    r_ptr->w = ii[2];
-    r_ptr->h = ii[3];
+    RET_IF_NZ(fus_value_scan(value, "'(iiii)", &r_ptr->x, &r_ptr->y, &r_ptr->w, &r_ptr->h));
     return 0;
 }
 
@@ -52,22 +36,23 @@ int test_thing(SDL_Renderer *renderer, const char *code){
     int stack_len = fus_arr_len(stack);
     for(int i = 0; i < stack_len; i++){
         struct fus_value_t value = fus_arr_get(stack, i);
-        if(value.type != FUS_TYPE_ARR){ERR_INFO(); fprintf(stderr, "Expected arr\n"); return 2;}
-        if(fus_arr_len(value.u.a) != 2){ERR_INFO(); fprintf(stderr, "Expected arr len == 2\n"); return 2;}
-        if(fus_arr_get(value.u.a, 0).type != FUS_TYPE_SYM){ERR_INFO(); fprintf(stderr, "Expected sym\n"); return 2;}
-        int y = fus_arr_get(value.u.a, 0).u.y;
+
+        int y;
+        struct fus_value_t arg_value;
+        RET_IF_NZ(fus_value_scan(value, "'(y*)", &y, &arg_value));
+
         int setcolor_y = fus_nametable_get_y(vm->nametable, "setcolor", 8);
         int clear_y = fus_nametable_get_y(vm->nametable, "clear", 5);
         int fillrect_y = fus_nametable_get_y(vm->nametable, "fillrect", 8);
         if(y == setcolor_y){
             SDL_Color c;
-            RET_IF_NZ(parse_color(fus_arr_get(value.u.a, 1), &c));
+            RET_IF_NZ(parse_color(arg_value, &c));
             SDL_SetRenderDrawColor(renderer, c.r, c.g, c.b, c.a);
         }else if(y == clear_y){
             SDL_RenderClear(renderer);
         }else if(y == fillrect_y){
             SDL_Rect r;
-            RET_IF_NZ(parse_rect(fus_arr_get(value.u.a, 1), &r));
+            RET_IF_NZ(parse_rect(arg_value, &r));
             SDL_RenderFillRect(renderer, &r);
         }else{ERR_INFO(); fprintf(stderr, "Unrecognized sym\n");}
     }

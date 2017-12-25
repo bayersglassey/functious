@@ -8,6 +8,15 @@
 
 
 
+const char *fus_walk_state_name(int state){
+    if(state == FUS_WALK_STATE_ATOM)return "ATOM";
+    if(state == FUS_WALK_STATE_OPEN)return "OPEN";
+    if(state == FUS_WALK_STATE_CLOSE)return "CLOSE";
+    if(state == FUS_WALK_STATE_DONE)return "DONE";
+    return "UNKNOWN";
+}
+
+
 struct fus_walk_t fus_walk_start(struct fus_value_t value){
     return fus_walk_enter(value, 0, fus_value_void());
 }

@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdarg.h>
+#include <ctype.h>
 
 #include "nametable.h"
 #include "action_info.h"
@@ -279,3 +281,60 @@ void fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *n
 }
 
 
+int fus_value_scan(struct fus_value_t value, const char *msg, ...){
+    int e = 0;
+
+    va_list arg;
+    va_start(arg, msg);
+
+    struct fus_walk_t walk = fus_walk_start(value);
+
+    /* ibysaofcx* */
+
+    const char *s = msg;
+    while(*s != '\0'){
+        #define EXPECT_STATE(expected_state) if(walk.state != FUS_WALK_STATE_##expected_state){ \
+            fprintf(stderr, "Walk has state %s, expected %s\n", \
+                fus_walk_state_name(walk.state), fus_walk_state_name(FUS_WALK_STATE_##expected_state)); \
+            e = 2; break; \
+        }
+
+        #define EXPECT_TYPE(expected_type) if(walk.value.type != FUS_TYPE_##expected_type){ \
+            fprintf(stderr, "Walked value has type %c, expected %c\n", \
+                fus_type_to_c(walk.value.type), fus_type_to_c(FUS_TYPE_##expected_type)); \
+            e = 2; break; \
+        }
+        if(s[0] == ' '){
+            /* skip whitespace */
+            s++;
+        }else if(s[0] == 'i'){
+            s++;
+            EXPECT_STATE(ATOM);
+            EXPECT_TYPE(INT);
+            int *i_ptr = va_arg(arg, int*);
+            *i_ptr = walk.value.u.i;
+            walk = fus_walk_next(walk);
+        }else if((s[0] == '\'' || s[0] == '$') && s[1] == '('){
+            s+=2;
+            EXPECT_STATE(OPEN);
+            EXPECT_TYPE(ARR);
+            walk = fus_walk_next(walk);
+        }else if(s[0] == ')'){
+            s++;
+            EXPECT_STATE(CLOSE);
+            walk = fus_walk_next(walk);
+        }else{
+            fprintf(stderr, "Syntax error in: %s\n", msg);
+            e = 2;
+            break;
+        }
+    }
+
+    if(walk.state != FUS_WALK_STATE_DONE){
+        e = 2;
+        fprintf(stderr, "Walk finished with state %s, expected DONE\n", fus_walk_state_name(walk.state));
+    }
+
+    va_end(arg);
+    return e;
+}

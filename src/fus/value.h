@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 #include <stdbool.h>
+#include <stdarg.h>
 
 #include "nametable.h"
 #include "action_info.h"
@@ -89,6 +90,7 @@ void fus_value_attach(struct fus_value_t value, int refcount);
 bool fus_value_detach(struct fus_value_t value, int refcount, bool free_if_no_refs);
 void fus_value_repr_atom(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos);
 void fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos, int indent);
+int fus_value_scan(struct fus_value_t value, const char *msg, ...);
 
 
 /* value constructors */

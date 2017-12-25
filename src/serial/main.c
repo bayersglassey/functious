@@ -51,6 +51,10 @@ int main(int n_args, char *args[]){
     printf("REPR:\n");
     fus_value_repr(stdout, value, nametable, action_infos, 2); printf("\n");
 
+    int x, y, z, w;
+    RET_IF_NZ(fus_value_scan(value, "'(i '(i i) i)", &x, &y, &z, &w));
+    printf("SCANNED: %i, %i, %i, %i\n", x, y, z, w);
+
     printf("OK!\n");
     return 0;
 }

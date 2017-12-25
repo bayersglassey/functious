@@ -165,6 +165,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
     /* Resize frame->stack to whatever it's supposed to be, without doing any detaches... */
     {
         int stack_len = fus_arr_len(stack);
+        RET_IF_NZ(fus_arr_mkunique(&stack));
         RET_IF_NZ(fus_arr_resize(stack, stack_len - signature_in_len + signature_out_len, false));
     }
 

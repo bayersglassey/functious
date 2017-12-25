@@ -21,6 +21,6 @@ const char *fus_walk_state_name(int state);
 
 struct fus_walk_t fus_walk_start(struct fus_value_t value);
 struct fus_walk_t fus_walk_enter(struct fus_value_t value, int depth, struct fus_value_t parent);
-struct fus_walk_t fus_walk_step(struct fus_walk_t walk);
+int fus_walk_step(struct fus_walk_t *walk);
 
 #endif

@@ -6,6 +6,7 @@
 #include <stdarg.h>
 #include <ctype.h>
 
+#include "util/util.h"
 #include "nametable.h"
 #include "action_info.h"
 #include "value.h"
@@ -245,7 +246,7 @@ void fus_value_repr_atom(FILE *f, struct fus_value_t value, struct fus_nametable
     }
 }
 
-void fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos, int indent){
+int fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos, int indent){
     struct fus_walk_t walk = fus_walk_start(value);
     const char *s_break = indent == 0? "": "\n";
     const char *s_separator = indent == 0? " ": "\n";
@@ -255,7 +256,7 @@ void fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *n
 
         if(walk.parent.type == FUS_TYPE_OBJ && walk.parent.u.a->walk_child_i % 2 == 0){
             fus_value_repr_atom(f, walk.value, nametable, action_infos);
-            walk = fus_walk_step(walk);
+            RET_IF_NZ(fus_walk_step(&walk));
             fprintf(f, " ");
         }
 
@@ -273,11 +274,12 @@ void fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *n
         }
 
         bool was_open = walk.state == FUS_WALK_STATE_OPEN;
-        walk = fus_walk_step(walk);
+        RET_IF_NZ(fus_walk_step(&walk));
 
         if(was_open || walk.state == FUS_WALK_STATE_CLOSE)fprintf(f, "%s", s_break);
         else if(walk.state != FUS_WALK_STATE_DONE)fprintf(f, "%s", s_separator);
     }
+    return 0;
 }
 
 
@@ -313,16 +315,16 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
             EXPECT_TYPE(INT);
             int *i_ptr = va_arg(arg, int*);
             *i_ptr = walk.value.u.i;
-            walk = fus_walk_step(walk);
+            RET_IF_NZ(fus_walk_step(&walk));
         }else if((s[0] == '\'' || s[0] == '$') && s[1] == '('){
             s+=2;
             EXPECT_STATE(OPEN);
             EXPECT_TYPE(ARR);
-            walk = fus_walk_step(walk);
+            RET_IF_NZ(fus_walk_step(&walk));
         }else if(s[0] == ')'){
             s++;
             EXPECT_STATE(CLOSE);
-            walk = fus_walk_step(walk);
+            RET_IF_NZ(fus_walk_step(&walk));
         }else{
             fprintf(stderr, "Syntax error in: %s\n", msg);
             e = 2;

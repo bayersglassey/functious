@@ -44,35 +44,35 @@ struct fus_walk_t fus_walk_enter(struct fus_value_t value, int depth, struct fus
     return walk;
 }
 
-struct fus_walk_t fus_walk_step(struct fus_walk_t walk){
-    if(walk.state == FUS_WALK_STATE_OPEN){
+int fus_walk_step(struct fus_walk_t *walk){
+    if(walk->state == FUS_WALK_STATE_OPEN){
         /* Walk to first child */
-        struct fus_value_t parent = walk.value;
+        struct fus_value_t parent = walk->value;
         struct fus_arr_t *a = parent.u.a;
         int a_len = fus_arr_len(a);
         if(a_len > 0){
             struct fus_value_t child = fus_arr_get_first(a);
-            walk = fus_walk_enter(child, walk.depth + 1, parent);
+            *walk = fus_walk_enter(child, walk->depth + 1, parent);
         }else{
-            walk.state = FUS_WALK_STATE_CLOSE;
+            walk->state = FUS_WALK_STATE_CLOSE;
         }
-    }else if(walk.state == FUS_WALK_STATE_ATOM || walk.state == FUS_WALK_STATE_CLOSE){
+    }else if(walk->state == FUS_WALK_STATE_ATOM || walk->state == FUS_WALK_STATE_CLOSE){
         /* Attempt to return to parent */
-        struct fus_value_t parent = walk.parent;
+        struct fus_value_t parent = walk->parent;
         if(parent.type == FUS_TYPE_VOID){
             /* No parent, end walk */
-            walk.value = parent;
-            walk.state = FUS_WALK_STATE_DONE;
+            walk->value = parent;
+            walk->state = FUS_WALK_STATE_DONE;
         }else{
             struct fus_arr_t *a = parent.u.a;
             int a_len = fus_arr_len(a);
             a->walk_child_i++;
             if(a->walk_child_i >= a_len){
                 /* Parent has no more children, so close it */
-                walk.value = parent;
-                walk.parent = a->walk_parent;
-                walk.state = FUS_WALK_STATE_CLOSE;
-                walk.depth--;
+                walk->value = parent;
+                walk->parent = a->walk_parent;
+                walk->state = FUS_WALK_STATE_CLOSE;
+                walk->depth--;
 
                 /* Reset parent's walk-related stuff */
                 a->walk_child_i = 0;
@@ -80,14 +80,13 @@ struct fus_walk_t fus_walk_step(struct fus_walk_t walk){
             }else{
                 /* Walk to parent's next child */
                 struct fus_value_t child = fus_arr_get(a, a->walk_child_i);
-                walk = fus_walk_enter(child, walk.depth, parent);
+                *walk = fus_walk_enter(child, walk->depth, parent);
             }
         }
     }else{
-        /* Shouldn't really happen... presumably it's already DONE?.. */
-        ERR_INFO(); fprintf(stderr, "No next walk from state %i%s\n", walk.state, walk.state == FUS_WALK_STATE_DONE? " (DONE)": "");
-        walk.state = FUS_WALK_STATE_DONE;
+        ERR_INFO(); fprintf(stderr, "No next walk from state %i (%s)\n", walk->state, fus_walk_state_name(walk->state));
+        return 2;
     }
-    return walk;
+    return 0;
 }
 

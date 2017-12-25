@@ -44,18 +44,27 @@ struct fus_walk_t fus_walk_enter(struct fus_value_t value, int depth, struct fus
     return walk;
 }
 
+int fus_walk_open(struct fus_walk_t *walk){
+    struct fus_value_t value = walk->value;
+    if(!fus_value_uses_arr(value)){
+        ERR_INFO(); fprintf(stderr, "Can't open value of type %c\n", fus_type_to_c(value.type));
+        return 2;
+    }
+    struct fus_arr_t *a = value.u.a;
+    int a_len = fus_arr_len(a);
+    if(a_len > 0){
+        struct fus_value_t child = fus_arr_get_first(a);
+        *walk = fus_walk_enter(child, walk->depth + 1, value);
+    }else{
+        walk->state = FUS_WALK_STATE_CLOSE;
+    }
+    return 0;
+}
+
 int fus_walk_step(struct fus_walk_t *walk){
     if(walk->state == FUS_WALK_STATE_OPEN){
         /* Walk to first child */
-        struct fus_value_t parent = walk->value;
-        struct fus_arr_t *a = parent.u.a;
-        int a_len = fus_arr_len(a);
-        if(a_len > 0){
-            struct fus_value_t child = fus_arr_get_first(a);
-            *walk = fus_walk_enter(child, walk->depth + 1, parent);
-        }else{
-            walk->state = FUS_WALK_STATE_CLOSE;
-        }
+        return fus_walk_open(walk);
     }else if(walk->state == FUS_WALK_STATE_ATOM || walk->state == FUS_WALK_STATE_CLOSE){
         /* Attempt to return to parent */
         struct fus_value_t parent = walk->parent;

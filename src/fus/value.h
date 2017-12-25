@@ -92,6 +92,8 @@ void fus_value_repr_atom(FILE *f, struct fus_value_t value, struct fus_nametable
 int fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos, int indent);
 int fus_value_scan(struct fus_value_t value, const char *msg, ...);
 
+bool fus_value_uses_arr(struct fus_value_t value);
+
 
 /* value constructors */
 

@@ -340,3 +340,13 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
     va_end(arg);
     return e;
 }
+
+bool fus_value_uses_arr(struct fus_value_t value){
+    return
+        value.type == FUS_TYPE_FUN ||
+        value.type == FUS_TYPE_ARR ||
+        value.type == FUS_TYPE_ERR ||
+        value.type == FUS_TYPE_OBJ ||
+        value.type == FUS_TYPE_CODE
+    ;
+}

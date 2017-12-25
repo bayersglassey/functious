@@ -319,34 +319,34 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
                 s++;
                 EXPECT_TYPE(INT);
                 int *i_ptr = va_arg(arg, int*);
-                *i_ptr = walk.value.u.i;
+                if(i_ptr != NULL)*i_ptr = walk.value.u.i;
                 RET_IF_NZ(fus_walk_continue(&walk));
                 continue;
             }else if(s[0] == 'i' || s[0] == 'y'){
                 s++;
                 EXPECT_TYPE(SYM);
                 int *y_ptr = va_arg(arg, int*);
-                *y_ptr = walk.value.u.y;
+                if(*y_ptr != NULL)*y_ptr = walk.value.u.y;
                 RET_IF_NZ(fus_walk_continue(&walk));
                 continue;
             }else if(s[0] == 'b'){
                 s++;
                 EXPECT_TYPE(BOOL);
                 bool *b_ptr = va_arg(arg, bool*);
-                *b_ptr = walk.value.u.b;
+                if(*b_ptr != NULL)*b_ptr = walk.value.u.b;
                 RET_IF_NZ(fus_walk_continue(&walk));
                 continue;
             }else if(s[0] == 'a'){
                 s++;
                 EXPECT_TYPE(ARR);
                 struct fus_arr_t **a_ptr = va_arg(arg, struct fus_arr_t**);
-                *a_ptr = walk.value.u.a;
+                if(*a_ptr != NULL)*a_ptr = walk.value.u.a;
                 RET_IF_NZ(fus_walk_continue(&walk));
                 continue;
             }else if(s[0] == '*'){
                 s++;
                 struct fus_value_t *value_ptr = va_arg(arg, struct fus_value_t*);
-                *value_ptr = walk.value;
+                if(*value_ptr != NULL)*value_ptr = walk.value;
                 RET_IF_NZ(fus_walk_continue(&walk));
                 continue;
             }else if(s[0] == '\'' && s[1] == '('){

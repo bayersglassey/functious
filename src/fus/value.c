@@ -295,14 +295,15 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
 
     const char *s = msg;
     while(*s != '\0'){
+        #define SCAN_ERR_INFO() ERR_INFO(); fprintf(stderr, "@ \"%s\": ", s)
         #define EXPECT_STATE(expected_state) if(walk.state != FUS_WALK_STATE_##expected_state){ \
-            fprintf(stderr, "Walk has state %s, expected %s\n", \
+            SCAN_ERR_INFO(); fprintf(stderr, "Walk has state %s, expected %s\n", \
                 fus_walk_state_name(walk.state), fus_walk_state_name(FUS_WALK_STATE_##expected_state)); \
             e = 2; break; \
         }
 
         #define EXPECT_TYPE(expected_type) if(walk.value.type != FUS_TYPE_##expected_type){ \
-            fprintf(stderr, "Walked value has type %c, expected %c\n", \
+            SCAN_ERR_INFO(); fprintf(stderr, "Walked value has type %c, expected %c\n", \
                 fus_type_to_c(walk.value.type), fus_type_to_c(FUS_TYPE_##expected_type)); \
             e = 2; break; \
         }
@@ -323,10 +324,13 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
             RET_IF_NZ(fus_walk_step(&walk));
         }else if(s[0] == ')'){
             s++;
-            EXPECT_STATE(CLOSE);
+            if(walk.state != FUS_WALK_STATE_CLOSE){
+                // SCAN_ERR_INFO(); fprintf(stderr, "Early close!\n");
+                RET_IF_NZ(fus_walk_close(&walk));
+            }
             RET_IF_NZ(fus_walk_step(&walk));
         }else{
-            fprintf(stderr, "Syntax error in: %s\n", msg);
+            SCAN_ERR_INFO(); fprintf(stderr, "Syntax error\n");
             e = 2;
             break;
         }
@@ -334,7 +338,7 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
 
     if(walk.state != FUS_WALK_STATE_DONE){
         e = 2;
-        fprintf(stderr, "Walk finished with state %s, expected DONE\n", fus_walk_state_name(walk.state));
+        ERR_INFO(); fprintf(stderr, "Walk finished with state %s, expected DONE\n", fus_walk_state_name(walk.state));
     }
 
     va_end(arg);

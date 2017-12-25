@@ -4,9 +4,8 @@
 #include <SDL2/SDL.h>
 
 #include "util/util.h"
-#include "fus/vm.h"
-#include "fus/arr.h"
 #include "fus/value.h"
+#include "fus/serializer.h"
 
 
 int parse_color(struct fus_value_t value, SDL_Color *c_ptr){
@@ -21,18 +20,21 @@ int parse_rect(struct fus_value_t value, SDL_Rect *r_ptr){
 }
 
 int test_thing(SDL_Renderer *renderer, const char *code){
-    struct fus_vm_t *vm = fus_vm_create();
-    RET_IF_NZ(fus_vm_exec(vm,
-        "'(0 0 0) =black "
-        "'(255 255 255) =white "
-        "'(255 0 0) =red "
-        "'(0 0 255) =blue "
-        "'(`clear 0) =clear "
-        "[=c '(`setcolor c)] =setcolor "
-        "[=r '(`fillrect r)] =fillrect"
-    ));
-    RET_IF_NZ(fus_vm_exec(vm, code));
-    struct fus_arr_t *stack = vm->runtime->frame->stack;
+    struct fus_nametable_t *nametable;
+    struct fus_action_info_t action_infos[FUS_ACTIONS];
+    fus_action_infos_init(action_infos);
+    nametable = fus_nametable_create();
+    struct fus_serializer_t *serializer = fus_serializer_create(action_infos, nametable);
+    RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_ARR));
+
+    struct fus_value_t value;
+
+    fus_serializer_load(serializer, code);
+    RET_IF_NZ(fus_serializer_serialize(serializer));
+    RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
+
+    struct fus_arr_t *stack = value.u.a;
+
     int stack_len = fus_arr_len(stack);
     for(int i = 0; i < stack_len; i++){
         struct fus_value_t value = fus_arr_get(stack, i);
@@ -41,9 +43,9 @@ int test_thing(SDL_Renderer *renderer, const char *code){
         struct fus_value_t arg_value;
         RET_IF_NZ(fus_value_scan(value, "'(y*)", &y, &arg_value));
 
-        int setcolor_y = fus_nametable_get_y(vm->nametable, "setcolor", 8);
-        int clear_y = fus_nametable_get_y(vm->nametable, "clear", 5);
-        int fillrect_y = fus_nametable_get_y(vm->nametable, "fillrect", 8);
+        int setcolor_y = fus_nametable_get_y(nametable, "setcolor", 8);
+        int clear_y = fus_nametable_get_y(nametable, "clear", 5);
+        int fillrect_y = fus_nametable_get_y(nametable, "fillrect", 8);
         if(y == setcolor_y){
             SDL_Color c;
             RET_IF_NZ(parse_color(arg_value, &c));
@@ -54,7 +56,7 @@ int test_thing(SDL_Renderer *renderer, const char *code){
             SDL_Rect r;
             RET_IF_NZ(parse_rect(arg_value, &r));
             SDL_RenderFillRect(renderer, &r);
-        }else{ERR_INFO(); fprintf(stderr, "Unrecognized sym\n");}
+        }else{ERR_INFO(); fprintf(stderr, "Unrecognized sym\n"); return 2;}
     }
     SDL_RenderPresent(renderer);
     SDL_Event event;

@@ -310,25 +310,30 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
         if(s[0] == ' '){
             /* skip whitespace */
             s++;
-        }else if(s[0] == 'i'){
+        }else if(s[0] == 'i' || s[0] == 'y'){
             s++;
             EXPECT_STATE(ATOM);
             EXPECT_TYPE(INT);
             int *i_ptr = va_arg(arg, int*);
             *i_ptr = walk.value.u.i;
-            RET_IF_NZ(fus_walk_step(&walk));
+            RET_IF_NZ(fus_walk_continue(&walk));
+        }else if(s[0] == '*'){
+            s++;
+            struct fus_value_t *value_ptr = va_arg(arg, struct fus_value_t*);
+            *value_ptr = walk.value;
+            RET_IF_NZ(fus_walk_continue(&walk));
         }else if((s[0] == '\'' || s[0] == '$') && s[1] == '('){
             s+=2;
             EXPECT_STATE(OPEN);
             EXPECT_TYPE(ARR);
-            RET_IF_NZ(fus_walk_step(&walk));
+            RET_IF_NZ(fus_walk_open(&walk));
         }else if(s[0] == ')'){
             s++;
             if(walk.state != FUS_WALK_STATE_CLOSE){
                 // SCAN_ERR_INFO(); fprintf(stderr, "Early close!\n");
                 RET_IF_NZ(fus_walk_close(&walk));
             }
-            RET_IF_NZ(fus_walk_step(&walk));
+            RET_IF_NZ(fus_walk_continue(&walk));
         }else{
             SCAN_ERR_INFO(); fprintf(stderr, "Syntax error\n");
             e = 2;

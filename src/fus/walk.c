@@ -44,7 +44,7 @@ struct fus_walk_t fus_walk_enter(struct fus_value_t value, int depth, struct fus
     return walk;
 }
 
-struct fus_walk_t fus_walk_next(struct fus_walk_t walk){
+struct fus_walk_t fus_walk_step(struct fus_walk_t walk){
     if(walk.state == FUS_WALK_STATE_OPEN){
         /* Walk to first child */
         struct fus_value_t parent = walk.value;

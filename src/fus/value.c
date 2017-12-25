@@ -296,6 +296,7 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
     const char *s = msg;
     while(*s != '\0'){
         #define SCAN_ERR_INFO() ERR_INFO(); fprintf(stderr, "@ \"%s\": ", s)
+
         #define EXPECT_STATE(expected_state) if(walk.state != FUS_WALK_STATE_##expected_state){ \
             SCAN_ERR_INFO(); fprintf(stderr, "Walk has state %s, expected %s\n", \
                 fus_walk_state_name(walk.state), fus_walk_state_name(FUS_WALK_STATE_##expected_state)); \
@@ -307,38 +308,68 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
                 fus_type_to_c(walk.value.type), fus_type_to_c(FUS_TYPE_##expected_type)); \
             e = 2; break; \
         }
+
         if(s[0] == ' '){
             /* skip whitespace */
-            s++;
-        }else if(s[0] == 'i' || s[0] == 'y'){
-            s++;
-            EXPECT_STATE(ATOM);
-            EXPECT_TYPE(INT);
-            int *i_ptr = va_arg(arg, int*);
-            *i_ptr = walk.value.u.i;
-            RET_IF_NZ(fus_walk_continue(&walk));
-        }else if(s[0] == '*'){
-            s++;
-            struct fus_value_t *value_ptr = va_arg(arg, struct fus_value_t*);
-            *value_ptr = walk.value;
-            RET_IF_NZ(fus_walk_continue(&walk));
-        }else if((s[0] == '\'' || s[0] == '$') && s[1] == '('){
-            s+=2;
-            EXPECT_STATE(OPEN);
-            EXPECT_TYPE(ARR);
-            RET_IF_NZ(fus_walk_open(&walk));
-        }else if(s[0] == ')'){
+            s++; continue;
+        }
+
+        if(walk.state == FUS_WALK_STATE_ATOM || walk.state == FUS_WALK_STATE_OPEN){
+            if(s[0] == 'i'){
+                s++;
+                EXPECT_TYPE(INT);
+                int *i_ptr = va_arg(arg, int*);
+                *i_ptr = walk.value.u.i;
+                RET_IF_NZ(fus_walk_continue(&walk));
+                continue;
+            }else if(s[0] == 'i' || s[0] == 'y'){
+                s++;
+                EXPECT_TYPE(SYM);
+                int *y_ptr = va_arg(arg, int*);
+                *y_ptr = walk.value.u.y;
+                RET_IF_NZ(fus_walk_continue(&walk));
+                continue;
+            }else if(s[0] == 'b'){
+                s++;
+                EXPECT_TYPE(BOOL);
+                bool *b_ptr = va_arg(arg, bool*);
+                *b_ptr = walk.value.u.b;
+                RET_IF_NZ(fus_walk_continue(&walk));
+                continue;
+            }else if(s[0] == 'a'){
+                s++;
+                EXPECT_TYPE(ARR);
+                struct fus_arr_t **a_ptr = va_arg(arg, struct fus_arr_t**);
+                *a_ptr = walk.value.u.a;
+                RET_IF_NZ(fus_walk_continue(&walk));
+                continue;
+            }else if(s[0] == '*'){
+                s++;
+                struct fus_value_t *value_ptr = va_arg(arg, struct fus_value_t*);
+                *value_ptr = walk.value;
+                RET_IF_NZ(fus_walk_continue(&walk));
+                continue;
+            }else if(s[0] == '\'' && s[1] == '('){
+                s+=2;
+                EXPECT_TYPE(ARR);
+                RET_IF_NZ(fus_walk_open(&walk));
+                continue;
+            }
+        }
+
+        if(s[0] == ')'){
             s++;
             if(walk.state != FUS_WALK_STATE_CLOSE){
                 // SCAN_ERR_INFO(); fprintf(stderr, "Early close!\n");
                 RET_IF_NZ(fus_walk_close(&walk));
             }
             RET_IF_NZ(fus_walk_continue(&walk));
-        }else{
-            SCAN_ERR_INFO(); fprintf(stderr, "Syntax error\n");
-            e = 2;
-            break;
+            continue;
         }
+
+        SCAN_ERR_INFO(); fprintf(stderr, "Syntax error\n");
+        e = 2;
+        break;
     }
 
     if(walk.state != FUS_WALK_STATE_DONE){

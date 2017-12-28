@@ -290,7 +290,7 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
     return 0;
 }
 
-int fus_serializer_argparse(int n_args, char *args[], struct fus_serializer_t **serializer_ptr){
+int fus_serializer_argparse(int frame_type, int n_args, char *args[], struct fus_serializer_t **serializer_ptr){
 
     struct fus_nametable_t *nametable = fus_nametable_create();
     if(nametable == NULL)return 1;
@@ -302,7 +302,7 @@ int fus_serializer_argparse(int n_args, char *args[], struct fus_serializer_t **
     struct fus_serializer_t *serializer = *serializer_ptr = fus_serializer_create(action_infos, nametable);
     if(serializer == NULL)return 1;
 
-    RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_PAREN));
+    RET_IF_NZ(fus_serializer_push_frame(serializer, frame_type));
 
     for(int i = 1; i < n_args; i++){
         if(strcmp(args[i], "-f") == 0){

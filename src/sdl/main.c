@@ -19,18 +19,14 @@ int parse_rect(struct fus_value_t value, SDL_Rect *r_ptr){
     return 0;
 }
 
-int test_thing(SDL_Renderer *renderer, const char *code){
-    struct fus_nametable_t *nametable;
-    struct fus_action_info_t action_infos[FUS_ACTIONS];
-    fus_action_infos_init(action_infos);
-    nametable = fus_nametable_create();
-    struct fus_serializer_t *serializer = fus_serializer_create(action_infos, nametable);
-    RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_ARR));
+int test_thing(SDL_Renderer *renderer, int n_args, char *args[]){
+    struct fus_serializer_t *serializer;
+    RET_IF_NZ(fus_serializer_argparse(FUS_SERIALIZER_FRAME_TYPE_ARR, n_args, args, &serializer));
+
+    struct fus_nametable_t *nametable = serializer->nametable;
+    struct fus_action_info_t *action_infos = serializer->action_infos;
 
     struct fus_value_t value;
-
-    fus_serializer_load(serializer, code);
-    RET_IF_NZ(fus_serializer_serialize(serializer));
     RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
 
     struct fus_arr_t *stack = value.u.a;
@@ -94,7 +90,7 @@ int main(int n_args, char *args[]){
                 e = 1;
                 fprintf(stderr, "SDL_CreateRenderer error: %s\n", SDL_GetError());
             }else{
-                e = test_thing(renderer, n_args > 1? args[1]: "");
+                e = test_thing(renderer, n_args, args);
                 SDL_DestroyRenderer(renderer);
             }
             SDL_DestroyWindow(window);
@@ -104,4 +100,3 @@ int main(int n_args, char *args[]){
     fprintf(stderr, "Exiting with code: %i\n", e);
     return e;
 }
-

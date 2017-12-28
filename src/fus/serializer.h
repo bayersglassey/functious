@@ -41,6 +41,6 @@ bool fus_serializer_is_empty(struct fus_serializer_t *serializer);
 void fus_serializer_load(struct fus_serializer_t *serializer, const char *s);
 int fus_serializer_serialize(struct fus_serializer_t *serializer);
 int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fus_token_t token);
-int fus_serializer_argparse(int n_args, char *args[], struct fus_serializer_t **serializer_ptr);
+int fus_serializer_argparse(int frame_type, int n_args, char *args[], struct fus_serializer_t **serializer_ptr);
 
 #endif

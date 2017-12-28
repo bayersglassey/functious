@@ -290,4 +290,44 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
     return 0;
 }
 
+int fus_serializer_argparse(int n_args, char *args[], struct fus_serializer_t **serializer_ptr){
+
+    struct fus_nametable_t *nametable = fus_nametable_create();
+    if(nametable == NULL)return 1;
+
+    struct fus_action_info_t *action_infos = malloc(sizeof(*action_infos) * FUS_ACTIONS);
+    if(action_infos == NULL)return 1;
+    fus_action_infos_init(action_infos);
+
+    struct fus_serializer_t *serializer = *serializer_ptr = fus_serializer_create(action_infos, nametable);
+    if(serializer == NULL)return 1;
+
+    RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_PAREN));
+
+    for(int i = 1; i < n_args; i++){
+        if(strcmp(args[i], "-f") == 0){
+            i++;
+            char *filename = args[i];
+            char *s = load_file(filename);
+            if(s == NULL)return 1;
+            fus_serializer_load(serializer, s);
+            RET_IF_NZ(fus_serializer_serialize(serializer));
+            free(s);
+        }else if(strcmp(args[i], "-c") == 0){
+            i++;
+            char *s = args[i];
+            fus_serializer_load(serializer, s);
+            RET_IF_NZ(fus_serializer_serialize(serializer));
+        }else{
+            printf("Unrecognized option: %s\n", args[i]); return 2;
+        }
+    }
+
+    if(serializer->frame->parent != NULL){
+        ERR_INFO(); fprintf(stderr, "Unclosed block\n"); return 2;
+        return 2;
+    }
+
+    return 0;
+}
 

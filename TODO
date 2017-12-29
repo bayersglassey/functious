@@ -1,4 +1,19 @@
 
+Dec 28
+------
+
+Something weird going on... with tokenizer?
+
+    fus_serializer_serialize_step: 287: row=67, col=3: Can't parse token: `{
+
+That row,col are the end of the file.
+So maybe it's skipping over the '\0'?..
+
+TEST INT_QUO AND INT_REM.
+Right now if you use left/right arrow keys to get negative rotation, it dies with:
+
+    fus_geom_rotate_rect: 72: Expected 0 <= rot < 4, but got rot = 4
+
 
 Dec 24
 ------
@@ -6,6 +21,17 @@ Dec 24
 Add tests for fus_value_scan.
 Add src/test/ with its own main.c, etc.
 Create something in src/sdl which renders data/geom.fus.
+
+value_scan: add support for '(ii...) where "..." becomes an arr.
+It should use mkunique, then resize_l.
+
+value_scan: can't do syms because it doesn't have a nametable,
+can't do actions because it doesn't have an action_infos.
+MAKE A FUS_SYSTEM_T OR WHATEVER ALREADY...
+...and make a struct which consists of a value plus its "fus system"?..
+
+*** ADDING EMPTY LINE CAN CAUSE SERIALIZER TO DIE??
+     ...or do I just have memory bugs :\
 
 
 Dec 23

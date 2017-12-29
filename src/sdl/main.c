@@ -119,15 +119,6 @@ int fus_geom_draw_prismel(struct fus_geom_frame_t *frame, SDL_Renderer *renderer
 }
 
 int fus_geom_draw_sq(struct fus_geom_frame_t *frame, SDL_Renderer *renderer){
-    /*
-        "    1   1                                  "
-        "11 111 111 11  1                         1 "
-        "11  1   1  11 111  1                 1  111"
-        "               1  111 11  1   1  11 111  1 "
-        "                   1  11 111 111 11  1     "
-        "                          1   1            "
-    */
-
     int n_rects[3] = {1, 2, 2};
     SDL_Rect rects0[] = {
         { 0, -2, 2, 2}

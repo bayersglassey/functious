@@ -12,6 +12,8 @@ int INT_REM(int a, int b);
 
 #define RET_IF_NZ(x) {int e=(x); if(e){ERR_INFO(); fprintf(stderr, "RET_IF_NZ returning %i\n", e); return e;}}
 
+#define RET_IF_SDL_ERR(x) {int e=(x); if(e < 0){ERR_INFO(); fprintf(stderr, "SDL error: %s\n", SDL_GetError()); return 2;}}
+
 char *load_file(const char *filename);
 
 #endif

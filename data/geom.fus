@@ -1,9 +1,20 @@
 
+'(0 0 0 0) =O
 '(1 0 0 0) =A
 '(0 1 0 0) =B
 '(0 0 1 0) =C
 '(0 0 0 1) =D
+'(2 0 0 0) =AA
+'(1 0 0 1) =AC
 '(1 0 0 1) =AD
+
+'(  0   0   0) =blk
+'(255   0   0) =red
+'(  0 255   0) =grn
+'(  0   0 255) =blu
+'(255 255 255) =wht
+
+
 '(`draw `sq `pos A `draw `sq `pos AD `draw `sq `pos D `draw `sq) =sq4
 
 
@@ -18,6 +29,15 @@
 #     "|   | /"
 #     "*---+-"
 # ) =sixth_text
+
+
+$(
+    `pos O
+    `rot 0
+    `color red
+    `code '(`draw `sq `pos A `draw `sq `pos D `draw `sq)
+) =frame
+
 
 '(255 0 0) =c0
 '(0 255 0) =c1
@@ -41,4 +61,6 @@
 '(`call sixth `rot 2 `call sixth) =third
 '(`call third `rot 4 `call third `rot 8 `call third) =hex
 
-hex
+
+sq4
+#hex

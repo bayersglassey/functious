@@ -1,0 +1,79 @@
+
+'(0 0 0 0) =O
+'(1 0 0 0) =A
+'(0 1 0 0) =B
+'(0 0 1 0) =C
+'(0 0 0 1) =D
+'(2 0 0 0) =AA
+'(1 0 0 1) =AC
+'(1 0 0 1) =AD
+
+'(  0   0   0) =blk
+'(255   0   0) =red
+'(  0 255   0) =grn
+'(  0   0 255) =blu
+'(255 255 255) =wht
+
+
+
+'(
+    `args '(
+        `palette '(`c0 `c1)
+        `space   '(`sqr)
+    )
+    `A '(2 0 0 0)
+    `space '(
+        `sqr '(`union
+            '(`pos  O `rot 0 `c 0 `s 0)
+            '(`pos  A `rot 0 `c 1 `s 0)
+            '(`pos  D `rot 0 `c 1 `s 0)
+            '(`pos AD `rot 0 `c 0 `s 0)
+        )
+    )
+) =chckrspace
+
+'(
+    `args '(
+        `palette '(`c0)
+        `space   '(`sqr)
+    )
+    `A '(2 0 0 0)
+    `space '(
+        `sqr '(`union
+            '(`pos  O `rot 0 `c 0 `s 0)
+            '(`pos  A `rot 0 `c 0 `s 0)
+            '(`pos  D `rot 0 `c 0 `s 0)
+            '(`pos AD `rot 0 `c 0 `s 0)
+        )
+    )
+) =dblspace
+
+'(
+    `args '(
+        `palette `any
+        `space   '(`sqr)
+    )
+    `A '(2 0 0 0)
+    `space '(
+        `sqr '(`union
+            '(`pos  O `rot 0 `c `pal `s 0)
+            '(`pos  A `rot 0 `c `pal `s 0)
+            '(`pos  D `rot 0 `c `pal `s 0)
+            '(`pos AD `rot 0 `c `pal `s 0)
+        )
+    )
+) =dblspace2
+
+
+# ????...
+'(`union
+    '(`pos  O `rot 0
+        `c '('('(red wht)))
+        `s '(`get '(`call dblspace  '(`call dblspace chkrspace)) 0)
+    )
+    '(`pos AA `rot 0
+        `c   '('(red wht))
+        `s '(`get '(`call dblspace2 '(`call dblspace chkrspace)) 0)
+    )
+)
+

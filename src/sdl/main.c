@@ -37,12 +37,29 @@ int parse_rect(struct fus_value_t value, SDL_Rect *r_ptr){
 }
 
 void fus_geom_plot(int v[4], int w[2]){
-    w[0] = (v[0] + v[1]) * 2 + v[2];
-    w[1] = (v[3] + v[2]) * 2 + v[1];
+    w[0] =  (v[0] + v[1]) * 2 + v[2];
+    w[1] = -(v[3] + v[2]) * 2 - v[1];
+}
+
+int fus_geom_rotate_pos(int pos[4], int rot){
+    /* Rotates pos counter-clockwise by 30*rot degrees. */
+    rot = INT_REM(rot, 12);
+    while(rot > 0){
+        int a = pos[0];
+        int b = pos[1];
+        int c = pos[2];
+        int d = pos[3];
+        pos[0] = -d;
+        pos[1] = a;
+        pos[2] = b+d;
+        pos[3] = c;
+        rot--;
+    }
+    return 0;
 }
 
 int fus_geom_rotate_rect(SDL_Rect *rect, int rot){
-    /* Rotates rect counter-clockwise by 90*rot degreees.
+    /* Rotates rect counter-clockwise by 90*rot degrees.
     Assumes: 0 <= rot < 4 */
 
     int x = rect->x;
@@ -76,6 +93,8 @@ int fus_geom_rotate_rect(SDL_Rect *rect, int rot){
 }
 
 struct fus_geom_frame_t {
+    int global_pos[4];
+    int global_rot;
     int pos[4];
     int rot;
     SDL_Color c;
@@ -90,29 +109,36 @@ int fus_geom_draw_prismel(struct fus_geom_frame_t *frame, SDL_Renderer *renderer
     SDL_Color *c = &frame->c;
     RET_IF_SDL_ERR(SDL_SetRenderDrawColor(renderer, c->r, c->g, c->b, c->a));
 
+    int pos[4];
+    for(int i = 0; i < 4; i++)pos[i] = frame->pos[i];
+    RET_IF_NZ(fus_geom_rotate_pos(pos, frame->global_rot));
+    for(int i = 0; i < 4; i++)pos[i] += frame->global_pos[i];
+
     int pos2d[2];
-    fus_geom_plot(frame->pos, pos2d);
+    fus_geom_plot(pos, pos2d);
 
     int cx = SCW / 2;
     int cy = SCH / 2;
 
-    int rot = INT_REM(frame->rot, 12);
+    int rot = INT_REM(frame->rot + frame->global_rot, 12);
     int rot_major = INT_QUO(rot, 3);
     int rot_minor = INT_REM(rot, 3);
 
-    int i = rot_minor;
-    for(int j = 0; j < n_rects[i]; j++){
-        SDL_Rect r = rects[i][j];
-        RET_IF_NZ(fus_geom_rotate_rect(&r, rot_major));
-        r.x += pos2d[0];
-        r.y += pos2d[1];
-        r.x *= zoom;
-        r.y *= zoom;
-        r.w *= zoom;
-        r.h *= zoom;
-        r.x += cx;
-        r.y += cy;
-        RET_IF_SDL_ERR(SDL_RenderFillRect(renderer, &r));
+    {
+        int i = rot_minor;
+        for(int j = 0; j < n_rects[i]; j++){
+            SDL_Rect r = rects[i][j];
+            RET_IF_NZ(fus_geom_rotate_rect(&r, rot_major));
+            r.x += pos2d[0];
+            r.y += pos2d[1];
+            r.x *= zoom;
+            r.y *= zoom;
+            r.w *= zoom;
+            r.h *= zoom;
+            r.x += cx;
+            r.y += cy;
+            RET_IF_SDL_ERR(SDL_RenderFillRect(renderer, &r));
+        }
     }
 
     return 0;
@@ -144,7 +170,7 @@ int fus_geom_draw_tri(struct fus_geom_frame_t *frame, SDL_Renderer *renderer){
         { 0, -2, 1, 2}
     };
     SDL_Rect rects2[] = {
-        {-1, -2, 1, 2}
+        {-1, -2, 2, 1}
     };
     SDL_Rect *rects[3] = {rects0, rects1, rects2};
     return fus_geom_draw_prismel(frame, renderer, n_rects, rects);
@@ -155,12 +181,21 @@ struct fus_geom_frame_t *fus_geom_frame_create(struct fus_arr_t *code, struct fu
     memset(frame, 0, sizeof(*frame));
     frame->code = code;
     frame->parent = parent;
+    if(parent != NULL){
+        for(int i = 0; i < 4; i++)frame->global_pos[i] = parent->pos[i];
+        RET_NULL_IF_NZ(fus_geom_rotate_pos(frame->global_pos, parent->global_rot));
+        for(int i = 0; i < 4; i++)frame->global_pos[i] += parent->global_pos[i];
+        frame->global_rot = parent->rot + parent->global_rot;
+        frame->c = parent->c;
+    }
     return frame;
 }
 
 void fus_geom_frame_repr(FILE *f, struct fus_geom_frame_t *frame, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos){
     if(frame == NULL){fprintf(f, "$()"); return;}
     fprintf(f, "$(");
+    fprintf(f, " `global_pos '(%i %i %i %i)", frame->global_pos[0], frame->global_pos[1], frame->global_pos[2], frame->global_pos[3]);
+    fprintf(f, " `global_rot %i", frame->global_rot);
     fprintf(f, " `pos '(%i %i %i %i)", frame->pos[0], frame->pos[1], frame->pos[2], frame->pos[3]);
     fprintf(f, " `rot %i", frame->rot);
     fprintf(f, " `c '(%i %i %i)", frame->c.r, frame->c.g, frame->c.b);
@@ -177,7 +212,7 @@ void fus_geom_frame_repr(FILE *f, struct fus_geom_frame_t *frame, struct fus_nam
 
 int fus_geom_render(struct fus_arr_t *code, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos, SDL_Renderer *renderer, int rot){
     struct fus_geom_frame_t *frame = fus_geom_frame_create(code, NULL);
-    frame->rot += rot;
+    frame->global_rot += rot;
 
     #define GET_SYM(s) fus_nametable_get_y(nametable, s, strlen(s))
 
@@ -279,21 +314,37 @@ int fus_geom_app(SDL_Renderer *renderer, int n_args, char *args[]){
 
     int rot = 0;
     bool loop = true;
+    bool refresh = true;
+    bool keydown_shift = false;
+    int keydown_l = 0;
+    int keydown_r = 0;
     while(loop){
-        RET_IF_SDL_ERR(SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255));
-        RET_IF_SDL_ERR(SDL_RenderClear(renderer));
-        RET_IF_NZ(fus_geom_render(code, nametable, action_infos, renderer, rot));
-        SDL_RenderPresent(renderer);
+        if(refresh){
+            refresh = false;
+            RET_IF_SDL_ERR(SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255));
+            RET_IF_SDL_ERR(SDL_RenderClear(renderer));
+            RET_IF_NZ(fus_geom_render(code, nametable, action_infos, renderer, rot));
+            SDL_RenderPresent(renderer);
+        }
         SDL_PollEvent(&event);
         switch(event.type){
             case SDL_KEYDOWN:
                 if(event.key.keysym.sym == SDLK_ESCAPE)loop = false;
-                if(event.key.keysym.sym == SDLK_LEFT)rot += 1;
-                if(event.key.keysym.sym == SDLK_RIGHT)rot -= 1;
+                if(event.key.keysym.sym == SDLK_0){rot = 0; refresh = true;}
+                if(event.key.keysym.sym == SDLK_LEFT && keydown_l == 0)keydown_l = 2;
+                if(event.key.keysym.sym == SDLK_RIGHT && keydown_r == 0)keydown_r = 2;
+                if(event.key.keysym.sym == SDLK_LSHIFT || event.key.keysym.sym == SDLK_RSHIFT)keydown_shift = true;
+                break;
+            case SDL_KEYUP:
+                if(event.key.keysym.sym == SDLK_LEFT)keydown_l = 0;
+                if(event.key.keysym.sym == SDLK_RIGHT)keydown_r = 0;
+                if(event.key.keysym.sym == SDLK_LSHIFT || event.key.keysym.sym == SDLK_RSHIFT)keydown_shift = false;
                 break;
             case SDL_QUIT: loop = false; break;
             default: break;
         }
+        if(keydown_l >= (keydown_shift? 2: 1)){rot += 1; refresh = true; keydown_l = 1;}
+        if(keydown_r >= (keydown_shift? 2: 1)){rot -= 1; refresh = true; keydown_r = 1;}
     }
     return 0;
 }

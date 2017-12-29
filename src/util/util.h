@@ -10,7 +10,9 @@ int INT_REM(int a, int b);
 
 #define ERR_INFO() fprintf(stderr, "%s: %i: ", __func__, __LINE__)
 
-#define RET_IF_NZ(x) {int e=(x); if(e){ERR_INFO(); fprintf(stderr, "RET_IF_NZ returning %i\n", e); return e;}}
+#define RET_IF_NZ(x) {int e=(x); if(e){ERR_INFO(); fprintf(stderr, "RET_IF_NZ caught %i\n", e); return e;}}
+
+#define RET_NULL_IF_NZ(x) {int e=(x); if(e){ERR_INFO(); fprintf(stderr, "RET_NULL_IF_NZ caught %i\n", e); return NULL;}}
 
 #define RET_IF_SDL_ERR(x) {int e=(x); if(e < 0){ERR_INFO(); fprintf(stderr, "SDL error: %s\n", SDL_GetError()); return 2;}}
 

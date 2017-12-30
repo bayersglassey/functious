@@ -13,8 +13,6 @@
 #include "obj.h"
 
 
-#define FUS_TAG_NONE -1
-
 struct fus_action_info_t;
 struct fus_nametable_t;
 
@@ -40,7 +38,6 @@ extern const char *FUS_TYPE_TXT_CLOSE[FUS_TYPES];
 
 struct fus_value_t {
     enum fus_type_e type;
-    int tag;
     union {
         bool b;
         int i;
@@ -96,8 +93,6 @@ bool fus_value_uses_arr(struct fus_value_t value);
 
 
 /* value constructors */
-
-struct fus_value_t fus_value_tagged(int y, struct fus_value_t value);
 
 struct fus_value_t fus_value_str(struct fus_str_t *s);
 struct fus_value_t fus_value_fun(struct fus_arr_t *a);

@@ -53,13 +53,9 @@ int fus_action_callback_mklambda(struct fus_runtime_t *runtime, struct fus_value
     struct fus_arr_t *f = fus_arr_create(3);
     if(f == NULL)return 1;
 
-    int y_callstack = fus_nametable_get_y(runtime->nametable, "callstack", 9);
-    int y_stack = fus_nametable_get_y(runtime->nametable, "stack", 5);
-    int y_vars = fus_nametable_get_y(runtime->nametable, "vars", 4);
-
-    fus_arr_set(f, 0, fus_value_tagged(y_callstack, fus_value_arr(callstack)));
-    fus_arr_set(f, 1, fus_value_tagged(y_stack, fus_value_arr(NULL)));
-    fus_arr_set(f, 2, fus_value_tagged(y_vars, fus_value_arr(NULL)));
+    fus_arr_set(f, 0, fus_value_arr(callstack));
+    fus_arr_set(f, 1, fus_value_arr(NULL));
+    fus_arr_set(f, 2, fus_value_arr(NULL));
     outs[0].u.a = f;
     fus_arr_attach(f, 1);
     return 0;
@@ -91,15 +87,6 @@ int fus_action_callback_if(struct fus_runtime_t *runtime, struct fus_value_t ins
 int fus_action_callback_call(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     struct fus_arr_t *code = args[0].u.a;
     RET_IF_NZ(fus_runtime_push_code(runtime, code));
-    return 0;
-}
-
-int fus_action_callback_tag(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
-    if(outs[0].tag != FUS_TAG_NONE){
-        ERR_INFO(); fprintf(stderr, "Can't overwrite tag\n");
-        return 2;
-    }
-    outs[0].tag = args[0].u.y;
     return 0;
 }
 
@@ -315,8 +302,6 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(IF, "", false, "b", "", 2, &fus_action_callback_if)
     FUS_ACTION_INFO_INIT(CALL, "", false, "", "", 1, &fus_action_callback_call)
     FUS_ACTION_INFO_INIT(MKARR_CALL, "", false, "", "", 1, &fus_action_callback_call)
-
-    FUS_ACTION_INFO_INIT(TAG, ":", true, "*", "0", 1, &fus_action_callback_tag)
 
     FUS_ACTION_INFO_INIT(IS_ERR , "%is_err", false, "*", "b", 0, &fus_action_callback_is_err)
 

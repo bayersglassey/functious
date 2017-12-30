@@ -22,25 +22,15 @@ bool isnamechar(char c){
     return c == '_' || isalpha(c);
 }
 
-
-struct fus_token_t fus_stream_get_token(struct fus_stream_t *stream){
-    struct fus_token_t token;
+const char *fus_stream_eat_whitespace(struct fus_stream_t *stream){
     const char *code = stream->s;
-    int code_len = 0;
-    char c;
-
-    if(code == NULL){
-        stream->is_empty = true;
-        token.s = ""; /* not sure if NULL would break anything */
-        token.s_len = 0;
-        return token;
-    }
 
     // COMMENT_TOKENS == 1: each comment becomes a token
     // COMMENT_TOKENS == 0: comments are thrown away entirely
     #define COMMENT_TOKENS 1
 
     while(1){
+        char c;
 
         /* eat whitespace */
         while(c = *code, c != '\0' && isspace(c)){
@@ -53,7 +43,6 @@ struct fus_token_t fus_stream_get_token(struct fus_stream_t *stream){
             code++;
         }
 
-        c = *code;
         #if COMMENT_TOKENS
             /* anything that's not whitespace becomes a token */
             break;
@@ -61,6 +50,7 @@ struct fus_token_t fus_stream_get_token(struct fus_stream_t *stream){
             /* treat comments like just more whitespace */
             if(c == '#'){
                 while(c = *code, c != '\0' && c != '\n'){
+                    /* we skipped the '\n' so that we can just do stream->col++ */
                     code++;
                     stream->col++;
                 }
@@ -70,7 +60,23 @@ struct fus_token_t fus_stream_get_token(struct fus_stream_t *stream){
         #endif
     }
 
-    c = code[code_len];
+    return code;
+}
+
+struct fus_token_t fus_stream_get_token(struct fus_stream_t *stream){
+    struct fus_token_t token;
+
+    if(stream->is_empty){
+        token.s = ""; /* not sure if NULL would break anything */
+        token.s_len = 0;
+        return token;
+    }
+
+    const char *code = fus_stream_eat_whitespace(stream);
+    int code_maxlen = strlen(code);
+    int code_len = 0;
+    char c = *code;
+
     if(c == '\0'){
         // End of string: do nothing.
         // In other words, calling get_token() when the input is empty
@@ -134,11 +140,18 @@ struct fus_token_t fus_stream_get_token(struct fus_stream_t *stream){
         }
     }
 
-    stream->is_empty = code_len == 0;
-    stream->s = code + code_len;
-    token.s = code;
-    token.s_len = code_len;
-    return token;
+    if(code_len == 0){
+        stream->s = NULL;
+        stream->is_empty = true;
+        token.s = ""; /* not sure if NULL would break anything */
+        token.s_len = 0;
+        return token;
+    }else{
+        stream->s = code + code_len;
+        token.s = code;
+        token.s_len = code_len;
+        return token;
+    }
 }
 
 int parse_int(const char *code, int code_len, int *i_ptr){

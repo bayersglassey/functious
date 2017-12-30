@@ -228,6 +228,8 @@ int fus_geom_render(struct fus_arr_t *code,
 
     #define GET_SYM(s) fus_nametable_get_y(nametable, s, strlen(s))
 
+    const int DEBUG_RENDER = 0; /* levels: 0, 1, 2 */
+
     int depth = 0;
     while(frame != NULL){
         struct fus_arr_t *code = frame->code;
@@ -239,20 +241,26 @@ int fus_geom_render(struct fus_arr_t *code,
         if(frame->code_index >= code_len){
             frame = frame->parent;
             if(frame == NULL){
-                for(int i = 0; i < depth; i++)printf("  ");
-                printf("end\n");
+                if(DEBUG_RENDER >= 1){
+                    for(int i = 0; i < depth; i++)printf("  ");
+                    printf("end\n");
+                }
             }else{
                 depth--;
-                for(int i = 0; i < depth; i++)printf("  ");
-                printf("<-\n");
+                if(DEBUG_RENDER >= 1){
+                    for(int i = 0; i < depth; i++)printf("  ");
+                    printf("<-\n");
+                }
             }
             continue;
         }
 
-        for(int i = 0; i < depth; i++)printf("  ");
-        printf("frame = ");
-        fus_geom_frame_repr(stdout, frame, nametable, action_infos);
-        printf("\n");
+        if(DEBUG_RENDER >= 2){
+            for(int i = 0; i < depth; i++)printf("  ");
+            printf("frame = ");
+            fus_geom_frame_repr(stdout, frame, nametable, action_infos);
+            printf("\n");
+        }
 
         struct fus_value_t value = fus_arr_get(code, frame->code_index);
 
@@ -261,14 +269,16 @@ int fus_geom_render(struct fus_arr_t *code,
 
         struct fus_value_t value_arg = fus_arr_get(code, frame->code_index + 1);
 
-        for(int i = 0; i < depth; i++)printf("  ");
-        printf("-> %s: ", fus_nametable_get_name(nametable, y));
-        if(y == GET_SYM("call")){
-            fus_value_repr_atom(stdout, value_arg, nametable, action_infos);
-        }else{
-            fus_value_repr(stdout, value_arg, nametable, action_infos, 0);
+        if(DEBUG_RENDER >= 1){
+            for(int i = 0; i < depth; i++)printf("  ");
+            printf("-> %s: ", fus_nametable_get_name(nametable, y));
+            if(y == GET_SYM("call")){
+                fus_value_repr_atom(stdout, value_arg, nametable, action_infos);
+            }else{
+                fus_value_repr(stdout, value_arg, nametable, action_infos, 0);
+            }
+            printf("\n");
         }
-        printf("\n");
 
         if(y == GET_SYM("color")){
             RET_IF_NZ(parse_color(value_arg, &frame->c));

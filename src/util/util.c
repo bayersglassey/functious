@@ -25,19 +25,19 @@ int INT_POW(int base, int exp){
 }
 
 int INT_QUO(int a, int b){
-    int quot = div(a, b).quot;
-    if(a<0){
-        quot += b<0? 1: -1;
+    div_t d = div(a, b);
+    if(a<0 && d.rem != 0){
+        d.quot += b<0? 1: -1;
     }
-    return quot;
+    return d.quot;
 }
 
 int INT_REM(int a, int b){
-    int rem = div(a, b).rem;
-    if(a<0){
-        rem += b<0? -b: b;
+    div_t d = div(a, b);
+    if(a<0 && d.rem != 0){
+        d.rem += b<0? -b: b;
     }
-    return rem;
+    return d.rem;
 }
 
 

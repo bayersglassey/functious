@@ -7,6 +7,8 @@
 '(2 0 0 0) =AA
 '(1 0 0 1) =AC
 '(1 0 0 1) =AD
+'(0 0 2 0) =CC
+'(2 0 2 0) =AACC
 
 '(  0   0   0) =blk
 '(255   0   0) =red
@@ -15,20 +17,10 @@
 '(255 255 255) =wht
 
 
-'(`draw `sq `pos A `draw `sq `pos AD `draw `sq `pos D `draw `sq) =sq4
+'(`draw `sq `pos A `draw `sq `pos AD `draw `sq `pos D `draw `sq) =dbsq
 
-
-# '(
-#     "  +-"
-#     "  | \"
-#     "  |  -+"
-#     "  | / |"
-#     "  +-   \"
-#     "  |     |"
-#     " / \   -+"
-#     "|   | /"
-#     "*---+-"
-# ) =sixth_text
+'(`color red `draw `tri `pos A `color grn `draw `tri `pos C `color blu `draw `tri `rot 10 `color wht `draw `tri) =dbtri
+'(`call dbtri `pos AA `call dbtri `pos CC `call dbtri `pos AACC `rot 6 `call dbtri) =quadtri
 
 
 $(
@@ -43,24 +35,29 @@ $(
 '(0 255 0) =c1
 '(0 0 255) =c2
 '(
+    #   +-
+    #   | \
+    #   |  -+
+    #   | / |
+    #   +-   \
+    #   |     |
+    #  / \   -+
+    # |   | /
+    # *---+-
+
     `color c0 `draw `tri
     `pos C
         `rot 10 `color c1 `draw `sq
         `rot 1 `color c2 `draw `tri
 ) =sixth
 
-# like this...
-'(
-    `rot  0 `call sixth `rot  1 `call sixth `rot  2 `call sixth
-    `rot  3 `call sixth `rot  4 `call sixth `rot  5 `call sixth
-    `rot  6 `call sixth `rot  7 `call sixth `rot  8 `call sixth
-    `rot  9 `call sixth `rot 10 `call sixth `rot 11 `call sixth
-) =hex
 
-# ...or like this...
 '(`call sixth `rot 2 `call sixth) =third
 '(`call third `rot 4 `call third `rot 8 `call third) =hex
 
 
-sq4
+#dbsq
+#dbtri
+quadtri
 #hex
+

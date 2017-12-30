@@ -196,6 +196,8 @@ struct fus_geom_frame_t *fus_geom_frame_create(struct fus_arr_t *code, struct fu
         frame->global_rot = parent->rot + parent->global_rot;
         frame->c = parent->c;
     }
+    frame->stack = fus_arr_create(0);
+    if(frame->stack == NULL)return NULL;
     return frame;
 }
 
@@ -208,6 +210,9 @@ void fus_geom_frame_repr(FILE *f, struct fus_geom_frame_t *frame, struct fus_nam
     fprintf(f, " `rot %i", frame->rot);
     fprintf(f, " `c '(%i %i %i)", frame->c.r, frame->c.g, frame->c.b);
     fprintf(f, " `code_index %i", frame->code_index);
+
+    //fprintf(f, " `stack ");
+    //fus_value_repr(f, fus_value_arr(frame->stack), nametable, action_infos, 0);
 
     //fprintf(f, " `code ");
     //fus_value_repr(f, fus_value_arr(frame->code), nametable, action_infos, 0);
@@ -234,10 +239,6 @@ int fus_geom_render(struct fus_arr_t *code,
     while(frame != NULL){
         struct fus_arr_t *code = frame->code;
         int code_len = fus_arr_len(code);
-        if(code_len % 2 != 0){
-            ERR_INFO(); fprintf(stderr, "Code len was %i, not divisible by 2\n", code_len);
-            return 2;
-        }
         if(frame->code_index >= code_len){
             frame = frame->parent;
             if(frame == NULL){
@@ -263,58 +264,64 @@ int fus_geom_render(struct fus_arr_t *code,
         }
 
         struct fus_value_t value = fus_arr_get(code, frame->code_index);
-
-        int y;
-        RET_IF_NZ(fus_value_scan(value, "y", &y));
-
-        struct fus_value_t value_arg = fus_arr_get(code, frame->code_index + 1);
+        frame->code_index++;
 
         if(DEBUG_RENDER >= 1){
             for(int i = 0; i < depth; i++)printf("  ");
-            printf("-> %s: ", fus_nametable_get_name(nametable, y));
-            if(y == GET_SYM("call")){
-                fus_value_repr_atom(stdout, value_arg, nametable, action_infos);
-            }else{
-                fus_value_repr(stdout, value_arg, nametable, action_infos, 0);
-            }
+            printf("-> ");
+            fus_value_repr_atom(stdout, value, nametable, action_infos);
+            // fus_value_repr(stdout, value, nametable, action_infos, 0);
             printf("\n");
         }
 
-        if(y == GET_SYM("color")){
-            RET_IF_NZ(parse_color(value_arg, &frame->c));
-        }else if(y == GET_SYM("pos")){
-            int pos[4];
-            RET_IF_NZ(parse_pos(value_arg, pos));
-            for(int i = 0; i < 4; i++){
-                frame->pos[i] = pos[i];
-            }
-        }else if(y == GET_SYM("rot")){
-            int rot;
-            RET_IF_NZ(parse_rot(value_arg, &rot));
-            frame->rot = rot;
-        }else if(y == GET_SYM("call")){
-            struct fus_arr_t *new_code;
-            RET_IF_NZ(fus_value_scan(value_arg, "a", &new_code));
-            struct fus_geom_frame_t *new_frame = fus_geom_frame_create(new_code, frame);
-            if(new_frame == NULL)return 1;
+        if(value.type == FUS_TYPE_SYM){
+            int y = value.u.y;
+            struct fus_value_t value_arg;
+            if(y == GET_SYM("print")){
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_arg));
+                printf("TOS: ");
+                fus_value_repr(stdout, value_arg, nametable, action_infos, 0);
+                printf("\n");
+            }else if(y == GET_SYM("printstack")){
+                printf("stack: ");
+                fus_value_repr(stdout, fus_value_arr(frame->stack), nametable, action_infos, 0);
+                printf("\n");
+            }else if(y == GET_SYM("color")){
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_arg));
+                RET_IF_NZ(parse_color(value_arg, &frame->c));
+            }else if(y == GET_SYM("pos")){
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_arg));
+                int pos[4];
+                RET_IF_NZ(parse_pos(value_arg, pos));
+                for(int i = 0; i < 4; i++){
+                    frame->pos[i] = pos[i];
+                }
+            }else if(y == GET_SYM("rot")){
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_arg));
+                int rot;
+                RET_IF_NZ(parse_rot(value_arg, &rot));
+                frame->rot = rot;
+            }else if(y == GET_SYM("call")){
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_arg));
+                struct fus_arr_t *new_code;
+                RET_IF_NZ(fus_value_scan(value_arg, "a", &new_code));
+                struct fus_geom_frame_t *new_frame = fus_geom_frame_create(new_code, frame);
+                if(new_frame == NULL)return 1;
 
-            frame->code_index += 2;
-            frame = new_frame;
-            depth++;
-            continue;
-        }else if(y == GET_SYM("draw")){
-            int draw_y;
-            RET_IF_NZ(fus_value_scan(value_arg, "y", &draw_y));
-            if(draw_y == GET_SYM("sq")){
+                frame->code_index += 2;
+                frame = new_frame;
+                depth++;
+                continue;
+            }else if(y == GET_SYM("sq")){
                 RET_IF_NZ(fus_geom_draw_sq(frame, renderer));
-            }else if(draw_y == GET_SYM("tri")){
+            }else if(y == GET_SYM("tri")){
                 RET_IF_NZ(fus_geom_draw_tri(frame, renderer));
-            }else if(draw_y == GET_SYM("diam")){
+            }else if(y == GET_SYM("diam")){
                 RET_IF_NZ(fus_geom_draw_diam(frame, renderer));
-            }else{ERR_INFO(); fprintf(stderr, "Unrecognized draw sym\n"); return 2;}
-        }else{ERR_INFO(); fprintf(stderr, "Unrecognized sym\n"); return 2;}
-
-        frame->code_index += 2;
+            }else{ERR_INFO(); fprintf(stderr, "Unrecognized sym: %s\n", fus_nametable_get_name(nametable, y)); return 2;}
+        }else{
+            RET_IF_NZ(fus_arr_push_r(frame->stack, value));
+        }
     }
     return 0;
 }

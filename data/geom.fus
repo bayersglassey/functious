@@ -18,10 +18,10 @@
 '(255 255 255) =wht
 
 
-'(`draw `sq `pos A `draw `sq `pos AD `draw `sq `pos D `draw `sq) =dbsq
+'(`sq A `pos `sq AD `pos `sq D `pos `sq) =dbsq
 
-'(`color red `draw `tri `pos A `color grn `draw `tri `pos C `color blu `draw `tri `rot 10 `color wht `draw `tri) =dbtri
-'(`call dbtri `pos AA `call dbtri `pos CC `call dbtri `pos AACC `rot 6 `call dbtri) =quadtri
+'(red `color `tri A `pos grn `color `tri C `pos blu `color `tri 10 `rot wht `color `tri) =dbtri
+'(dbtri `call AA `pos dbtri `call CC `pos dbtri `call AACC `pos 6 `rot dbtri `call) =quadtri
 
 '(
     #    -+---+
@@ -36,28 +36,21 @@
     #   | /   /
     #   O---+-
 
-    `color red
-        `pos O  `rot 0 `draw `diam
-        `pos O  `rot 3 `draw `diam
-    `color grn
-        `pos O  `rot 1 `draw `tri
-        `pos B  `rot 3 `draw `tri
-        `pos BD
-            `rot 0 `draw `tri
-            `rot 2 `draw `tri
-    `color blu
-        `pos B  `rot 0 `draw `sq
-        `pos D  `rot 1 `draw `sq
+    red `color
+        O  `pos 0 `rot `diam
+        O  `pos 3 `rot `diam
+    grn `color
+        O  `pos 1 `rot `tri
+        B  `pos 3 `rot `tri
+        BD `pos
+            0 `rot `tri
+            2 `rot `tri
+    blu `color
+        B  `pos 0 `rot `sq
+        D  `pos 1 `rot `sq
 
 ) =diamthing
 
-
-$(
-    `pos O
-    `rot 0
-    `color red
-    `code '(`draw `sq `pos A `draw `sq `pos D `draw `sq)
-) =frame
 
 
 '(255 0 0) =c0
@@ -74,15 +67,15 @@ $(
     # |   | /
     # O---+-
 
-    `color c0 `draw `tri
-    `pos C
-        `rot 10 `color c1 `draw `sq
-        `rot 1 `color c2 `draw `tri
+    c0 `color `tri
+    C `pos
+        10 `rot c1 `color `sq
+         1 `rot c2 `color `tri
 ) =sixth
 
 
-'(`call sixth `rot 2 `call sixth) =third
-'(`call third `rot 4 `call third `rot 8 `call third) =hex
+'(sixth `call 2 `rot sixth `call) =third
+'(third `call 4 `rot third `call 8 `rot third `call) =hex
 
 
 #dbsq
@@ -90,3 +83,4 @@ $(
 #quadtri
 #hex
 diamthing
+

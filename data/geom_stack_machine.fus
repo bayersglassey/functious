@@ -1,0 +1,86 @@
+
+'(0 0 0 0) =O
+'(1 0 0 0) =A
+'(0 1 0 0) =B
+'(0 0 1 0) =C
+'(0 0 0 1) =D
+'(2 0 0 0) =AA
+'(1 0 0 1) =AC
+'(1 0 0 1) =AD
+'(0 1 0 1) =BD
+'(0 0 2 0) =CC
+'(2 0 2 0) =AACC
+
+'(  0   0   0) =blk
+'(255   0   0) =red
+'(  0 255   0) =grn
+'(  0   0 255) =blu
+'(255 255 255) =wht
+
+
+'(`sq A `pos `sq AD `pos `sq D `pos `sq) =dbsq
+
+'(red `color `tri A `pos grn `color `tri C `pos blu `color `tri 10 `rot wht `color `tri) =dbtri
+'(dbtri `call AA `pos dbtri `call CC `pos dbtri `call AACC `pos 6 `rot dbtri `call) =quadtri
+
+'(
+    #    -+---+
+    #   / |   |
+    # +-   \ / \
+    # |     |   |
+    # |\   -+---+
+    # | | / |   |
+    # + +-  |   |
+    # | | \ |   |
+    #  \|  -+---+
+    #   | /   /
+    #   O---+-
+
+    red `color
+        O  `pos 0 `rot `diam
+        O  `pos 3 `rot `diam
+    grn `color
+        O  `pos 1 `rot `tri
+        B  `pos 3 `rot `tri
+        BD `pos
+            0 `rot `tri
+            2 `rot `tri
+    blu `color
+        B  `pos 0 `rot `sq
+        D  `pos 1 `rot `sq
+
+) =diamthing
+
+
+
+'(255 0 0) =c0
+'(0 255 0) =c1
+'(0 0 255) =c2
+'(
+    #   +-
+    #   | \
+    #   |  -+
+    #   | / |
+    #   +-   \
+    #   |     |
+    #  / \   -+
+    # |   | /
+    # O---+-
+
+    c0 `color `tri
+    C `pos
+        10 `rot c1 `color `sq
+         1 `rot c2 `color `tri
+) =sixth
+
+
+'(sixth `call 2 `rot sixth `call) =third
+'(third `call 4 `rot third `call 8 `rot third `call) =hex
+
+
+#dbsq
+#dbtri
+#quadtri
+#hex
+diamthing
+

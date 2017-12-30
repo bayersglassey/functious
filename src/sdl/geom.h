@@ -16,7 +16,6 @@ struct fus_geom_frame_t {
     struct fus_arr_t *code;
     int code_index;
     struct fus_geom_frame_t *parent;
-    struct fus_arr_t *stack;
 };
 
 struct fus_geom_frame_t *fus_geom_frame_create(struct fus_arr_t *code, struct fus_geom_frame_t *parent);

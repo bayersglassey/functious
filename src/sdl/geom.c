@@ -167,6 +167,23 @@ int fus_geom_draw_tri(struct fus_geom_frame_t *frame, SDL_Renderer *renderer){
     return fus_geom_draw_prismel(frame, renderer, n_rects, rects);
 }
 
+int fus_geom_draw_diam(struct fus_geom_frame_t *frame, SDL_Renderer *renderer){
+    int n_rects[3] = {1, 3, 1};
+    SDL_Rect rects0[] = {
+        { 1, -1, 2, 1}
+    };
+    SDL_Rect rects1[] = {
+        { 0, -1, 1, 1},
+        { 1, -2, 1, 1},
+        { 2, -3, 1, 1}
+    };
+    SDL_Rect rects2[] = {
+        { 0, -3, 1, 2}
+    };
+    SDL_Rect *rects[3] = {rects0, rects1, rects2};
+    return fus_geom_draw_prismel(frame, renderer, n_rects, rects);
+}
+
 struct fus_geom_frame_t *fus_geom_frame_create(struct fus_arr_t *code, struct fus_geom_frame_t *parent){
     struct fus_geom_frame_t *frame = malloc(sizeof(*frame));
     memset(frame, 0, sizeof(*frame));
@@ -282,6 +299,8 @@ int fus_geom_render(struct fus_arr_t *code,
                 RET_IF_NZ(fus_geom_draw_sq(frame, renderer));
             }else if(draw_y == GET_SYM("tri")){
                 RET_IF_NZ(fus_geom_draw_tri(frame, renderer));
+            }else if(draw_y == GET_SYM("diam")){
+                RET_IF_NZ(fus_geom_draw_diam(frame, renderer));
             }else{ERR_INFO(); fprintf(stderr, "Unrecognized draw sym\n"); return 2;}
         }else{ERR_INFO(); fprintf(stderr, "Unrecognized sym\n"); return 2;}
 

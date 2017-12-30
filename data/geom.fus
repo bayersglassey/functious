@@ -7,6 +7,7 @@
 '(2 0 0 0) =AA
 '(1 0 0 1) =AC
 '(1 0 0 1) =AD
+'(0 1 0 1) =BD
 '(0 0 2 0) =CC
 '(2 0 2 0) =AACC
 
@@ -21,6 +22,34 @@
 
 '(`color red `draw `tri `pos A `color grn `draw `tri `pos C `color blu `draw `tri `rot 10 `color wht `draw `tri) =dbtri
 '(`call dbtri `pos AA `call dbtri `pos CC `call dbtri `pos AACC `rot 6 `call dbtri) =quadtri
+
+'(
+    #    -+---+
+    #   / |   |
+    # +-   \ / \
+    # |     |   |
+    # |\   -+---+
+    # | | / |   |
+    # + +-  |   |
+    # | | \ |   |
+    #  \|  -+---+
+    #   | /   /
+    #   O---+-
+
+    `color red
+        `pos O  `rot 0 `draw `diam
+        `pos O  `rot 3 `draw `diam
+    `color grn
+        `pos O  `rot 1 `draw `tri
+        `pos B  `rot 3 `draw `tri
+        `pos BD
+            `rot 0 `draw `tri
+            `rot 2 `draw `tri
+    `color blu
+        `pos B  `rot 0 `draw `sq
+        `pos D  `rot 1 `draw `sq
+
+) =diamthing
 
 
 $(
@@ -43,7 +72,7 @@ $(
     #   |     |
     #  / \   -+
     # |   | /
-    # *---+-
+    # O---+-
 
     `color c0 `draw `tri
     `pos C
@@ -58,6 +87,6 @@ $(
 
 #dbsq
 #dbtri
-quadtri
+#quadtri
 #hex
-
+diamthing

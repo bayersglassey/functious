@@ -15,7 +15,7 @@ Dec 24
 
 Add tests for fus_value_scan.
 Add src/test/ with its own main.c, etc.
-Create something in src/sdl which renders data/geom.fus.
+Create something in src/sdl which renders data/geom.fus. -> DONE
 
 value_scan: add support for '(ii...) where "..." becomes an arr.
 It should use mkunique, then resize_l.
@@ -24,9 +24,6 @@ value_scan: can't do syms because it doesn't have a nametable,
 can't do actions because it doesn't have an action_infos.
 MAKE A FUS_SYSTEM_T OR WHATEVER ALREADY...
 ...and make a struct which consists of a value plus its "fus system"?..
-
-*** ADDING EMPTY LINE CAN CAUSE SERIALIZER TO DIE??
-     ...or do I just have memory bugs :\
 
 
 Dec 23

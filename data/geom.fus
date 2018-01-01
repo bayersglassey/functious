@@ -111,10 +111,13 @@
 '(`code `lit third `call `lit 4 `rot `lit third `call `lit 8 `rot `lit third `call) =hex
 
 
-#dbsq
-#dbtri
-#quadtri
-#hex
-diamthing
-
+'(`code
+    `lit
+    #dbsq
+    #dbtri
+    #quadtri
+    #hex
+    diamthing
+    `call
+)
 

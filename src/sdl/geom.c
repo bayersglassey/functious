@@ -203,6 +203,7 @@ struct fus_geom_frame_t *fus_geom_frame_create(struct fus_arr_t *code, struct fu
         frame->c = parent->c;
     }
     frame->stack = fus_arr_create(0);
+    frame->vars = fus_arr_create(0);
     if(frame->stack == NULL)return NULL;
     return frame;
 }
@@ -219,6 +220,9 @@ void fus_geom_frame_repr(FILE *f, struct fus_geom_frame_t *frame, struct fus_nam
 
     //fprintf(f, " `stack ");
     //fus_value_repr(f, fus_value_arr(frame->stack), nametable, action_infos, 0);
+
+    //fprintf(f, " `vars ");
+    //fus_value_repr(f, fus_value_obj(frame->vars), nametable, action_infos, 0);
 
     //fprintf(f, " `code ");
     //fus_value_repr(f, fus_value_arr(frame->code), nametable, action_infos, 0);
@@ -285,39 +289,61 @@ int fus_geom_render(struct fus_arr_t *code,
 
         if(value.type == FUS_TYPE_SYM){
             int y = value.u.y;
-            struct fus_value_t value_arg;
+            struct fus_value_t value_tos;
             if(y == GET_SYM("lit")){
-                value_arg = fus_arr_get(code, frame->code_index);
+                struct fus_value_t value_arg = fus_arr_get(code, frame->code_index);
                 frame->code_index++;
                 RET_IF_NZ(fus_arr_push_r(frame->stack, value_arg));
+            }else if(y == GET_SYM("get")){
+                struct fus_value_t value_arg = fus_arr_get(code, frame->code_index);
+                frame->code_index++;
+                int y;
+                RET_IF_NZ(fus_value_scan(value_arg, "y", &y));
+                struct fus_value_t value_var;
+                RET_IF_NZ(fus_obj_get_sym(frame->vars, NULL, y, &value_var));
+
+                RET_IF_NZ(fus_arr_push_r(frame->stack, value_var));
+            }else if(y == GET_SYM("set")){
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
+
+                struct fus_value_t value_arg = fus_arr_get(code, frame->code_index);
+                frame->code_index++;
+                int y;
+                RET_IF_NZ(fus_value_scan(value_arg, "y", &y));
+                struct fus_value_t value_var;
+                RET_IF_NZ(fus_obj_set_sym(frame->vars, NULL, y, value_tos));
             }else if(y == GET_SYM("print")){
-                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_arg));
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
                 printf("TOS: ");
-                fus_value_repr(stdout, value_arg, nametable, action_infos, 0);
+                fus_value_repr(stdout, value_tos, nametable, action_infos, 0);
                 printf("\n");
             }else if(y == GET_SYM("printstack")){
                 printf("stack: ");
                 fus_value_repr(stdout, fus_value_arr(frame->stack), nametable, action_infos, 0);
                 printf("\n");
+            }else if(y == GET_SYM("printvars")){
+                printf("vars: ");
+                fus_value_repr(stdout, fus_value_obj(frame->vars), nametable, action_infos, 0);
+                printf("\n");
             }else if(y == GET_SYM("color")){
-                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_arg));
-                RET_IF_NZ(parse_color(value_arg, &frame->c));
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
+                RET_IF_NZ(parse_color(value_tos, &frame->c));
             }else if(y == GET_SYM("pos")){
-                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_arg));
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
                 int pos[4];
-                RET_IF_NZ(parse_pos(value_arg, pos));
+                RET_IF_NZ(parse_pos(value_tos, pos));
                 for(int i = 0; i < 4; i++){
                     frame->pos[i] = pos[i];
                 }
             }else if(y == GET_SYM("rot")){
-                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_arg));
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
                 int rot;
-                RET_IF_NZ(parse_rot(value_arg, &rot));
+                RET_IF_NZ(parse_rot(value_tos, &rot));
                 frame->rot = rot;
             }else if(y == GET_SYM("call")){
-                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_arg));
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
                 struct fus_arr_t *new_code;
-                RET_IF_NZ(fus_value_scan(value_arg, "a", &new_code));
+                RET_IF_NZ(fus_value_scan(value_tos, "a", &new_code));
 
                 int code_type;
                 RET_IF_NZ(fus_value_scan(fus_arr_get_first(new_code), "y", &code_type));

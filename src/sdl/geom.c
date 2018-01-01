@@ -277,7 +277,11 @@ int fus_geom_render(struct fus_arr_t *code,
         if(value.type == FUS_TYPE_SYM){
             int y = value.u.y;
             struct fus_value_t value_arg;
-            if(y == GET_SYM("print")){
+            if(y == GET_SYM("lit")){
+                value_arg = fus_arr_get(code, frame->code_index);
+                frame->code_index++;
+                RET_IF_NZ(fus_arr_push_r(frame->stack, value_arg));
+            }else if(y == GET_SYM("print")){
                 RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_arg));
                 printf("TOS: ");
                 fus_value_repr(stdout, value_arg, nametable, action_infos, 0);
@@ -320,7 +324,11 @@ int fus_geom_render(struct fus_arr_t *code,
                 RET_IF_NZ(fus_geom_draw_diam(frame, renderer));
             }else{ERR_INFO(); fprintf(stderr, "Unrecognized sym: %s\n", fus_nametable_get_name(nametable, y)); return 2;}
         }else{
-            RET_IF_NZ(fus_arr_push_r(frame->stack, value));
+            ERR_INFO();
+            fprintf(stderr, "Expected sym, got:");
+            fus_value_repr(stderr, value, nametable, action_infos, 0);
+            fprintf(stderr, "\n");
+            return 2;
         }
     }
     return 0;

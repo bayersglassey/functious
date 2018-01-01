@@ -17,13 +17,46 @@
 '(  0   0 255) =blu
 '(255 255 255) =wht
 
+'(`prismel
+    '('( 0 -2 2 2))
+    '('(-1 -2 3 1) '( 0 -3 1 3))
+    '('(-2 -2 3 1) '(-1 -3 1 3))
+) =sq
 
-'(`sq `lit A `pos `sq `lit AD `pos `sq `lit D `pos `sq) =dbsq
+'(`prismel
+    '('( 0 -1 2 1))
+    '('( 0 -2 1 2))
+    '('(-1 -2 2 1))
+) =tri
 
-'(`lit red `color `tri `lit A `pos `lit grn `color `tri `lit C `pos `lit blu `color `tri `lit 10 `rot `lit wht `color `tri) =dbtri
-'(`lit dbtri `call `lit AA `pos `lit dbtri `call `lit CC `pos `lit dbtri `call `lit AACC `pos `lit 6 `rot `lit dbtri `call) =quadtri
+'(`prismel
+    '('( 1 -1 2 1))
+    '('( 0 -1 1 1) '( 1 -2 1 1) '( 2 -3 1 1))
+    '('( 0 -3 1 2))
+) =diam
 
-'(
+
+'(`code
+    `lit sq `call
+    `lit A `pos `lit sq `call
+    `lit AD `pos `lit sq `call
+    `lit D `pos `lit sq `call
+) =dbsq
+
+'(`code
+    `lit red `color `lit tri `call
+    `lit A `pos `lit grn `color `lit tri `call
+    `lit C `pos `lit blu `color `lit tri `call
+    `lit 10 `rot `lit wht `color `lit tri `call
+) =dbtri
+'(`code
+    `lit dbtri `call
+    `lit AA `pos `lit dbtri `call
+    `lit CC `pos `lit dbtri `call
+    `lit AACC `pos `lit 6 `rot `lit dbtri `call
+) =quadtri
+
+'(`code
     #    -+---+
     #   / |   |
     # +-   \ / \
@@ -37,17 +70,17 @@
     #   O---+-
 
     `lit red `color
-        `lit O  `pos `lit 0 `rot `diam
-        `lit O  `pos `lit 3 `rot `diam
+        `lit O  `pos `lit 0 `rot `lit diam `call
+        `lit O  `pos `lit 3 `rot `lit diam `call
     `lit grn `color
-        `lit O  `pos `lit 1 `rot `tri
-        `lit B  `pos `lit 3 `rot `tri
+        `lit O  `pos `lit 1 `rot `lit tri `call
+        `lit B  `pos `lit 3 `rot `lit tri `call
         `lit BD `pos
-            `lit 0 `rot `tri
-            `lit 2 `rot `tri
+            `lit 0 `rot `lit tri `call
+            `lit 2 `rot `lit tri `call
     `lit blu `color
-        `lit B  `pos `lit 0 `rot `sq
-        `lit D  `pos `lit 1 `rot `sq
+        `lit B  `pos `lit 0 `rot `lit sq `call
+        `lit D  `pos `lit 1 `rot `lit sq `call
 
 ) =diamthing
 
@@ -56,7 +89,7 @@
 '(255 0 0) =c0
 '(0 255 0) =c1
 '(0 0 255) =c2
-'(
+'(`code
     #   +-
     #   | \
     #   |  -+
@@ -67,15 +100,15 @@
     # |   | /
     # O---+-
 
-    `lit c0 `color `tri
+    `lit c0 `color `lit tri `call
     `lit C `pos
-        `lit 10 `rot `lit c1 `color `sq
-        `lit  1 `rot `lit c2 `color `tri
+        `lit 10 `rot `lit c1 `color `lit sq `call
+        `lit  1 `rot `lit c2 `color `lit tri `call
 ) =sixth
 
 
-'(`lit sixth `call `lit 2 `rot `lit sixth `call) =third
-'(`lit third `call `lit 4 `rot `lit third `call `lit 8 `rot `lit third `call) =hex
+'(`code `lit sixth `call `lit 2 `rot `lit sixth `call) =third
+'(`code `lit third `call `lit 4 `rot `lit third `call `lit 8 `rot `lit third `call) =hex
 
 
 #dbsq
@@ -83,4 +116,5 @@
 #quadtri
 #hex
 diamthing
+
 

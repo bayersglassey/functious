@@ -94,7 +94,7 @@ int fus_geom_rotate_rect(SDL_Rect *rect, int rot){
     return 0;
 }
 
-int fus_geom_draw_prismel(struct fus_geom_frame_t *frame, SDL_Renderer *renderer, int n_rects[3], SDL_Rect *rects[3]){
+int fus_geom_draw_prismel(struct fus_geom_frame_t *frame, SDL_Renderer *renderer, struct fus_arr_t *prismel){
     int zoom = 3;
 
     SDL_Color *c = &frame->c;
@@ -117,8 +117,12 @@ int fus_geom_draw_prismel(struct fus_geom_frame_t *frame, SDL_Renderer *renderer
 
     {
         int i = rot_minor;
-        for(int j = 0; j < n_rects[i]; j++){
-            SDL_Rect r = rects[i][j];
+        struct fus_arr_t *image;
+        RET_IF_NZ(fus_value_scan(fus_arr_get(prismel, i+1), "a", &image));
+        int image_len = fus_arr_len(image);
+        for(int j = 0; j < image_len; j++){
+            SDL_Rect r;
+            RET_IF_NZ(parse_rect(fus_arr_get(image, j), &r));
             RET_IF_NZ(fus_geom_rotate_rect(&r, rot_major));
             r.x += pos2d[0];
             r.y += pos2d[1];
@@ -135,6 +139,7 @@ int fus_geom_draw_prismel(struct fus_geom_frame_t *frame, SDL_Renderer *renderer
     return 0;
 }
 
+/*
 int fus_geom_draw_sq(struct fus_geom_frame_t *frame, SDL_Renderer *renderer){
     int n_rects[3] = {1, 2, 2};
     SDL_Rect rects0[] = {
@@ -183,6 +188,7 @@ int fus_geom_draw_diam(struct fus_geom_frame_t *frame, SDL_Renderer *renderer){
     SDL_Rect *rects[3] = {rects0, rects1, rects2};
     return fus_geom_draw_prismel(frame, renderer, n_rects, rects);
 }
+*/
 
 struct fus_geom_frame_t *fus_geom_frame_create(struct fus_arr_t *code, struct fus_geom_frame_t *parent){
     struct fus_geom_frame_t *frame = malloc(sizeof(*frame));
@@ -230,6 +236,9 @@ int fus_geom_render(struct fus_arr_t *code,
 
     struct fus_geom_frame_t *frame = fus_geom_frame_create(code, NULL);
     frame->global_rot += rot;
+
+    /* skip the `code at the front */
+    frame->code_index++;
 
     #define GET_SYM(s) fus_nametable_get_y(nametable, s, strlen(s))
 
@@ -309,19 +318,31 @@ int fus_geom_render(struct fus_arr_t *code,
                 RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_arg));
                 struct fus_arr_t *new_code;
                 RET_IF_NZ(fus_value_scan(value_arg, "a", &new_code));
-                struct fus_geom_frame_t *new_frame = fus_geom_frame_create(new_code, frame);
-                if(new_frame == NULL)return 1;
 
-                frame->code_index += 2;
-                frame = new_frame;
-                depth++;
-                continue;
+                int code_type;
+                RET_IF_NZ(fus_value_scan(fus_arr_get_first(new_code), "y", &code_type));
+                if(code_type == GET_SYM("code")){
+                    struct fus_geom_frame_t *new_frame = fus_geom_frame_create(new_code, frame);
+                    if(new_frame == NULL)return 1;
+
+                    /* skip the `code at the front */
+                    new_frame->code_index++;
+
+                    frame->code_index += 2;
+                    frame = new_frame;
+                    depth++;
+                    continue;
+                }else if(code_type == GET_SYM("prismel")){
+                    RET_IF_NZ(fus_geom_draw_prismel(frame, renderer, new_code));
+                }else{ERR_INFO(); fprintf(stderr, "Unrecognized code type: %s\n", fus_nametable_get_name(nametable, code_type)); return 2;}
+            /*
             }else if(y == GET_SYM("sq")){
                 RET_IF_NZ(fus_geom_draw_sq(frame, renderer));
             }else if(y == GET_SYM("tri")){
                 RET_IF_NZ(fus_geom_draw_tri(frame, renderer));
             }else if(y == GET_SYM("diam")){
                 RET_IF_NZ(fus_geom_draw_diam(frame, renderer));
+            */
             }else{ERR_INFO(); fprintf(stderr, "Unrecognized sym: %s\n", fus_nametable_get_name(nametable, y)); return 2;}
         }else{
             ERR_INFO();

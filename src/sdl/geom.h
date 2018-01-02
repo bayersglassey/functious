@@ -9,8 +9,10 @@
 
 struct fus_geom_frame_t {
     int global_pos[4];
+    int global_mul[4];
     int global_rot;
     int pos[4];
+    int mul[4];
     int rot;
     SDL_Color c;
     struct fus_arr_t *code;
@@ -35,7 +37,7 @@ int fus_geom_rotate_rect(SDL_Rect *rect, int rot);
 
 int fus_geom_draw_prismel(struct fus_geom_frame_t *frame, SDL_Renderer *renderer, struct fus_arr_t *prismel);
 
-int fus_geom_render(struct fus_arr_t *code,
+int fus_geom_render(struct fus_arr_t *code_root,
     struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos,
     SDL_Renderer *renderer, int rot
 );

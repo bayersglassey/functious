@@ -225,6 +225,12 @@ void fus_value_repr_atom(FILE *f, struct fus_value_t value, struct fus_nametable
 }
 
 int fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos, int indent){
+    return fus_value_repr_maxdepth(f, value, nametable, action_infos, indent, -1);
+}
+
+int fus_value_repr_maxdepth(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos, int indent,
+    int maxdepth
+){
     struct fus_walk_t walk = fus_walk_start(value);
     const char *s_break = indent == 0? "": "\n";
     const char *s_separator = indent == 0? " ": "\n";
@@ -238,12 +244,19 @@ int fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *na
             fprintf(f, " ");
         }
 
+        bool was_open = false;
         if(walk.state == FUS_WALK_STATE_OPEN){
-            fprintf(f, "%s", FUS_TYPE_TXT_OPEN[walk.value.type]);
-            if(indent > 0){
-                fprintf(f, "%s", s_break);
-                for(int i = 0; i < (walk.depth + 1) * indent; i++)fprintf(f, " ");
-                fprintf(f, "#refcount=%i", walk.value.u.a->header.refcount);
+            if(maxdepth >= 0 && walk.state == FUS_WALK_STATE_OPEN && walk.depth > maxdepth){
+                fus_value_repr_atom(f, walk.value, nametable, action_infos);
+                RET_IF_NZ(fus_walk_dont_open(&walk));
+            }else{
+                was_open = true;
+                fprintf(f, "%s", FUS_TYPE_TXT_OPEN[walk.value.type]);
+                if(indent > 0){
+                    fprintf(f, "%s", s_break);
+                    for(int i = 0; i < (walk.depth + 1) * indent; i++)fprintf(f, " ");
+                    fprintf(f, "#refcount=%i", walk.value.u.a->header.refcount);
+                }
             }
         }else if(walk.state == FUS_WALK_STATE_CLOSE){
             fprintf(f, "%s", FUS_TYPE_TXT_CLOSE[walk.value.type]);
@@ -251,7 +264,6 @@ int fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *na
             fus_value_repr_atom(f, walk.value, nametable, action_infos);
         }
 
-        bool was_open = walk.state == FUS_WALK_STATE_OPEN;
         RET_IF_NZ(fus_walk_step(&walk));
 
         if(was_open || walk.state == FUS_WALK_STATE_CLOSE)fprintf(f, "%s", s_break);
@@ -319,6 +331,13 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
                 EXPECT_TYPE(ARR);
                 struct fus_arr_t **a_ptr = va_arg(arg, struct fus_arr_t**);
                 if(a_ptr != NULL)*a_ptr = walk.value.u.a;
+                RET_IF_NZ(fus_walk_continue(&walk));
+                continue;
+            }else if(s[0] == 's'){
+                s++;
+                EXPECT_TYPE(STR);
+                struct fus_str_t **s_ptr = va_arg(arg, struct fus_str_t**);
+                if(s_ptr != NULL)*s_ptr = walk.value.u.s;
                 RET_IF_NZ(fus_walk_continue(&walk));
                 continue;
             }else if(s[0] == '*'){

@@ -23,7 +23,7 @@ int fus_geom_app(SDL_Renderer *renderer, int n_args, char *args[]){
     struct fus_value_t value;
     RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
 
-    printf("GOT: "); fus_value_repr(stdout, value, nametable, action_infos, 2); printf("\n");
+    // printf("GOT: "); fus_value_repr(stdout, value, nametable, action_infos, 2); printf("\n");
 
     struct fus_arr_t *code;
     RET_IF_NZ(fus_value_scan(value, "a", &code));

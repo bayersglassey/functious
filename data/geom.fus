@@ -169,6 +169,12 @@
 '(`code
     `rem "main"
 
+    # Should we get rid of `setmul in favour of "manual" use of `mul with a var?..
+    # I think so, because it doesn't affect prismels.
+    # Compare with `setcolor, `setpos, `setrot, which all do affect prismels.
+    #
+    #`lit AA `setmul
+
     `lit sq `set `sq
     `lit tri `set `tri
     `lit diam `set `diam
@@ -184,7 +190,7 @@
     `lit AA `set `A
 
     #`lit quadtri_x `call
-    `lit dodeca `call
-    #`lit diamthing `call
+    #`lit dodeca `call
+    `lit diamthing `call
 )
 

@@ -7,6 +7,19 @@ geom renderer:
   How would that work?..
   --> Ok, now they show the code + code_index.
 
+With the geom_render "actions" we have now, is it possible to recreate the
+geom tech demo I had a couple years back?..
+With a series of transformations, like double/curvy/supercurvy?..
+
+START BENCHMARKING NOW.
+What is the FPS of current geom_render demo?..
+Keep in mind your compile script has gcc at default optimization level (whatever that is).
+Which functions are taking the most time to run? SDL stuff, or "actions"? Etc.
+
+DOCUMENTATION.
+We have a decent compilation process now.
+Document it, then add some tests & docs for each .[ch] pair?..
+
 
 Dec 28
 ------

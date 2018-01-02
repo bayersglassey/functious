@@ -457,6 +457,14 @@ int fus_geom_render(struct fus_arr_t *code_root,
                 for(int i = 0; i < 4; i++){
                     frame->pos[i] = pos[i];
                 }
+            }else if(y == GET_SYM("mul")){
+                ASSERT_STACK_NONEMPTY(frame, nametable, action_infos);
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
+                int mul[4];
+                RET_IF_NZ(parse_pos(value_tos, mul));
+                for(int i = 0; i < 4; i++){
+                    frame->mul[i] = mul[i];
+                }
             }else if(y == GET_SYM("rot")){
                 ASSERT_STACK_NONEMPTY(frame, nametable, action_infos);
                 RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));

@@ -73,7 +73,11 @@ struct fus_str_t *fus_str_create(char *s, bool dup){
 }
 
 
+char *fus_str_s(struct fus_str_t *s){
+    return s == NULL? "": s->s == NULL? "": s->s;
+}
+
 int fus_str_len(struct fus_str_t *s){
-    return s->end - s->start;
+    return s == NULL? 0: (s->end - s->start);
 }
 

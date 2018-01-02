@@ -16,6 +16,7 @@ bool fus_str_detach(struct fus_str_t *s, int refcount, bool free_if_no_refs);
 
 struct fus_str_t *fus_str_create(char *s, bool dup);
 
+char *fus_str_s(struct fus_str_t *s);
 int fus_str_len(struct fus_str_t *s);
 
 #endif

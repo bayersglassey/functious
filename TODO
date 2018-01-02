@@ -1,4 +1,13 @@
 
+Jan 1, 2017
+-----------
+
+geom renderer:
+  Errors should output code_index, or better yet row, col.
+  How would that work?..
+  --> Ok, now they show the code + code_index.
+
+
 Dec 28
 ------
 

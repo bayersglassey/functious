@@ -293,12 +293,16 @@ struct fus_geom_frame_t *fus_geom_frame_create(struct fus_arr_t *code, struct fu
 
         frame->global_rot = parent->rot + parent->global_rot;
         frame->c = parent->c;
+        frame->stack = parent->stack;
+        frame->vars = parent->vars;
+        RET_NULL_IF_NZ(fus_arr_mkunique(&frame->stack));
+        RET_NULL_IF_NZ(fus_arr_mkunique(&frame->vars));
     }else{
         frame->global_mul[0] = 1;
+        frame->stack = fus_arr_create(0);
+        frame->vars = fus_arr_create(0);
     }
     frame->mul[0] = 1;
-    frame->stack = fus_arr_create(0);
-    frame->vars = fus_arr_create(0);
     if(frame->stack == NULL)return NULL;
     return frame;
 }
@@ -445,11 +449,11 @@ int fus_geom_render(struct fus_arr_t *code_root,
                 printf("vars: ");
                 fus_value_repr(stdout, fus_value_obj(frame->vars), nametable, action_infos, 0);
                 printf("\n");
-            }else if(y == GET_SYM("color")){
+            }else if(y == GET_SYM("setcolor")){
                 ASSERT_STACK_NONEMPTY(frame, nametable, action_infos);
                 RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
                 RET_IF_NZ(parse_color(value_tos, &frame->c));
-            }else if(y == GET_SYM("pos")){
+            }else if(y == GET_SYM("setpos")){
                 ASSERT_STACK_NONEMPTY(frame, nametable, action_infos);
                 RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
                 int pos[4];
@@ -457,7 +461,7 @@ int fus_geom_render(struct fus_arr_t *code_root,
                 for(int i = 0; i < 4; i++){
                     frame->pos[i] = pos[i];
                 }
-            }else if(y == GET_SYM("mul")){
+            }else if(y == GET_SYM("setmul")){
                 ASSERT_STACK_NONEMPTY(frame, nametable, action_infos);
                 RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
                 int mul[4];
@@ -465,12 +469,18 @@ int fus_geom_render(struct fus_arr_t *code_root,
                 for(int i = 0; i < 4; i++){
                     frame->mul[i] = mul[i];
                 }
-            }else if(y == GET_SYM("rot")){
+            }else if(y == GET_SYM("setrot")){
                 ASSERT_STACK_NONEMPTY(frame, nametable, action_infos);
                 RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
                 int rot;
                 RET_IF_NZ(parse_rot(value_tos, &rot));
                 frame->rot = rot;
+            }else if(y == GET_SYM("mul")){
+                ASSERT_STACK_NONEMPTY(frame, nametable, action_infos);
+                RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
+                int mul[4];
+                RET_IF_NZ(parse_pos(value_tos, mul));
+                fus_geom_pos_mul(frame->pos, mul, false);
             }else if(y == GET_SYM("call")){
                 ASSERT_STACK_NONEMPTY(frame, nametable, action_infos);
                 RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));

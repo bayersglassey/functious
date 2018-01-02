@@ -1,21 +1,34 @@
 
+###############################################################################
+# VECTORS
+
 '(0 0 0 0) =O
 '(1 0 0 0) =A
 '(0 1 0 0) =B
 '(0 0 1 0) =C
 '(0 0 0 1) =D
 '(2 0 0 0) =AA
+'(1 1 0 0) =AB
 '(1 0 0 1) =AC
 '(1 0 0 1) =AD
 '(0 1 0 1) =BD
 '(0 0 2 0) =CC
+'(4 0 0 0) =AAAA
 '(2 0 2 0) =AACC
+
+
+###############################################################################
+# COLORS
 
 '(  0   0   0) =blk
 '(255   0   0) =red
 '(  0 255   0) =grn
 '(  0   0 255) =blu
 '(255 255 255) =wht
+
+
+###############################################################################
+# PRISMELS
 
 '(`prismel
     '('( 0 -2 2 2))
@@ -36,28 +49,57 @@
 ) =diam
 
 
+
+###############################################################################
+# MULTIPLES OF BASIC SHAPES
+
 '(`code
     `rem "dbsq"
     `lit sq `call
-    `lit A `pos `lit sq `call
-    `lit AD `pos `lit sq `call
-    `lit D `pos `lit sq `call
+    `lit A `setpos `lit sq `call
+    `lit AD `setpos `lit sq `call
+    `lit D `setpos `lit sq `call
 ) =dbsq
 
 '(`code
     `rem "dbtri"
-    `lit red `color `lit tri `call
-    `lit A `pos `lit grn `color `lit tri `call
-    `lit C `pos `lit blu `color `lit tri `call
-    `lit 10 `rot `lit wht `color `lit tri `call
+    `lit tri `call
+    `lit A `setpos `lit tri `call
+    `lit C `setpos `lit tri `call
+    `lit 10 `setrot `lit tri `call
 ) =dbtri
+
 '(`code
-    `rem "quadtri"
-    `lit dbtri `call
-    `lit AA `pos `lit dbtri `call
-    `lit CC `pos `lit dbtri `call
-    `lit AACC `pos `lit 6 `rot `lit dbtri `call
-) =quadtri
+    `rem "dbdiam"
+    `lit diam `call
+    `lit A `setpos `lit diam `call
+    `lit AB `setpos `lit diam `call
+    `lit B `setpos `lit diam `call
+) =dbdiam
+
+
+
+###############################################################################
+# MULTICOLOURED MULTIPLES OF BASIC SHAPES
+
+'(`code
+    `rem "dbtri_x"
+    `lit red `setcolor `lit tri `call
+    `lit A `setpos `lit grn `setcolor `lit tri `call
+    `lit C `setpos `lit blu `setcolor `lit tri `call
+    `lit 10 `setrot `lit wht `setcolor `lit tri `call
+) =dbtri_x
+'(`code
+    `rem "quadtri_x"
+    `lit dbtri_x `call
+    `lit AA `setpos `lit dbtri_x `call
+    `lit CC `setpos `lit dbtri_x `call
+    `lit AACC `setpos `lit 6 `setrot `lit dbtri_x `call
+) =quadtri_x
+
+
+###############################################################################
+# DIAM THING
 
 '(`code
     `rem "diamthing"
@@ -74,62 +116,75 @@
     #   | /   /
     #   O---+-
 
-    `lit red `color
-        `lit O  `pos `lit 0 `rot `lit diam `call
-        `lit O  `pos `lit 3 `rot `lit diam `call
-    `lit grn `color
-        `lit O  `pos `lit 1 `rot `lit tri `call
-        `lit B  `pos `lit 3 `rot `lit tri `call
-        `lit BD `pos
-            `lit 0 `rot `lit tri `call
-            `lit 2 `rot `lit tri `call
-    `lit blu `color
-        `lit B  `pos `lit 0 `rot `lit sq `call
-        `lit D  `pos `lit 1 `rot `lit sq `call
+    `lit red `setcolor
+        `lit O  `setpos `get `A `mul `lit 0 `setrot `get `diam `call
+        `lit O  `setpos `get `A `mul `lit 3 `setrot `get `diam `call
+    `lit grn `setcolor
+        `lit O  `setpos `get `A `mul `lit 1 `setrot `get `tri `call
+        `lit B  `setpos `get `A `mul `lit 3 `setrot `get `tri `call
+        `lit BD `setpos `get `A `mul
+            `lit 0 `setrot `get `tri `call
+            `lit 2 `setrot `get `tri `call
+    `lit blu `setcolor
+        `lit B  `setpos `get `A `mul `lit 0 `setrot `get `sq `call
+        `lit D  `setpos `get `A `mul `lit 1 `setrot `get `sq `call
 
 ) =diamthing
 
 
+###############################################################################
+# DODECA
 
 '(`code
-    `rem "sixth"
+    `rem "dodeca"
 
-    #   +-
-    #   | \
-    #   |  -+
-    #   | / |
-    #   +-   \
-    #   |     |
-    #  / \   -+
-    # |   | /
-    # O---+-
+    '(`code
+        `rem "sixth"
 
-    '(255 0 0) =c0
-    '(0 255 0) =c1
-    '(0 0 255) =c2
+        #   +-
+        #   | \
+        #   |  -+
+        #   | / |
+        #   +-   \
+        #   |     |
+        #  / \   -+
+        # |   | /
+        # O---+-
 
-    `lit c0 `color `lit tri `call
-    `lit C `pos
-        `lit 10 `rot `lit c1 `color `lit sq `call
-        `lit  1 `rot `lit c2 `color `lit tri `call
-) =sixth
+        `get `c0 `setcolor `get `tri `call
+        `lit C `setpos `get `A `mul
+            `lit 10 `setrot `get `c1 `setcolor `get `sq `call
+            `lit  1 `setrot `get `c2 `setcolor `get `tri `call
+    ) =sixth
+
+    '(`code `rem "third" `lit sixth `call `lit 2 `setrot `lit sixth `call) =third
+
+    `lit third `call `lit 4 `setrot `lit third `call `lit 8 `setrot `lit third `call
+) =dodeca
 
 
-'(`code `rem "third" `lit sixth `call `lit 2 `rot `lit sixth `call) =third
-'(`code `rem "third" `lit third `call `lit 4 `rot `lit third `call `lit 8 `rot `lit third `call) =hex
-
+###############################################################################
+# MAIN
 
 '(`code
     `rem "main"
 
-    #`lit dbsq
-    #`lit dbtri
-    `lit quadtri
-    #`lit hex
-    #`lit diamthing
+    `lit sq `set `sq
+    `lit tri `set `tri
+    `lit diam `set `diam
+    `lit A `set `A
+    `lit red `set `c0
+    `lit grn `set `c1
+    `lit blu `set `c2
 
-    `call
+    # "double" space:
+    `lit dbsq `set `sq
+    `lit dbtri `set `tri
+    `lit dbdiam `set `diam
+    `lit AA `set `A
+
+    #`lit quadtri_x `call
+    `lit dodeca `call
+    #`lit diamthing `call
 )
-
-
 

@@ -117,6 +117,13 @@ int fus_walk_continue(struct fus_walk_t *walk){
     return 0;
 }
 
+int fus_walk_dont_open(struct fus_walk_t *walk){
+    /* Should probably be rewritten from scratch, although open+close has basically the same effect as not opening it */
+    RET_IF_NZ(fus_walk_open(walk));
+    RET_IF_NZ(fus_walk_close(walk));
+    return 0;
+}
+
 int fus_walk_step(struct fus_walk_t *walk){
     if(walk->state == FUS_WALK_STATE_OPEN){
         /* Walk to first child */

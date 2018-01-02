@@ -24,6 +24,7 @@ struct fus_walk_t fus_walk_enter(struct fus_value_t value, int depth, struct fus
 int fus_walk_open(struct fus_walk_t *walk);
 int fus_walk_close(struct fus_walk_t *walk);
 int fus_walk_continue(struct fus_walk_t *walk);
+int fus_walk_dont_open(struct fus_walk_t *walk);
 int fus_walk_step(struct fus_walk_t *walk);
 
 #endif

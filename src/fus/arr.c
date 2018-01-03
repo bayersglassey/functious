@@ -7,6 +7,7 @@
 #include "arr.h"
 #include "value.h"
 #include "value_header.h"
+#include "builtin.h"
 #include "util/util.h"
 
 
@@ -16,6 +17,8 @@
  *********************/
 
 void fus_arr_init(struct fus_arr_t *a){
+    a->label = FUS_BUILTIN_VOID;
+
     fus_value_header_init(&a->header);
     a->values_size = 0;
     a->values_start = 0;
@@ -275,6 +278,12 @@ int fus_arr_pop_r(struct fus_arr_t *a, struct fus_value_t *value_ptr){
 int fus_arr_resize(struct fus_arr_t *a, int new_len, bool free_if_no_refs){
     return fus_arr_resize_values_end(a, a->values_start + new_len, free_if_no_refs);
 }
+
+
+enum fus_builtin_e fus_arr_get_label(struct fus_arr_t *a){
+    return a == NULL? FUS_BUILTIN_VOID: a->label;
+}
+
 
 
 bool fus_arr_match_signature(struct fus_arr_t *a, int signature_len, const char *signature, bool strict){

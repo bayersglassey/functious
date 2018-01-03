@@ -6,12 +6,13 @@
 #include <stdarg.h>
 
 #include "nametable.h"
+#include "action_enum.h"
 #include "action.h"
+#include "builtin.h"
 
 #include "str.h"
 #include "arr.h"
 #include "obj.h"
-
 
 struct fus_action_info_t;
 struct fus_nametable_t;
@@ -22,28 +23,26 @@ struct fus_nametable_t;
  *******************/
 
 enum fus_type_e {
-    FUS_TYPE_VOID, FUS_TYPE_BOOL, FUS_TYPE_INT, FUS_TYPE_SYM,
-    FUS_TYPE_STR, FUS_TYPE_FUN, FUS_TYPE_ARR, FUS_TYPE_ERR, FUS_TYPE_OBJ,
-    FUS_TYPE_CODE, FUS_TYPE_ACTION,
+    FUS_TYPE_BUILTIN, FUS_TYPE_ACTION, FUS_TYPE_TYPE,
+    FUS_TYPE_BOOL, FUS_TYPE_INT, FUS_TYPE_SYM,
+    FUS_TYPE_ARR, FUS_TYPE_STR,
     FUS_TYPES,
 };
 
-enum fus_action_e;
-
-extern const char *FUS_TYPE_TXT_OPEN[FUS_TYPES];
-extern const char *FUS_TYPE_TXT_CLOSE[FUS_TYPES];
-
 /* maps chars to FUS_TYPE_ ints */
-#define FUS_TYPE_SIGNATURE "vbiysfaeocx"
+#define FUS_TYPE_SIGNATURE "nxtbiyas"
 
 struct fus_value_t {
     enum fus_type_e type;
     union {
+        enum fus_builtin_e n;
+        enum fus_action_e x;
+        enum fus_type_e t;
         bool b;
         int i;
         int y;
-        struct fus_str_t *s;
         struct fus_arr_t *a;
+        struct fus_str_t *s;
     } u;
 };
 
@@ -55,6 +54,8 @@ struct fus_str_t {
 };
 
 struct fus_arr_t {
+    enum fus_builtin_e label;
+
     struct fus_value_header_t header;
     int values_size;
     int values_start;
@@ -92,22 +93,22 @@ int fus_value_repr_maxdepth(FILE *f, struct fus_value_t value, struct fus_nameta
 );
 int fus_value_scan(struct fus_value_t value, const char *msg, ...);
 
-bool fus_value_uses_arr(struct fus_value_t value);
+bool fus_value_is_void(struct fus_value_t value);
+bool fus_value_is_err(struct fus_value_t value);
+const char *fus_type_get_name(enum fus_type_e t);
 
 
 /* value constructors */
 
-struct fus_value_t fus_value_str(struct fus_str_t *s);
-struct fus_value_t fus_value_fun(struct fus_arr_t *a);
-struct fus_value_t fus_value_arr(struct fus_arr_t *a);
-struct fus_value_t fus_value_err(struct fus_arr_t *a);
-struct fus_value_t fus_value_obj(struct fus_arr_t *a);
-struct fus_value_t fus_value_code(struct fus_arr_t *a);
+struct fus_value_t fus_value_void();
+struct fus_value_t fus_value_builtin(enum fus_builtin_e n);
+struct fus_value_t fus_value_action(enum fus_action_e x);
+struct fus_value_t fus_value_type(enum fus_type_e t);
 struct fus_value_t fus_value_bool(bool b);
 struct fus_value_t fus_value_int(int i);
-struct fus_value_t fus_value_action(enum fus_action_e i);
 struct fus_value_t fus_value_sym(int y);
-struct fus_value_t fus_value_void();
+struct fus_value_t fus_value_arr(struct fus_arr_t *a);
+struct fus_value_t fus_value_str(struct fus_str_t *s);
 
 
 #endif

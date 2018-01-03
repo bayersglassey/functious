@@ -91,7 +91,7 @@ int fus_action_callback_call(struct fus_runtime_t *runtime, struct fus_value_t i
 }
 
 int fus_action_callback_is_err(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
-    outs[0].u.b = ins[0].type == FUS_TYPE_ERR; return 0;
+    outs[0].u.b = fus_value_is_err(ins[0]); return 0;
 }
 
 int fus_action_callback_getvar(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
@@ -190,8 +190,7 @@ int fus_action_callback_arr_push_l(struct fus_runtime_t *runtime, struct fus_val
 }
 int fus_action_callback_arr_pop_l (struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     if(fus_arr_len(outs[0].u.a) == 0){
-        outs[0] = fus_value_err(NULL);
-        outs[1] = fus_value_err(NULL);
+        outs[0] = outs[1] = fus_value_builtin(FUS_BUILTIN_ERR_EMPTY);
         return 0;
     };
     RET_IF_NZ(fus_arr_mkunique(&outs[0].u.a));
@@ -203,8 +202,7 @@ int fus_action_callback_arr_push_r(struct fus_runtime_t *runtime, struct fus_val
 }
 int fus_action_callback_arr_pop_r (struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     if(fus_arr_len(outs[0].u.a) == 0){
-        outs[0] = fus_value_err(NULL);
-        outs[1] = fus_value_err(NULL);
+        outs[0] = outs[1] = fus_value_builtin(FUS_BUILTIN_ERR_EMPTY);
         return 0;
     };
     RET_IF_NZ(fus_arr_mkunique(&outs[0].u.a));
@@ -251,7 +249,7 @@ int fus_action_callback_str_concat(struct fus_runtime_t *runtime, struct fus_val
 int fus_action_callback_obj_get(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     int e = fus_obj_get_sym(ins[0].u.a, NULL, args[0].u.y, &outs[0]);
     if(e == 1)return 1;
-    if(e == 2)outs[0] = fus_value_err(NULL);
+    if(e == 2)outs[0] = fus_value_builtin(FUS_BUILTIN_ERR_EMPTY);
     return 0;
 }
 int fus_action_callback_obj_set(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
@@ -365,3 +363,6 @@ void fus_action_infos_cleanup(struct fus_action_info_t action_infos[FUS_ACTIONS]
     }
 }
 
+const char *fus_action_get_name(enum fus_action_e x){
+    return "<IMPLEMENT PLZ>";
+}

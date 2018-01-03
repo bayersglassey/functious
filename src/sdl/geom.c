@@ -73,15 +73,9 @@ void fus_geom_pos_rot(int pos[4], int rot){
     }
 }
 
-void fus_geom_pos_mul(int pos[4], int mul[4], bool test){
-    if(!test){
-        printf("POS MUL: ");
-        fus_geom_pos_repr(stdout, pos);
-        printf(" * ");
-        fus_geom_pos_repr(stdout, mul);
-    }
-
+void fus_geom_pos_mul(int pos[4], int mul[4]){
     /* Multiplies pos by mul. */
+
     int ap = pos[0];
     int bp = pos[1];
     int cp = pos[2];
@@ -102,17 +96,11 @@ void fus_geom_pos_mul(int pos[4], int mul[4], bool test){
     pos[1] = ap*bm + bp*am - cp*dm - dp*cm;
     pos[2] = ap*cm + bp*bm + bp*dm + cp*am + cp*cm + dp*bm;
     pos[3] = ap*dm + bp*cm + cp*bm + cp*dm + dp*am + dp*cm;
-
-    if(!test){
-        printf(" = ");
-        fus_geom_pos_repr(stdout, pos);
-        printf("\n");
-    }
 }
 
 int fus_geom_pos_mul_test(){
     #define ASSERT_POS_MUL_EQ(pos, mul, result, fail) do{ \
-        fus_geom_pos_mul(pos, mul, true); \
+        fus_geom_pos_mul(pos, mul); \
         if(!fus_geom_pos_eq(pos, result)){ \
             ERR_INFO(); \
             fprintf(stderr, "Failed equality test."); \
@@ -189,7 +177,7 @@ int fus_geom_draw_prismel(struct fus_geom_frame_t *frame, SDL_Renderer *renderer
     int pos[4];
     for(int i = 0; i < 4; i++)pos[i] = frame->pos[i];
     fus_geom_pos_rot(pos, frame->global_rot);
-    fus_geom_pos_mul(pos, frame->global_mul, false);
+    fus_geom_pos_mul(pos, frame->global_mul);
     for(int i = 0; i < 4; i++)pos[i] += frame->global_pos[i];
 
     int pos2d[2];
@@ -285,11 +273,11 @@ struct fus_geom_frame_t *fus_geom_frame_create(struct fus_arr_t *code, struct fu
     if(parent != NULL){
         for(int i = 0; i < 4; i++)frame->global_pos[i] = parent->pos[i];
         fus_geom_pos_rot(frame->global_pos, parent->global_rot);
-        fus_geom_pos_mul(frame->global_pos, parent->global_mul, false);
+        fus_geom_pos_mul(frame->global_pos, parent->global_mul);
         for(int i = 0; i < 4; i++)frame->global_pos[i] += parent->global_pos[i];
 
         for(int i = 0; i < 4; i++)frame->global_mul[i] = parent->mul[i];
-        fus_geom_pos_mul(frame->global_mul, parent->global_mul, false);
+        fus_geom_pos_mul(frame->global_mul, parent->global_mul);
 
         frame->global_rot = parent->rot + parent->global_rot;
         frame->c = parent->c;
@@ -300,7 +288,7 @@ struct fus_geom_frame_t *fus_geom_frame_create(struct fus_arr_t *code, struct fu
     }else{
         frame->global_mul[0] = 1;
         frame->stack = fus_arr_create(0);
-        frame->vars = fus_arr_create(0);
+        frame->vars = fus_obj_create();
     }
     frame->mul[0] = 1;
     if(frame->stack == NULL)return NULL;
@@ -321,7 +309,7 @@ void fus_geom_frame_repr(FILE *f, struct fus_geom_frame_t *frame, struct fus_nam
     //fus_value_repr(f, fus_value_arr(frame->stack), nametable, action_infos, 0);
 
     //fprintf(f, " `vars ");
-    //fus_value_repr(f, fus_value_obj(frame->vars), nametable, action_infos, 0);
+    //fus_value_repr(f, fus_value_arr(frame->vars), nametable, action_infos, 0);
 
     //fprintf(f, " `code ");
     //fus_value_repr(f, fus_value_arr(frame->code), nametable, action_infos, 0);
@@ -447,7 +435,7 @@ int fus_geom_render(struct fus_arr_t *code_root,
                 printf("\n");
             }else if(y == GET_SYM("printvars")){
                 printf("vars: ");
-                fus_value_repr(stdout, fus_value_obj(frame->vars), nametable, action_infos, 0);
+                fus_value_repr(stdout, fus_value_arr(frame->vars), nametable, action_infos, 0);
                 printf("\n");
             }else if(y == GET_SYM("setcolor")){
                 ASSERT_STACK_NONEMPTY(frame, nametable, action_infos);
@@ -480,7 +468,7 @@ int fus_geom_render(struct fus_arr_t *code_root,
                 RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));
                 int mul[4];
                 RET_IF_NZ(parse_pos(value_tos, mul));
-                fus_geom_pos_mul(frame->pos, mul, false);
+                fus_geom_pos_mul(frame->pos, mul);
             }else if(y == GET_SYM("call")){
                 ASSERT_STACK_NONEMPTY(frame, nametable, action_infos);
                 RET_IF_NZ(fus_arr_pop_r(frame->stack, &value_tos));

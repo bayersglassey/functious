@@ -40,7 +40,11 @@ int fus_serializer_push_frame(struct fus_serializer_t *serializer, int type){
     if(new_frame->values == NULL)return 1;
     fus_arr_attach(new_frame->values, 1);
 
-    new_frame->vars = fus_arr_create(0);
+    if(type == FUS_SERIALIZER_FRAME_TYPE_OBJ)new_frame->values->label = FUS_BUILTIN_OBJ;
+    else if(type == FUS_SERIALIZER_FRAME_TYPE_CODE)new_frame->values->label = FUS_BUILTIN_CODE;
+    else if(type == FUS_SERIALIZER_FRAME_TYPE_FUN)new_frame->values->label = FUS_BUILTIN_FUN;
+
+    new_frame->vars = fus_obj_create();
     if(new_frame->vars == NULL)return 1;
     fus_arr_attach(new_frame->vars, 1);
 
@@ -79,11 +83,11 @@ int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_val
                         return 2;
                     }
                 }
-                *value_ptr = fus_value_obj(values);
+                *value_ptr = fus_value_arr(values);
                 break;
             }
-            case FUS_SERIALIZER_FRAME_TYPE_CODE: *value_ptr = fus_value_code(values); break;
-            case FUS_SERIALIZER_FRAME_TYPE_FUN: *value_ptr = fus_value_fun(values); break;
+            case FUS_SERIALIZER_FRAME_TYPE_CODE: *value_ptr = fus_value_arr(values); break;
+            case FUS_SERIALIZER_FRAME_TYPE_FUN: *value_ptr = fus_value_arr(values); break;
             default:
                 SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Unrecognized frame type: %i\n", frame->type);
                 return 2;

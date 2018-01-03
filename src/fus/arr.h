@@ -6,6 +6,7 @@
 
 #include "value.h"
 #include "value_header.h"
+#include "builtin.h"
 
 struct fus_arr_t;
 
@@ -29,6 +30,8 @@ int fus_arr_push_r(struct fus_arr_t *a, struct fus_value_t value);
 int fus_arr_push_r_many(struct fus_arr_t *a, struct fus_value_t value, int n);
 int fus_arr_pop_r(struct fus_arr_t *a, struct fus_value_t *value_ptr);
 int fus_arr_resize(struct fus_arr_t *a, int new_len, bool free_if_no_refs);
+
+enum fus_builtin_e fus_arr_get_label(struct fus_arr_t *a);
 
 bool fus_arr_match_signature(struct fus_arr_t *a, int signature_len, const char *signature, bool strict);
 void fus_arr_print_signature(FILE *file, struct fus_arr_t *a);

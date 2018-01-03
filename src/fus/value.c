@@ -8,6 +8,7 @@
 
 #include "util/util.h"
 #include "nametable.h"
+#include "builtin.h"
 #include "action.h"
 #include "value.h"
 #include "walk.h"
@@ -34,60 +35,34 @@ int fus_type_to_c(enum fus_type_e type){
 }
 
 
-const char *FUS_TYPE_TXT_OPEN[FUS_TYPES] = {
-    "", "", "", "",
-    "", "[", "'(", "%err(", "$(",
-    "{", ""
-};
-const char *FUS_TYPE_TXT_CLOSE[FUS_TYPES] = {
-    "", "", "", "",
-    "", "]", ")", ")", ")",
-    "}", ""
-};
-
-
 
 /* creation: */
 
-struct fus_value_t fus_value_str(struct fus_str_t *s){
+struct fus_value_t fus_value_void(){
     struct fus_value_t value;
-    value.type = FUS_TYPE_STR;
-    value.u.s = s;
+    value.type = FUS_TYPE_BUILTIN;
+    value.u.n = FUS_BUILTIN_VOID;
     return value;
 }
 
-struct fus_value_t fus_value_fun(struct fus_arr_t *a){
+struct fus_value_t fus_value_builtin(enum fus_builtin_e n){
     struct fus_value_t value;
-    value.type = FUS_TYPE_FUN;
-    value.u.a = a;
+    value.type = FUS_TYPE_BUILTIN;
+    value.u.n = n;
     return value;
 }
 
-struct fus_value_t fus_value_arr(struct fus_arr_t *a){
+struct fus_value_t fus_value_action(enum fus_action_e x){
     struct fus_value_t value;
-    value.type = FUS_TYPE_ARR;
-    value.u.a = a;
+    value.type = FUS_TYPE_ACTION;
+    value.u.x = x;
     return value;
 }
 
-struct fus_value_t fus_value_err(struct fus_arr_t *a){
+struct fus_value_t fus_value_type(enum fus_type_e t){
     struct fus_value_t value;
-    value.type = FUS_TYPE_ERR;
-    value.u.a = a;
-    return value;
-}
-
-struct fus_value_t fus_value_obj(struct fus_arr_t *a){
-    struct fus_value_t value;
-    value.type = FUS_TYPE_OBJ;
-    value.u.a = a;
-    return value;
-}
-
-struct fus_value_t fus_value_code(struct fus_arr_t *a){
-    struct fus_value_t value;
-    value.type = FUS_TYPE_CODE;
-    value.u.a = a;
+    value.type = FUS_TYPE_TYPE;
+    value.u.t = t;
     return value;
 }
 
@@ -105,13 +80,6 @@ struct fus_value_t fus_value_int(int i){
     return value;
 }
 
-struct fus_value_t fus_value_action(enum fus_action_e i){
-    struct fus_value_t value;
-    value.type = FUS_TYPE_ACTION;
-    value.u.i = i;
-    return value;
-}
-
 struct fus_value_t fus_value_sym(int y){
     struct fus_value_t value;
     value.type = FUS_TYPE_SYM;
@@ -119,10 +87,17 @@ struct fus_value_t fus_value_sym(int y){
     return value;
 }
 
-struct fus_value_t fus_value_void(){
+struct fus_value_t fus_value_arr(struct fus_arr_t *a){
     struct fus_value_t value;
-    value.type = FUS_TYPE_VOID;
-    value.u.i = 0;
+    value.type = FUS_TYPE_ARR;
+    value.u.a = a;
+    return value;
+}
+
+struct fus_value_t fus_value_str(struct fus_str_t *s){
+    struct fus_value_t value;
+    value.type = FUS_TYPE_STR;
+    value.u.s = s;
     return value;
 }
 
@@ -132,32 +107,24 @@ struct fus_value_t fus_value_void(){
 
 struct fus_value_t fus_value(enum fus_type_e type){
     switch(type){
-        case FUS_TYPE_STR: return fus_value_str(NULL);
-        case FUS_TYPE_FUN: return fus_value_fun(NULL);
-        case FUS_TYPE_OBJ: return fus_value_obj(NULL);
-        case FUS_TYPE_ARR: return fus_value_arr(NULL);
-        case FUS_TYPE_ERR: return fus_value_err(NULL);
-        case FUS_TYPE_CODE: return fus_value_code(NULL);
+        case FUS_TYPE_ACTION: return fus_value_action(FUS_ACTION_NONE);
+        case FUS_TYPE_TYPE: return fus_value_type(FUS_TYPE_BUILTIN);
         case FUS_TYPE_BOOL: return fus_value_bool(false);
         case FUS_TYPE_INT: return fus_value_int(0);
-        case FUS_TYPE_ACTION: return fus_value_int(FUS_ACTION_NONE);
         case FUS_TYPE_SYM: return fus_value_sym(0);
-
+        case FUS_TYPE_ARR: return fus_value_arr(NULL);
+        case FUS_TYPE_STR: return fus_value_str(NULL);
         default:
-        case FUS_TYPE_VOID: return fus_value_void();
+        case FUS_TYPE_BUILTIN: return fus_value_builtin(FUS_BUILTIN_VOID);
     }
 }
 
 struct fus_value_header_t *fus_value_get_header(struct fus_value_t value){
     switch(value.type){
+        case FUS_TYPE_ARR:
+            return value.u.a != NULL? &value.u.a->header: NULL;
         case FUS_TYPE_STR:
             return value.u.s != NULL? &value.u.s->header: NULL;
-        case FUS_TYPE_FUN:
-        case FUS_TYPE_ARR:
-        case FUS_TYPE_ERR:
-        case FUS_TYPE_OBJ:
-        case FUS_TYPE_CODE:
-            return value.u.a != NULL? &value.u.a->header: NULL;
         default:
             return NULL;
     }
@@ -165,14 +132,10 @@ struct fus_value_header_t *fus_value_get_header(struct fus_value_t value){
 
 void fus_value_attach(struct fus_value_t value, int refcount){
     switch(value.type){
+        case FUS_TYPE_ARR:
+            fus_arr_attach(value.u.a, refcount); break;
         case FUS_TYPE_STR:
             fus_str_attach(value.u.s, refcount); break;
-        case FUS_TYPE_FUN:
-        case FUS_TYPE_ARR:
-        case FUS_TYPE_ERR:
-        case FUS_TYPE_OBJ:
-        case FUS_TYPE_CODE:
-            fus_arr_attach(value.u.a, refcount); break;
         default:
             break;
     }
@@ -180,14 +143,10 @@ void fus_value_attach(struct fus_value_t value, int refcount){
 
 bool fus_value_detach(struct fus_value_t value, int refcount, bool free_if_no_refs){
     switch(value.type){
+        case FUS_TYPE_ARR:
+            return fus_arr_detach(value.u.a, refcount, free_if_no_refs);
         case FUS_TYPE_STR:
             return fus_str_detach(value.u.s, refcount, free_if_no_refs);
-        case FUS_TYPE_FUN:
-        case FUS_TYPE_ARR:
-        case FUS_TYPE_ERR:
-        case FUS_TYPE_OBJ:
-        case FUS_TYPE_CODE:
-            return fus_arr_detach(value.u.a, refcount, free_if_no_refs);
         default:
             break;
     }
@@ -195,9 +154,42 @@ bool fus_value_detach(struct fus_value_t value, int refcount, bool free_if_no_re
 }
 
 
+void fus_arr_repr_open(FILE *f, struct fus_arr_t *a){
+    enum fus_builtin_e label = fus_arr_get_label(a);
+    if(label == FUS_BUILTIN_VOID){
+        fprintf(f, "'(");
+    }else if(label == FUS_BUILTIN_OBJ){
+        fprintf(f, "$(");
+    }else if(label == FUS_BUILTIN_CODE){
+        fprintf(f, "{");
+    }else{
+        fprintf(f, "%%%s(", fus_builtin_get_name(label));
+    }
+}
+
+void fus_arr_repr_close(FILE *f, struct fus_arr_t *a){
+    enum fus_builtin_e label = fus_arr_get_label(a);
+    if(label == FUS_BUILTIN_CODE){
+        fprintf(f, "}");
+    }else{
+        fprintf(f, ")");
+    }
+}
 
 void fus_value_repr_atom(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos){
     switch(value.type){
+        case FUS_TYPE_BUILTIN: fprintf(f, "%%%s", fus_builtin_get_name(value.u.n)); break;
+        case FUS_TYPE_ACTION: fprintf(f, "%%%s", fus_action_get_name(value.u.x)); break;
+        case FUS_TYPE_TYPE: fprintf(f, "%%%s", fus_type_get_name(value.u.t)); break;
+        case FUS_TYPE_BOOL: fprintf(f, "%%%s", value.u.b? "true": "false"); break;
+        case FUS_TYPE_INT: fprintf(f, "%i", value.u.i); break;
+        case FUS_TYPE_SYM: fprintf(f, "`%s", fus_nametable_get_name(nametable, value.u.y)); break;
+        case FUS_TYPE_ARR: {
+            fus_arr_repr_open(f, value.u.a);
+            if(fus_arr_len(value.u.a) > 0)fprintf(f, "...");
+            fus_arr_repr_close(f, value.u.a);
+            break;
+        }
         case FUS_TYPE_STR: {
             struct fus_str_t *s = value.u.s;
             fprintf(f, "\"");
@@ -208,18 +200,6 @@ void fus_value_repr_atom(FILE *f, struct fus_value_t value, struct fus_nametable
             fprintf(f, "\"");
             break;
         }
-        case FUS_TYPE_FUN:
-        case FUS_TYPE_ARR:
-        case FUS_TYPE_ERR:
-        case FUS_TYPE_OBJ:
-        case FUS_TYPE_CODE:
-            fprintf(f, "%s%s%s", FUS_TYPE_TXT_OPEN[value.type], fus_arr_len(value.u.a) > 0? "...": "", FUS_TYPE_TXT_CLOSE[value.type]);
-            break;
-        case FUS_TYPE_VOID: fprintf(f, "%s", "%void"); break;
-        case FUS_TYPE_BOOL: fprintf(f, "%s", value.u.b? "%true": "%false"); break;
-        case FUS_TYPE_INT: fprintf(f, "%i", value.u.i); break;
-        case FUS_TYPE_ACTION: fprintf(f, "<ACTION %i>", value.u.i); break;
-        case FUS_TYPE_SYM: fprintf(f, "`%s", fus_nametable_get_name(nametable, value.u.y)); break;
         default: fprintf(f, "<UNKNOWN: %i>", value.type); break;
     }
 }
@@ -237,8 +217,9 @@ int fus_value_repr_maxdepth(FILE *f, struct fus_value_t value, struct fus_nameta
 
     while(walk.state != FUS_WALK_STATE_DONE){
         for(int i = 0; i < walk.depth * indent; i++)fprintf(f, " ");
+        struct fus_value_t parent = walk.parent;
 
-        if(walk.parent.type == FUS_TYPE_OBJ && walk.parent.u.a->walk_child_i % 2 == 0){
+        if(parent.type == FUS_TYPE_ARR && parent.u.a->label == FUS_BUILTIN_OBJ && parent.u.a->walk_child_i % 2 == 0){
             fus_value_repr_atom(f, walk.value, nametable, action_infos);
             RET_IF_NZ(fus_walk_step(&walk));
             fprintf(f, " ");
@@ -251,7 +232,7 @@ int fus_value_repr_maxdepth(FILE *f, struct fus_value_t value, struct fus_nameta
                 RET_IF_NZ(fus_walk_dont_open(&walk));
             }else{
                 was_open = true;
-                fprintf(f, "%s", FUS_TYPE_TXT_OPEN[walk.value.type]);
+                fus_arr_repr_open(f, walk.value.u.a);
                 if(indent > 0){
                     fprintf(f, "%s", s_break);
                     for(int i = 0; i < (walk.depth + 1) * indent; i++)fprintf(f, " ");
@@ -259,7 +240,7 @@ int fus_value_repr_maxdepth(FILE *f, struct fus_value_t value, struct fus_nameta
                 }
             }
         }else if(walk.state == FUS_WALK_STATE_CLOSE){
-            fprintf(f, "%s", FUS_TYPE_TXT_CLOSE[walk.value.type]);
+            fus_arr_repr_close(f, walk.value.u.a);
         }else{
             fus_value_repr_atom(f, walk.value, nametable, action_infos);
         }
@@ -281,7 +262,7 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
 
     struct fus_walk_t walk = fus_walk_start(value);
 
-    /* ibysaofcx* */
+    /* types: n x t b i y a s */
 
     const char *s = msg;
     while(*s != '\0'){
@@ -299,50 +280,32 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
             e = 2; break; \
         }
 
+        #define IF_FIND(_c, _T, _t, _uu) if(s[0] == _c){ \
+            s++; \
+            EXPECT_TYPE(_T); \
+            _t *_uu##_ptr = va_arg(arg, _t*); \
+            if(_uu##_ptr != NULL)*_uu##_ptr = walk.value.u._uu; \
+            RET_IF_NZ(fus_walk_continue(&walk)); \
+            continue; \
+        }
+
         if(s[0] == ' '){
             /* skip whitespace */
             s++; continue;
         }
 
         if(walk.state == FUS_WALK_STATE_ATOM || walk.state == FUS_WALK_STATE_OPEN){
-            if(s[0] == 'i'){
+            IF_FIND('x', ACTION, enum fus_action_e, x)
+            else IF_FIND('n', BUILTIN, enum fus_builtin_e, n)
+            else IF_FIND('t', TYPE, enum fus_type_e, t)
+            else IF_FIND('b', BOOL, bool, b)
+            else IF_FIND('i', INT, int, i)
+            else IF_FIND('y', SYM, int, y)
+            else IF_FIND('a', ARR, struct fus_arr_t *, a)
+            else IF_FIND('s', STR, struct fus_str_t *, s)
+            else if(s[0] == '*'){
                 s++;
-                EXPECT_TYPE(INT);
-                int *i_ptr = va_arg(arg, int*);
-                if(i_ptr != NULL)*i_ptr = walk.value.u.i;
-                RET_IF_NZ(fus_walk_continue(&walk));
-                continue;
-            }else if(s[0] == 'i' || s[0] == 'y'){
-                s++;
-                EXPECT_TYPE(SYM);
-                int *y_ptr = va_arg(arg, int*);
-                if(y_ptr != NULL)*y_ptr = walk.value.u.y;
-                RET_IF_NZ(fus_walk_continue(&walk));
-                continue;
-            }else if(s[0] == 'b'){
-                s++;
-                EXPECT_TYPE(BOOL);
-                bool *b_ptr = va_arg(arg, bool*);
-                if(b_ptr != NULL)*b_ptr = walk.value.u.b;
-                RET_IF_NZ(fus_walk_continue(&walk));
-                continue;
-            }else if(s[0] == 'a'){
-                s++;
-                EXPECT_TYPE(ARR);
-                struct fus_arr_t **a_ptr = va_arg(arg, struct fus_arr_t**);
-                if(a_ptr != NULL)*a_ptr = walk.value.u.a;
-                RET_IF_NZ(fus_walk_continue(&walk));
-                continue;
-            }else if(s[0] == 's'){
-                s++;
-                EXPECT_TYPE(STR);
-                struct fus_str_t **s_ptr = va_arg(arg, struct fus_str_t**);
-                if(s_ptr != NULL)*s_ptr = walk.value.u.s;
-                RET_IF_NZ(fus_walk_continue(&walk));
-                continue;
-            }else if(s[0] == '*'){
-                s++;
-                struct fus_value_t *value_ptr = va_arg(arg, struct fus_value_t*);
+                struct fus_value_t *value_ptr = va_arg(arg, struct fus_value_t *);
                 if(value_ptr != NULL)*value_ptr = walk.value;
                 RET_IF_NZ(fus_walk_continue(&walk));
                 continue;
@@ -378,12 +341,16 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...){
     return e;
 }
 
-bool fus_value_uses_arr(struct fus_value_t value){
-    return
-        value.type == FUS_TYPE_FUN ||
-        value.type == FUS_TYPE_ARR ||
-        value.type == FUS_TYPE_ERR ||
-        value.type == FUS_TYPE_OBJ ||
-        value.type == FUS_TYPE_CODE
-    ;
+bool fus_value_is_void(struct fus_value_t value){
+    return value.type == FUS_TYPE_BUILTIN && value.u.n == FUS_BUILTIN_VOID;
+}
+bool fus_value_is_err(struct fus_value_t value){
+    return value.type == FUS_TYPE_BUILTIN && (
+        value.u.n == FUS_BUILTIN_ERR ||
+        value.u.n == FUS_BUILTIN_ERR_EMPTY
+    );
+}
+
+const char *fus_type_get_name(enum fus_type_e t){
+    return "<IMPLEMENT PLZ>";
 }

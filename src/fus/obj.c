@@ -4,9 +4,16 @@
 
 #include "util/util.h"
 #include "nametable.h"
+#include "builtin.h"
 #include "arr.h"
 #include "obj.h"
 
+struct fus_arr_t *fus_obj_create(){
+    struct fus_arr_t *a = fus_arr_create(0);
+    if(a == NULL)return NULL;
+    a->label = FUS_BUILTIN_OBJ;
+    return a;
+}
 
 int fus_obj_get_int(struct fus_arr_t *a, int i, int *y_ptr, struct fus_value_t *value_ptr){
     if(a == NULL || i < 0 || i >= (a->values_end - a->values_start)){

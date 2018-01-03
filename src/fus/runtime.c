@@ -26,7 +26,7 @@ void debug_print(struct fus_runtime_t *runtime, const char *msg, bool newline){
         if(msg != NULL)printf("~~~ %s\n", msg);
 
         printf("~ CODE: ");
-        fus_value_repr(stdout, fus_value_code(fus_runtime_frame_get_code(runtime->frame)), runtime->nametable, runtime->action_infos, 0);
+        fus_value_repr(stdout, fus_value_arr(fus_runtime_frame_get_code(runtime->frame)), runtime->nametable, runtime->action_infos, 0);
         printf("\n");
 
         printf("~ STACK: ");
@@ -184,9 +184,10 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
             if(c >= '0' && c <= '9'){
                 int in_i = c - '0';
                 value = ins[in_i];
+            }else if(c == '*'){
+                value = fus_value_void();
             }else{
-                enum fus_type_e type = c == '*'? FUS_TYPE_VOID: fus_type_from_c(c);
-                value = fus_value(type);
+                value = fus_value(fus_type_from_c(c));
             }
             if(runtime->debug_print_step){
                 printf("~  %c: ", c); fus_value_repr(stdout, value, runtime->nametable, runtime->action_infos, 0); printf("\n");

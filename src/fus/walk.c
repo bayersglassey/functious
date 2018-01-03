@@ -26,15 +26,7 @@ struct fus_walk_t fus_walk_enter(struct fus_value_t value, int depth, struct fus
     walk.depth = depth;
     walk.value = value;
     walk.parent = parent;
-    if(
-        (
-            value.type == FUS_TYPE_FUN ||
-            value.type == FUS_TYPE_ARR ||
-            value.type == FUS_TYPE_ERR ||
-            value.type == FUS_TYPE_OBJ ||
-            value.type == FUS_TYPE_CODE
-        ) && value.u.a != NULL
-    ){
+    if(value.type == FUS_TYPE_ARR && value.u.a != NULL){
         value.u.a->walk_child_i = 0;
         value.u.a->walk_parent = parent;
         walk.state = FUS_WALK_STATE_OPEN;
@@ -46,8 +38,8 @@ struct fus_walk_t fus_walk_enter(struct fus_value_t value, int depth, struct fus
 
 int fus_walk_open(struct fus_walk_t *walk){
     struct fus_value_t value = walk->value;
-    if(!fus_value_uses_arr(value)){
-        ERR_INFO(); fprintf(stderr, "Can't open value of type %c\n", fus_type_to_c(value.type));
+    if(value.type != FUS_TYPE_ARR){
+        ERR_INFO(); fprintf(stderr, "Can't open value of non-arr type: %c\n", fus_type_to_c(value.type));
         return 2;
     }
     struct fus_arr_t *a = value.u.a;
@@ -63,15 +55,15 @@ int fus_walk_open(struct fus_walk_t *walk){
 
 int fus_walk_close(struct fus_walk_t *walk){
     struct fus_value_t parent = walk->parent;
-    if(parent.type == FUS_TYPE_VOID){
+    if(fus_value_is_void(parent)){
         /* No parent, end walk */
         walk->value = parent;
         walk->state = FUS_WALK_STATE_DONE;
         return 0;
     }
 
-    if(!fus_value_uses_arr(parent)){
-        ERR_INFO(); fprintf(stderr, "Can't close with parent value of type %c\n", fus_type_to_c(parent.type));
+    if(parent.type != FUS_TYPE_ARR){
+        ERR_INFO(); fprintf(stderr, "Can't close with parent value of non-arr type %c\n", fus_type_to_c(parent.type));
         return 2;
     }
     struct fus_arr_t *a = parent.u.a;
@@ -90,14 +82,14 @@ int fus_walk_close(struct fus_walk_t *walk){
 
 int fus_walk_continue(struct fus_walk_t *walk){
     struct fus_value_t parent = walk->parent;
-    if(parent.type == FUS_TYPE_VOID){
+    if(fus_value_is_void(parent)){
         /* No parent, end walk */
         walk->value = parent;
         walk->state = FUS_WALK_STATE_DONE;
         return 0;
     }
 
-    if(!fus_value_uses_arr(parent)){
+    if(parent.type != FUS_TYPE_ARR){
         ERR_INFO(); fprintf(stderr, "Can't continue with parent value of type %c\n", fus_type_to_c(parent.type));
         return 2;
     }

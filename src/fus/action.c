@@ -287,75 +287,75 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
         fus_action_info_init(&action_infos[i], NULL, NULL, false, NULL, NULL, 0, NULL);
     }
 
-    #define FUS_ACTION_INFO_INIT(NAME, token, sym_suffixed, signature_in, signature_out, n_args, callback) \
-        fus_action_info_init(&action_infos[FUS_ACTION_##NAME], #NAME, token, sym_suffixed, \
+    #define FUS_ACTION_INFO_INIT(NAME, name, token, sym_suffixed, signature_in, signature_out, n_args, callback) \
+        fus_action_info_init(&action_infos[FUS_ACTION_##NAME], name, token, sym_suffixed, \
         signature_in, signature_out, n_args, callback); \
 
-    FUS_ACTION_INFO_INIT(NONE, "", false, "", "", 0, NULL)
+    FUS_ACTION_INFO_INIT(NONE, "none", "", false, "", "", 0, NULL)
 
-    FUS_ACTION_INFO_INIT(LITERAL, "", false, "", "*", 1, &fus_action_callback_literal)
-    FUS_ACTION_INFO_INIT(MKLAMBDA, "", false, "", "f", 1, &fus_action_callback_mklambda)
-    FUS_ACTION_INFO_INIT(MKARR, "", false, "", "", 1, &fus_action_callback_mkarr)
-    FUS_ACTION_INFO_INIT(MKOBJ, "$", false, "", "o", 0, NULL)
-    FUS_ACTION_INFO_INIT(MKERR, "%err", false, "", "e", 0, NULL)
-    FUS_ACTION_INFO_INIT(IF, "", false, "b", "", 2, &fus_action_callback_if)
-    FUS_ACTION_INFO_INIT(CALL, "", false, "", "", 1, &fus_action_callback_call)
-    FUS_ACTION_INFO_INIT(MKARR_CALL, "", false, "", "", 1, &fus_action_callback_call)
+    FUS_ACTION_INFO_INIT(LITERAL, "literal", "", false, "", "*", 1, &fus_action_callback_literal)
+    FUS_ACTION_INFO_INIT(MKLAMBDA, "mklambda", "", false, "", "f", 1, &fus_action_callback_mklambda)
+    FUS_ACTION_INFO_INIT(MKARR, "mkarr", "", false, "", "", 1, &fus_action_callback_mkarr)
+    FUS_ACTION_INFO_INIT(MKOBJ, "mkobj", "$", false, "", "o", 0, NULL)
+    FUS_ACTION_INFO_INIT(MKERR, "mkerr", "%err", false, "", "e", 0, NULL)
+    FUS_ACTION_INFO_INIT(IF, "if", "", false, "b", "", 2, &fus_action_callback_if)
+    FUS_ACTION_INFO_INIT(CALL, "call", "", false, "", "", 1, &fus_action_callback_call)
+    FUS_ACTION_INFO_INIT(MKARR_CALL, "mkarr_call", "", false, "", "", 1, &fus_action_callback_call)
 
-    FUS_ACTION_INFO_INIT(IS_ERR , "%is_err", false, "*", "b", 0, &fus_action_callback_is_err)
+    FUS_ACTION_INFO_INIT(IS_ERR , "is_err", "", false, "*", "b", 0, &fus_action_callback_is_err)
 
-    FUS_ACTION_INFO_INIT(GETVAR, "", true, "", "*", 1, &fus_action_callback_getvar)
-    FUS_ACTION_INFO_INIT(SETVAR, "=", true, "*", "", 1, &fus_action_callback_setvar)
+    FUS_ACTION_INFO_INIT(GETVAR, "getvar", "", true, "", "*", 1, &fus_action_callback_getvar)
+    FUS_ACTION_INFO_INIT(SETVAR, "setvar", "=", true, "*", "", 1, &fus_action_callback_setvar)
 
-    FUS_ACTION_INFO_INIT(DUP, "%dup", false, "*", "00", 0, NULL)
-    FUS_ACTION_INFO_INIT(DROP, "%drop", false, "*", "", 0, NULL)
-    FUS_ACTION_INFO_INIT(SWAP, "%swap", false, "**", "10", 0, NULL)
-    FUS_ACTION_INFO_INIT(NIP, "%nip", false, "**", "1", 0, NULL)
-    FUS_ACTION_INFO_INIT(TUCK, "%tuck", false, "**", "101", 0, NULL)
-    FUS_ACTION_INFO_INIT(OVER, "%over", false, "**", "010", 0, NULL)
+    FUS_ACTION_INFO_INIT(DUP, "dup", "", false, "*", "00", 0, NULL)
+    FUS_ACTION_INFO_INIT(DROP, "drop", "", false, "*", "", 0, NULL)
+    FUS_ACTION_INFO_INIT(SWAP, "swap", "", false, "**", "10", 0, NULL)
+    FUS_ACTION_INFO_INIT(NIP, "nip", "", false, "**", "1", 0, NULL)
+    FUS_ACTION_INFO_INIT(TUCK, "tuck", "", false, "**", "101", 0, NULL)
+    FUS_ACTION_INFO_INIT(OVER, "over", "", false, "**", "010", 0, NULL)
 
-    FUS_ACTION_INFO_INIT(APPLY, "@", false, "f*", "*", 0, &fus_action_callback_apply)
-    FUS_ACTION_INFO_INIT(SYSCALL, "%call", false, "*", "", 0, NULL)
+    FUS_ACTION_INFO_INIT(APPLY, "apply", "@", false, "f*", "*", 0, &fus_action_callback_apply)
+    FUS_ACTION_INFO_INIT(SYSCALL, "syscall", "%call", false, "*", "", 0, NULL)
 
-    FUS_ACTION_INFO_INIT(POS, "+", false, "i", "0", 0, &fus_action_callback_pos)
-    FUS_ACTION_INFO_INIT(NEG, "-", false, "i", "0", 0, &fus_action_callback_neg)
-    FUS_ACTION_INFO_INIT(ADD, "++", false, "ii", "0", 0, &fus_action_callback_add)
-    FUS_ACTION_INFO_INIT(SUB, "--", false, "ii", "0", 0, &fus_action_callback_sub)
-    FUS_ACTION_INFO_INIT(MUL, "**", false, "ii", "0", 0, &fus_action_callback_mul)
-    FUS_ACTION_INFO_INIT(DIV, "//", false, "ii", "0", 0, &fus_action_callback_div)
-    FUS_ACTION_INFO_INIT(MOD, "%%", false, "ii", "0", 0, &fus_action_callback_mod)
-    FUS_ACTION_INFO_INIT(POW, "^^", false, "ii", "0", 0, &fus_action_callback_pow)
+    FUS_ACTION_INFO_INIT(POS, "pos", "+", false, "i", "0", 0, &fus_action_callback_pos)
+    FUS_ACTION_INFO_INIT(NEG, "neg", "-", false, "i", "0", 0, &fus_action_callback_neg)
+    FUS_ACTION_INFO_INIT(ADD, "add", "++", false, "ii", "0", 0, &fus_action_callback_add)
+    FUS_ACTION_INFO_INIT(SUB, "sub", "--", false, "ii", "0", 0, &fus_action_callback_sub)
+    FUS_ACTION_INFO_INIT(MUL, "mul", "**", false, "ii", "0", 0, &fus_action_callback_mul)
+    FUS_ACTION_INFO_INIT(DIV, "div", "//", false, "ii", "0", 0, &fus_action_callback_div)
+    FUS_ACTION_INFO_INIT(MOD, "mod", "%%", false, "ii", "0", 0, &fus_action_callback_mod)
+    FUS_ACTION_INFO_INIT(POW, "pow", "^^", false, "ii", "0", 0, &fus_action_callback_pow)
 
-    FUS_ACTION_INFO_INIT(EQ, "==", false, "ii", "b", 0, &fus_action_callback_eq)
-    FUS_ACTION_INFO_INIT(NE, "!=", false, "ii", "b", 0, &fus_action_callback_ne)
-    FUS_ACTION_INFO_INIT(LT, "<" , false, "ii", "b", 0, &fus_action_callback_lt)
-    FUS_ACTION_INFO_INIT(LE, "<=", false, "ii", "b", 0, &fus_action_callback_le)
-    FUS_ACTION_INFO_INIT(GT, ">" , false, "ii", "b", 0, &fus_action_callback_gt)
-    FUS_ACTION_INFO_INIT(GE, ">=", false, "ii", "b", 0, &fus_action_callback_ge)
+    FUS_ACTION_INFO_INIT(EQ, "eq", "==", false, "ii", "b", 0, &fus_action_callback_eq)
+    FUS_ACTION_INFO_INIT(NE, "ne", "!=", false, "ii", "b", 0, &fus_action_callback_ne)
+    FUS_ACTION_INFO_INIT(LT, "lt", "<" , false, "ii", "b", 0, &fus_action_callback_lt)
+    FUS_ACTION_INFO_INIT(LE, "le", "<=", false, "ii", "b", 0, &fus_action_callback_le)
+    FUS_ACTION_INFO_INIT(GT, "gt", ">" , false, "ii", "b", 0, &fus_action_callback_gt)
+    FUS_ACTION_INFO_INIT(GE, "ge", ">=", false, "ii", "b", 0, &fus_action_callback_ge)
 
-    FUS_ACTION_INFO_INIT(NOT, "!", false, "b", "0", 0, &fus_action_callback_not)
-    FUS_ACTION_INFO_INIT(AND, "&&", false, "bb", "0", 0, &fus_action_callback_and)
-    FUS_ACTION_INFO_INIT(OR , "||", false, "bb", "0", 0, &fus_action_callback_or )
-    FUS_ACTION_INFO_INIT(BOOL_EQ, "%bool.eq", false, "bb", "0", 0, &fus_action_callback_bool_eq)
+    FUS_ACTION_INFO_INIT(NOT, "not", "!", false, "b", "0", 0, &fus_action_callback_not)
+    FUS_ACTION_INFO_INIT(AND, "and", "&&", false, "bb", "0", 0, &fus_action_callback_and)
+    FUS_ACTION_INFO_INIT(OR , "or", "||", false, "bb", "0", 0, &fus_action_callback_or )
+    FUS_ACTION_INFO_INIT(BOOL_EQ, "bool_eq", "%bool.eq", false, "bb", "0", 0, &fus_action_callback_bool_eq)
 
-    FUS_ACTION_INFO_INIT(SYM_EQ, "%sym.eq", false, "yy", "b", 0, &fus_action_callback_sym_eq)
+    FUS_ACTION_INFO_INIT(SYM_EQ, "sym_eq", "%sym.eq", false, "yy", "b", 0, &fus_action_callback_sym_eq)
 
-    FUS_ACTION_INFO_INIT(ARR_LEN, "%len", false, "a", "i", 0, &fus_action_callback_arr_len)
-    FUS_ACTION_INFO_INIT(ARR_PUSH_L, "=<<", false, "a*", "0", 0, &fus_action_callback_arr_push_l)
-    FUS_ACTION_INFO_INIT(ARR_POP_L,   "<<", false, "a", "0*", 0, &fus_action_callback_arr_pop_l )
-    FUS_ACTION_INFO_INIT(ARR_PUSH_R, "=>>", false, "a*", "0", 0, &fus_action_callback_arr_push_r)
-    FUS_ACTION_INFO_INIT(ARR_POP_R,   ">>", false, "a", "0*", 0, &fus_action_callback_arr_pop_r )
+    FUS_ACTION_INFO_INIT(ARR_LEN, "arr_len", "%len", false, "a", "i", 0, &fus_action_callback_arr_len)
+    FUS_ACTION_INFO_INIT(ARR_PUSH_L, "arr_push_l", "=<<", false, "a*", "0", 0, &fus_action_callback_arr_push_l)
+    FUS_ACTION_INFO_INIT(ARR_POP_L,  "arr_pop_l",  "<<",  false, "a", "0*", 0, &fus_action_callback_arr_pop_l )
+    FUS_ACTION_INFO_INIT(ARR_PUSH_R, "arr_push_r", "=>>", false, "a*", "0", 0, &fus_action_callback_arr_push_r)
+    FUS_ACTION_INFO_INIT(ARR_POP_R,  "arr_pop_r",  ">>", false, "a", "0*", 0, &fus_action_callback_arr_pop_r )
 
-    FUS_ACTION_INFO_INIT(STR_LEN, "%str.len", false, "s", "i", 0, &fus_action_callback_str_len)
-    FUS_ACTION_INFO_INIT(STR_CONCAT, "%str.concat", false, "a", "s", 0, &fus_action_callback_str_concat)
+    FUS_ACTION_INFO_INIT(STR_LEN, "str_len", "%str.len", false, "s", "i", 0, &fus_action_callback_str_len)
+    FUS_ACTION_INFO_INIT(STR_CONCAT, "str_concat", "%str.concat", false, "a", "s", 0, &fus_action_callback_str_concat)
 
-    FUS_ACTION_INFO_INIT(OBJ_GET, ".", true, "o", "*", 1, &fus_action_callback_obj_get)
-    FUS_ACTION_INFO_INIT(OBJ_SET, "=.", true, "o*", "0", 1, &fus_action_callback_obj_set)
+    FUS_ACTION_INFO_INIT(OBJ_GET, "obj_get", ".", true, "o", "*", 1, &fus_action_callback_obj_get)
+    FUS_ACTION_INFO_INIT(OBJ_SET, "obj_set", "=.", true, "o*", "0", 1, &fus_action_callback_obj_set)
 
-    FUS_ACTION_INFO_INIT(PRINT, "%print", false, "*", "", 0, &fus_action_callback_print)
-    FUS_ACTION_INFO_INIT(PRINT_STACK, "%printstack", false, "", "", 0, &fus_action_callback_print_stack)
-    FUS_ACTION_INFO_INIT(ASSERT, "%assert", false, "b", "", 0, &fus_action_callback_assert)
-    FUS_ACTION_INFO_INIT(BREAKPOINT, "%breakpoint", false, "", "", 0, &fus_action_callback_breakpoint)
+    FUS_ACTION_INFO_INIT(PRINT, "print", "", false, "*", "", 0, &fus_action_callback_print)
+    FUS_ACTION_INFO_INIT(PRINT_STACK, "printstack", "", false, "", "", 0, &fus_action_callback_print_stack)
+    FUS_ACTION_INFO_INIT(ASSERT, "assert", "", false, "b", "", 0, &fus_action_callback_assert)
+    FUS_ACTION_INFO_INIT(BREAKPOINT, "breakpoint", "", false, "", "", 0, &fus_action_callback_breakpoint)
 }
 
 struct fus_action_info_t *fus_action_get_infos(){

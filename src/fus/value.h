@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include <stdarg.h>
 
+#include "type.h"
 #include "nametable.h"
 #include "action_enum.h"
 #include "action.h"
@@ -16,21 +17,6 @@
 
 struct fus_action_info_t;
 struct fus_nametable_t;
-
-
-/*******************
- * STRUCTS & ENUMS *
- *******************/
-
-enum fus_type_e {
-    FUS_TYPE_BUILTIN, FUS_TYPE_ACTION, FUS_TYPE_TYPE,
-    FUS_TYPE_BOOL, FUS_TYPE_INT, FUS_TYPE_SYM,
-    FUS_TYPE_ARR, FUS_TYPE_STR,
-    FUS_TYPES,
-};
-
-/* maps chars to FUS_TYPE_ ints */
-#define FUS_TYPE_SIGNATURE "nxtbiyas"
 
 struct fus_value_t {
     enum fus_type_e type;
@@ -68,14 +54,6 @@ struct fus_arr_t {
 
 
 
-/**********************
- * TYPES & SIGNATURES *
- **********************/
-
-enum fus_type_e fus_type_from_c(char c);
-int fus_type_to_c(enum fus_type_e type);
-
-
 /***********************
  * METHOD DECLARATIONS *
  ***********************/
@@ -95,7 +73,6 @@ int fus_value_scan(struct fus_value_t value, const char *msg, ...);
 
 bool fus_value_is_void(struct fus_value_t value);
 bool fus_value_is_err(struct fus_value_t value);
-const char *fus_type_get_name(enum fus_type_e t);
 
 
 /* value constructors */

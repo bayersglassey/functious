@@ -18,12 +18,11 @@ int fus_geom_app(SDL_Renderer *renderer, int n_args, char *args[]){
     RET_IF_NZ(fus_serializer_argparse(FUS_SERIALIZER_FRAME_TYPE_PAREN, n_args, args, &serializer));
 
     struct fus_nametable_t *nametable = serializer->nametable;
-    struct fus_action_info_t *action_infos = serializer->action_infos;
 
     struct fus_value_t value;
     RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
 
-    // printf("GOT: "); fus_value_repr(stdout, value, nametable, action_infos, 2); printf("\n");
+    // printf("GOT: "); fus_value_repr(stdout, value, nametable, 2); printf("\n");
 
     struct fus_arr_t *code;
     RET_IF_NZ(fus_value_scan(value, "a", &code));
@@ -41,7 +40,7 @@ int fus_geom_app(SDL_Renderer *renderer, int n_args, char *args[]){
             refresh = false;
             RET_IF_SDL_ERR(SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255));
             RET_IF_SDL_ERR(SDL_RenderClear(renderer));
-            RET_IF_NZ(fus_geom_render(code, nametable, action_infos, renderer, rot));
+            RET_IF_NZ(fus_geom_render(code, nametable, renderer, rot));
             SDL_RenderPresent(renderer);
         }
         SDL_PollEvent(&event);

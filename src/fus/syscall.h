@@ -5,7 +5,7 @@
 #include "action.h"
 
 
-typedef int fus_syscall(struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos,
+typedef int fus_syscall(struct fus_nametable_t *nametable,
     struct fus_value_t value_in, struct fus_value_t *value_out);
 
 #endif

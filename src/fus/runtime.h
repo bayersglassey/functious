@@ -12,7 +12,6 @@
 
 struct fus_runtime_t {
     struct fus_nametable_t *nametable;
-    struct fus_action_info_t *action_infos;
     struct fus_runtime_frame_t *frame;
     bool debug_print_step;
     bool debug_paused;
@@ -29,7 +28,7 @@ struct fus_runtime_frame_t {
 
 
 struct fus_action_info_t;
-struct fus_runtime_t *fus_runtime_create(struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable);
+struct fus_runtime_t *fus_runtime_create(struct fus_nametable_t *nametable);
 int fus_runtime_push_frame_detailed(struct fus_runtime_t *runtime,
     struct fus_arr_t *callstack, struct fus_arr_t *stack, struct fus_arr_t *vars
 );

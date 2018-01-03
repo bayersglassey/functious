@@ -30,7 +30,7 @@ int fus_lib_io_register(struct fus_vm_t *vm){
 
 
 int fus_lib_io_putline(
-    struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos,
+    struct fus_nametable_t *nametable,
     struct fus_value_t value_in, struct fus_value_t *value_out
 ){
     if(value_in.type != FUS_TYPE_STR){
@@ -43,7 +43,7 @@ int fus_lib_io_putline(
 }
 
 int fus_lib_io_getline(
-    struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos,
+    struct fus_nametable_t *nametable,
     struct fus_value_t value_in, struct fus_value_t *value_out
 ){
     if(value_in.type != FUS_TYPE_STR){
@@ -67,7 +67,7 @@ int fus_lib_io_getline(
 
 
 int fus_lib_io_exit(
-    struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos,
+    struct fus_nametable_t *nametable,
     struct fus_value_t value_in, struct fus_value_t *value_out
 ){
     if(value_in.type != FUS_TYPE_INT){

@@ -27,14 +27,13 @@ bool fus_compiler_frame_stack_size_bubbles_up(int type){
     return !fus_compiler_frame_is_root_scope(type) && type != FUS_COMPILER_FRAME_TYPE_MKARR;
 }
 
-struct fus_compiler_t *fus_compiler_create(struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable){
+struct fus_compiler_t *fus_compiler_create(struct fus_nametable_t *nametable){
     struct fus_compiler_t *compiler = malloc(sizeof(*compiler));
     if(compiler == NULL)return NULL;
 
     fus_stream_init(&compiler->stream, NULL);
     fus_token_init(&compiler->token);
 
-    compiler->action_infos = action_infos;
     compiler->nametable = nametable;
     compiler->frame = NULL;
 
@@ -85,7 +84,7 @@ int fus_compiler_pop_frame(struct fus_compiler_t *compiler, struct fus_arr_t **c
 
 int fus_compiler_push_action(struct fus_compiler_t *compiler, enum fus_action_e action){
     struct fus_compiler_frame_t *frame = compiler->frame;
-    struct fus_action_info_t *action_info = &compiler->action_infos[action];
+    struct fus_action_info_t *action_info = fus_action_get_info(action);
     int action_stack_effect = action_info->signature_out_len - action_info->signature_in_len;
 
     if(frame->stack_size - action_info->signature_in_len < 0){
@@ -326,11 +325,12 @@ int fus_compiler_compile_step(struct fus_compiler_t *compiler){
         }
     }else{
         bool found = false;
+        struct fus_action_info_t *action_infos = fus_action_get_infos();
         struct fus_action_info_t action_info;
         int action_info_index;
         int action_info_token_len;
         for(int i = 0; i < FUS_ACTIONS; i++){
-            action_info = compiler->action_infos[i];
+            action_info = action_infos[i];
             action_info_token_len = strlen(action_info.token);
 
             //printf("CMP: %.*s %s | %i, %i\n", token.s_len, token.s, action_info.token,

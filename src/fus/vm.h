@@ -10,7 +10,6 @@
 
 struct fus_vm_t {
     struct fus_nametable_t *nametable;
-    struct fus_action_info_t action_infos[FUS_ACTIONS];
     struct fus_compiler_t *compiler;
     struct fus_runtime_t *runtime;
 

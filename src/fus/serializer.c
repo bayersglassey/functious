@@ -14,13 +14,12 @@
 
 #define SERIALIZER_ERR_INFO(serializer) ERR_INFO(); fus_serializer_print_lineinfo(stderr, serializer)
 
-struct fus_serializer_t *fus_serializer_create(struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable){
+struct fus_serializer_t *fus_serializer_create(struct fus_nametable_t *nametable){
     struct fus_serializer_t *serializer = malloc(sizeof(*serializer));
     if(serializer == NULL)return NULL;
 
     fus_stream_init(&serializer->stream, NULL);
 
-    serializer->action_infos = action_infos;
     serializer->nametable = nametable;
     serializer->frame = NULL;
 
@@ -238,26 +237,12 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
 
         RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_sym(y)));
     }else if(token.s_len >= 2 && token.s[0] == '%'){
-
-        int action_info_index = -1;
-        for(int i = 0; i < FUS_ACTIONS; i++){
-            struct fus_action_info_t action_info = serializer->action_infos[i];
-            int action_info_name_len = strlen(action_info.name);
-            if(
-                token.s_len == action_info_name_len + 1 &&
-                strncmp(token.s + 1, action_info.name, action_info_name_len) == 0
-            ){
-                action_info_index = i;
-                break;
-            }
-        }
-
-        if(action_info_index == -1){
+        int action = fus_action_find(token.s+1, token.s_len-1);
+        if(action == -1){
             SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Can't parse action: %.*s\n", token.s_len, token.s);
             return 2;
         }
-
-        RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_action(action_info_index)));
+        RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_action(action)));
     }else if(token.s_len >= 2 && token.s[0] == '=' && isnamechar(token.s[1])){
         if(!check_name(token.s + 1, token.s_len - 1)){
             SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Can't parse name: %.*s\n", token.s_len - 1, token.s + 1);
@@ -299,11 +284,7 @@ int fus_serializer_argparse(int frame_type, int n_args, char *args[], struct fus
     struct fus_nametable_t *nametable = fus_nametable_create();
     if(nametable == NULL)return 1;
 
-    struct fus_action_info_t *action_infos = malloc(sizeof(*action_infos) * FUS_ACTIONS);
-    if(action_infos == NULL)return 1;
-    fus_action_infos_init(action_infos);
-
-    struct fus_serializer_t *serializer = *serializer_ptr = fus_serializer_create(action_infos, nametable);
+    struct fus_serializer_t *serializer = *serializer_ptr = fus_serializer_create(nametable);
     if(serializer == NULL)return 1;
 
     RET_IF_NZ(fus_serializer_push_frame(serializer, frame_type));

@@ -38,7 +38,7 @@ int repl_syscall(struct fus_vm_t *vm, struct fus_value_t value_in, struct fus_va
 
     fus_syscall *syscall = vm->syscalls[syscall_i];
 
-    RET_IF_NZ((*syscall)(vm->nametable, vm->action_infos, fus_arr_get(a_in, 1), value_out_ptr));
+    RET_IF_NZ((*syscall)(vm->nametable, fus_arr_get(a_in, 1), value_out_ptr));
     return 0;
 }
 

@@ -23,7 +23,7 @@ struct fus_geom_frame_t {
 };
 
 struct fus_geom_frame_t *fus_geom_frame_create(struct fus_arr_t *code, struct fus_geom_frame_t *parent);
-void fus_geom_frame_repr(FILE *f, struct fus_geom_frame_t *frame, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos);
+void fus_geom_frame_repr(FILE *f, struct fus_geom_frame_t *frame, struct fus_nametable_t *nametable);
 
 
 int parse_rot(struct fus_value_t value, int *rot_ptr);
@@ -38,7 +38,7 @@ int fus_geom_rotate_rect(SDL_Rect *rect, int rot);
 int fus_geom_draw_prismel(struct fus_geom_frame_t *frame, SDL_Renderer *renderer, struct fus_arr_t *prismel);
 
 int fus_geom_render(struct fus_arr_t *code_root,
-    struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos,
+    struct fus_nametable_t *nametable,
     SDL_Renderer *renderer, int rot
 );
 

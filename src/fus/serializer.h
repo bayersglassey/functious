@@ -17,7 +17,6 @@
 struct fus_serializer_t {
     struct fus_stream_t stream;
     struct fus_nametable_t *nametable;
-    struct fus_action_info_t *action_infos;
     struct fus_serializer_frame_t *frame;
     bool debug_print_step;
 };
@@ -30,7 +29,7 @@ struct fus_serializer_frame_t {
 };
 
 
-struct fus_serializer_t *fus_serializer_create(struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable);
+struct fus_serializer_t *fus_serializer_create(struct fus_nametable_t *nametable);
 int fus_serializer_push_frame(struct fus_serializer_t *serializer, int type);
 int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_value_t *value_ptr);
 

@@ -176,7 +176,7 @@ void fus_arr_repr_close(FILE *f, struct fus_arr_t *a){
     }
 }
 
-void fus_value_repr_atom(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos){
+void fus_value_repr_atom(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable){
     switch(value.type){
         case FUS_TYPE_BUILTIN: fprintf(f, "%%%s", fus_builtin_get_name(value.u.n)); break;
         case FUS_TYPE_ACTION: fprintf(f, "%%%s", fus_action_get_name(value.u.x)); break;
@@ -204,11 +204,11 @@ void fus_value_repr_atom(FILE *f, struct fus_value_t value, struct fus_nametable
     }
 }
 
-int fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos, int indent){
-    return fus_value_repr_maxdepth(f, value, nametable, action_infos, indent, -1);
+int fus_value_repr(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, int indent){
+    return fus_value_repr_maxdepth(f, value, nametable, indent, -1);
 }
 
-int fus_value_repr_maxdepth(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos, int indent,
+int fus_value_repr_maxdepth(FILE *f, struct fus_value_t value, struct fus_nametable_t *nametable, int indent,
     int maxdepth
 ){
     struct fus_walk_t walk = fus_walk_start(value);
@@ -220,7 +220,7 @@ int fus_value_repr_maxdepth(FILE *f, struct fus_value_t value, struct fus_nameta
         struct fus_value_t parent = walk.parent;
 
         if(parent.type == FUS_TYPE_ARR && parent.u.a->label == FUS_BUILTIN_OBJ && parent.u.a->walk_child_i % 2 == 0){
-            fus_value_repr_atom(f, walk.value, nametable, action_infos);
+            fus_value_repr_atom(f, walk.value, nametable);
             RET_IF_NZ(fus_walk_step(&walk));
             fprintf(f, " ");
         }
@@ -228,7 +228,7 @@ int fus_value_repr_maxdepth(FILE *f, struct fus_value_t value, struct fus_nameta
         bool was_open = false;
         if(walk.state == FUS_WALK_STATE_OPEN){
             if(maxdepth >= 0 && walk.state == FUS_WALK_STATE_OPEN && walk.depth > maxdepth){
-                fus_value_repr_atom(f, walk.value, nametable, action_infos);
+                fus_value_repr_atom(f, walk.value, nametable);
                 RET_IF_NZ(fus_walk_dont_open(&walk));
             }else{
                 was_open = true;
@@ -242,7 +242,7 @@ int fus_value_repr_maxdepth(FILE *f, struct fus_value_t value, struct fus_nameta
         }else if(walk.state == FUS_WALK_STATE_CLOSE){
             fus_arr_repr_close(f, walk.value.u.a);
         }else{
-            fus_value_repr_atom(f, walk.value, nametable, action_infos);
+            fus_value_repr_atom(f, walk.value, nametable);
         }
 
         RET_IF_NZ(fus_walk_step(&walk));

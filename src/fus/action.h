@@ -28,8 +28,10 @@ struct fus_action_info_t {
 
 
 void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]);
-void fus_action_infos_cleanup(struct fus_action_info_t action_infos[FUS_ACTIONS]);
 void fus_action_info_print(FILE *f, struct fus_action_info_t *action_info);
+struct fus_action_info_t *fus_action_get_infos();
+struct fus_action_info_t *fus_action_get_info(enum fus_action_e x);
+int fus_action_find(const char *s, int s_len);
 const char *fus_action_get_name(enum fus_action_e x);
 
 #endif

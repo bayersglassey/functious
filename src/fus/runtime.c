@@ -26,11 +26,11 @@ void debug_print(struct fus_runtime_t *runtime, const char *msg, bool newline){
         if(msg != NULL)printf("~~~ %s\n", msg);
 
         printf("~ CODE: ");
-        fus_value_repr(stdout, fus_value_arr(fus_runtime_frame_get_code(runtime->frame)), runtime->nametable, runtime->action_infos, 0);
+        fus_value_repr(stdout, fus_value_arr(fus_runtime_frame_get_code(runtime->frame)), runtime->nametable, 0);
         printf("\n");
 
         printf("~ STACK: ");
-        fus_value_repr(stdout, fus_value_arr(runtime->frame->stack), runtime->nametable, runtime->action_infos, 0);
+        fus_value_repr(stdout, fus_value_arr(runtime->frame->stack), runtime->nametable, 0);
         printf("\n");
     }
 }
@@ -39,11 +39,10 @@ void debug_print(struct fus_runtime_t *runtime, const char *msg, bool newline){
 
 /* MEM MGMT */
 
-struct fus_runtime_t *fus_runtime_create(struct fus_action_info_t *action_infos, struct fus_nametable_t *nametable){
+struct fus_runtime_t *fus_runtime_create(struct fus_nametable_t *nametable){
     struct fus_runtime_t *runtime = malloc(sizeof(*runtime));
     if(runtime == NULL)return NULL;
 
-    runtime->action_infos = action_infos;
     runtime->nametable = nametable;
     runtime->frame = NULL;
 
@@ -127,7 +126,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
     struct fus_value_t *outs;
 
     int action = fus_arr_get_first(code).u.i;
-    struct fus_action_info_t *action_info = &runtime->action_infos[action];
+    struct fus_action_info_t *action_info = fus_action_get_info(action);
     struct fus_value_t *args = fus_arr_get_ptr(code, 1);
 
     int signature_in_len = action_info->signature_in_len;
@@ -156,7 +155,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
         for(int i = 0; i < signature_in_len; i++){
             struct fus_value_t value = fus_arr_get(stack, stack_len - signature_in_len + i);
             if(runtime->debug_print_step){
-                printf("~  %i: ", i); fus_value_repr(stdout, value, runtime->nametable, runtime->action_infos, 0); printf("\n");
+                printf("~  %i: ", i); fus_value_repr(stdout, value, runtime->nametable, 0); printf("\n");
             }
             ins[i] = value;
         }
@@ -190,7 +189,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
                 value = fus_value(fus_type_from_c(c));
             }
             if(runtime->debug_print_step){
-                printf("~  %c: ", c); fus_value_repr(stdout, value, runtime->nametable, runtime->action_infos, 0); printf("\n");
+                printf("~  %c: ", c); fus_value_repr(stdout, value, runtime->nametable, 0); printf("\n");
             }
             outs[i] = value;
             fus_value_attach(value, 1);
@@ -208,7 +207,7 @@ int fus_runtime_step(struct fus_runtime_t *runtime){
         if(runtime->debug_print_step){printf("~ DETACHING INS:\n");}
         for(int i = 0; i < signature_in_len; i++){
             if(runtime->debug_print_step){
-                printf("~  %i: ", i); fus_value_repr(stdout, ins[0], runtime->nametable, runtime->action_infos, 0); printf("\n");
+                printf("~  %i: ", i); fus_value_repr(stdout, ins[0], runtime->nametable, 0); printf("\n");
             }
             fus_value_detach(ins[i], 1, true);
         }
@@ -231,7 +230,7 @@ bool fus_runtime_is_running(struct fus_runtime_t *runtime){
 
     int n_possible_args = code_len - 1;
     int action = fus_arr_get_first(code).u.i;
-    struct fus_action_info_t *action_info = &runtime->action_infos[action];
+    struct fus_action_info_t *action_info = fus_action_get_info(action);
     if(n_possible_args < action_info->n_args)return false;
 
     return true;
@@ -297,7 +296,7 @@ int fus_runtime_run(struct fus_runtime_t *runtime){
             /* Make sure there are enough args for the next action before executing it */
             int n_possible_args = code_len - 1;
             int action = fus_arr_get_first(code).u.i;
-            struct fus_action_info_t *action_info = &runtime->action_infos[action];
+            struct fus_action_info_t *action_info = fus_action_get_info(action);
             if(n_possible_args < action_info->n_args)break;
 
             RET_IF_NZ(fus_runtime_step(runtime));

@@ -13,6 +13,10 @@
 #include "util/string_utils.h"
 
 
+struct fus_action_info_t global_action_infos[FUS_ACTIONS];
+bool global_action_infos_initialized = false;
+
+
 void fus_action_info_init(struct fus_action_info_t *action_info,
     const char *name, const char *token, bool sym_suffixed,
     const char *signature_in, const char *signature_out,
@@ -27,9 +31,6 @@ void fus_action_info_init(struct fus_action_info_t *action_info,
     action_info->signature_out = signature_out;
     action_info->n_args = n_args;
     action_info->callback = callback;
-}
-
-void fus_action_info_cleanup(struct fus_action_info_t *action_info){
 }
 
 void fus_action_info_print(FILE *f, struct fus_action_info_t *action_info){
@@ -258,14 +259,14 @@ int fus_action_callback_obj_set(struct fus_runtime_t *runtime, struct fus_value_
 }
 
 int fus_action_callback_print(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
-    fus_value_repr(stdout, ins[0], runtime->nametable, runtime->action_infos, 2); printf("\n");
+    fus_value_repr(stdout, ins[0], runtime->nametable, 2); printf("\n");
     return 0;
 }
 int fus_action_callback_print_stack(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     int stack_len = fus_arr_len(runtime->frame->stack);
     for(int i = 0; i < stack_len; i++){
         struct fus_value_t value = fus_arr_get(runtime->frame->stack, i);
-        fus_value_repr(stdout, value, runtime->nametable, runtime->action_infos, 2); printf("\n");
+        fus_value_repr(stdout, value, runtime->nametable, 2); printf("\n");
     }
     return 0;
 }
@@ -357,12 +358,39 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(BREAKPOINT, "%breakpoint", false, "", "", 0, &fus_action_callback_breakpoint)
 }
 
-void fus_action_infos_cleanup(struct fus_action_info_t action_infos[FUS_ACTIONS]){
-    for(int i = 0; i < FUS_ACTIONS; i++){
-        fus_action_info_cleanup(&action_infos[i]);
+struct fus_action_info_t *fus_action_get_infos(){
+    if(!global_action_infos_initialized){
+        fus_action_infos_init(global_action_infos);
     }
+    return global_action_infos;
+}
+
+struct fus_action_info_t *fus_action_get_info(enum fus_action_e x){
+    struct fus_action_info_t *action_infos = fus_action_get_infos();
+    if(x < 0 || x >= FUS_ACTIONS){
+        ERR_INFO(); fprintf(stderr, "Got unexpected action index %i\n", x);
+        return NULL;
+    }
+    return &action_infos[x];
+}
+
+int fus_action_find(const char *s, int s_len){
+    struct fus_action_info_t *action_infos = fus_action_get_infos();
+    for(int i = 0; i < FUS_ACTIONS; i++){
+        struct fus_action_info_t *action_info = &action_infos[i];
+        int action_info_name_len = strlen(action_info->name);
+        if(
+            s_len == action_info_name_len &&
+            strncmp(s, action_info->name, action_info_name_len) == 0
+        ){
+            return i;
+        }
+    }
+    return -1;
 }
 
 const char *fus_action_get_name(enum fus_action_e x){
-    return "<IMPLEMENT PLZ>";
+    struct fus_action_info_t *action_info = fus_action_get_info(x);
+    if(action_info == NULL)return "<ACTION NOT FOUND>";
+    return action_info->name;
 }

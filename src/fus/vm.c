@@ -13,15 +13,13 @@
 
 
 int fus_vm_init(struct fus_vm_t *vm){
-    fus_action_infos_init(vm->action_infos);
-
     vm->nametable = fus_nametable_create();
     if(vm->nametable == NULL)return 1;
 
-    vm->compiler = fus_compiler_create(vm->action_infos, vm->nametable);
+    vm->compiler = fus_compiler_create(vm->nametable);
     if(vm->compiler == NULL)return 1;
 
-    vm->runtime = fus_runtime_create(vm->action_infos, vm->nametable);
+    vm->runtime = fus_runtime_create(vm->nametable);
     if(vm->runtime == NULL)return 1;
 
     vm->n_syscalls = 0;

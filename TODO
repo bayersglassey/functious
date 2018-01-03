@@ -1,4 +1,14 @@
 
+Jan 2
+-----
+
+fus_str_create takes a 'bool dup' argument.
+The idea seems to be that fus_str frees its s on cleanup, so when creating it,
+you can choose whether to give it ownership of the passed s, or dupe the s
+and take ownership of that.
+Plz check if it's currently being used correctly (it has a few ack hits).
+
+
 Jan 1, 2017
 -----------
 

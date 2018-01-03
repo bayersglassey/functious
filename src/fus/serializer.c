@@ -237,12 +237,17 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
 
         RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_sym(y)));
     }else if(token.s_len >= 2 && token.s[0] == '%'){
-        int action = fus_action_find(token.s+1, token.s_len-1);
-        if(action == -1){
-            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Can't parse action: %.*s\n", token.s_len, token.s);
+        int i;
+        if(i = fus_action_find(token.s+1, token.s_len-1), i >= 0){
+            RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_action(i)));
+        }else if(i = fus_builtin_find(token.s+1, token.s_len-1), i >= 0){
+            RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_builtin(i)));
+        }else if(i = fus_type_find(token.s+1, token.s_len-1), i >= 0){
+            RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_type(i)));
+        }else{
+            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Can't parse builtin/action/type: %.*s\n", token.s_len, token.s);
             return 2;
         }
-        RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_action(action)));
     }else if(token.s_len >= 2 && token.s[0] == '=' && isnamechar(token.s[1])){
         if(!check_name(token.s + 1, token.s_len - 1)){
             SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Can't parse name: %.*s\n", token.s_len - 1, token.s + 1);

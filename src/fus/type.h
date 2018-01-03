@@ -18,6 +18,7 @@ extern const char *fus_type_names[FUS_TYPES];
 enum fus_type_e fus_type_from_c(char c);
 int fus_type_to_c(enum fus_type_e type);
 
+int fus_type_find(const char *s, int s_len);
 const char *fus_type_get_name(enum fus_type_e t);
 
 #endif

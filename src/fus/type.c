@@ -20,6 +20,17 @@ int fus_type_to_c(enum fus_type_e type){
     return FUS_TYPE_SIGNATURE[type];
 }
 
+int fus_type_find(const char *s, int s_len){
+    for(int i = 0; i < FUS_TYPES; i++){
+        const char *name = fus_type_names[i];
+        int name_len = strlen(name);
+        if(s_len == name_len && strncmp(s, name, name_len) == 0){
+            return i;
+        }
+    }
+    return -1;
+}
+
 const char *fus_type_get_name(enum fus_type_e t){
     if(t < 0 || t >= FUS_TYPES)return "<UNKNOWN TYPE>";
     return fus_type_names[t];

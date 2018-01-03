@@ -8,6 +8,14 @@ you can choose whether to give it ownership of the passed s, or dupe the s
 and take ownership of that.
 Plz check if it's currently being used correctly (it has a few ack hits).
 
+fus_serializer_push_frame:
+    "builtin" shouldn't be an argument.
+    Nor should it be an attr of frame.
+    The frame types should be brought back, and used for checking against
+    closing symbols etc, but the "%<...>(" token should generate a FRAME_TYPE_ARR
+    and then change the new frame's values.label.
+    So "{...}" and "%code(...)" would be handled by different code paths.
+
 
 Jan 1, 2017
 -----------

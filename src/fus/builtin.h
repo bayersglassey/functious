@@ -11,6 +11,9 @@ enum fus_builtin_e {
     FUS_BUILTINS
 };
 
+extern const char *fus_builtin_names[FUS_BUILTINS];
+#define FUS_BUILTIN_NAMES {"void", "obj", "code", "fun", "err", "err_empty"}
+
 const char *fus_builtin_get_name(enum fus_builtin_e n);
 
 #endif

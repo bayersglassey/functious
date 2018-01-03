@@ -3,6 +3,7 @@
 
 #include "type.h"
 
+const char *fus_type_names[FUS_TYPES] = FUS_TYPE_NAMES;
 
 int index_of(const char *s, char c){
     char *s2 = strchr(s, c);
@@ -20,5 +21,6 @@ int fus_type_to_c(enum fus_type_e type){
 }
 
 const char *fus_type_get_name(enum fus_type_e t){
-    return "<IMPLEMENT PLZ>";
+    if(t < 0 || t >= FUS_TYPES)return "<UNKNOWN TYPE>";
+    return fus_type_names[t];
 }

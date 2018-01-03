@@ -4,7 +4,7 @@
 #include <stdbool.h>
 
 #include "nametable.h"
-#include "action_info.h"
+#include "action.h"
 #include "lexer.h"
 
 

@@ -2,7 +2,7 @@
 #define _FUS_VM_H_
 
 #include "nametable.h"
-#include "action_info.h"
+#include "action.h"
 #include "syscall.h"
 #include "compiler.h"
 #include "runtime.h"

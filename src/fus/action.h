@@ -1,5 +1,5 @@
-#ifndef _FUS_ACTION_INFO_H_
-#define _FUS_ACTION_INFO_H_
+#ifndef _FUS_ACTION_H_
+#define _FUS_ACTION_H_
 
 #include <stdio.h>
 #include <stdbool.h>

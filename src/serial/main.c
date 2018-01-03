@@ -6,7 +6,7 @@
 #include "util/util.h"
 #include "fus/serializer.h"
 #include "fus/nametable.h"
-#include "fus/action_info.h"
+#include "fus/action.h"
 #include "fus/value.h"
 
 

@@ -2,7 +2,7 @@
 #define _FUS_LIB_IO_H_
 
 #include "nametable.h"
-#include "action_info.h"
+#include "action.h"
 #include "syscall.h"
 #include "vm.h"
 

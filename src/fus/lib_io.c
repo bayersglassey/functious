@@ -6,7 +6,7 @@
 #include "util/string_utils.h"
 #include "value.h"
 #include "nametable.h"
-#include "action_info.h"
+#include "action.h"
 #include "lib_io.h"
 
 

@@ -6,7 +6,7 @@
 #include <stdarg.h>
 
 #include "nametable.h"
-#include "action_info.h"
+#include "action.h"
 
 #include "str.h"
 #include "arr.h"

@@ -6,7 +6,7 @@
 
 #include "util/util.h"
 #include "nametable.h"
-#include "action_info.h"
+#include "action.h"
 #include "value.h"
 #include "arr.h"
 #include "obj.h"

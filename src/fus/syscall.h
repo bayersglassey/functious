@@ -2,7 +2,7 @@
 #define _FUS_SYSCALL_H_
 
 #include "nametable.h"
-#include "action_info.h"
+#include "action.h"
 
 
 typedef int fus_syscall(struct fus_nametable_t *nametable, struct fus_action_info_t *action_infos,

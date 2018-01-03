@@ -8,7 +8,7 @@
 
 #include "util/util.h"
 #include "nametable.h"
-#include "action_info.h"
+#include "action.h"
 #include "value.h"
 #include "walk.h"
 #include "str.h"

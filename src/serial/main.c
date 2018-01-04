@@ -12,7 +12,7 @@
 
 int main(int n_args, char *args[]){
     struct fus_serializer_t *serializer;
-    RET_IF_NZ(fus_serializer_argparse(FUS_SERIALIZER_FRAME_TYPE_PAREN, FUS_BUILTIN_VOID, n_args, args, &serializer));
+    RET_IF_NZ(fus_serializer_argparse(FUS_SERIALIZER_FRAME_TYPE_PAREN, n_args, args, &serializer));
 
     struct fus_value_t value;
     RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));

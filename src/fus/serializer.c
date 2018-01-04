@@ -6,7 +6,6 @@
 
 #include "util/util.h"
 #include "nametable.h"
-#include "builtin.h"
 #include "action.h"
 #include "value.h"
 #include "arr.h"
@@ -29,18 +28,20 @@ struct fus_serializer_t *fus_serializer_create(struct fus_nametable_t *nametable
     return serializer;
 }
 
-int fus_serializer_push_frame(struct fus_serializer_t *serializer, int type, enum fus_builtin_e builtin){
+int fus_serializer_push_frame(struct fus_serializer_t *serializer, int type){
     struct fus_serializer_frame_t *new_frame = malloc(sizeof(*new_frame));
     if(new_frame == NULL)return 1;
 
     new_frame->type = type;
-    new_frame->builtin = builtin;
     new_frame->parent = serializer->frame;
 
     new_frame->values = fus_arr_create(0);
     if(new_frame->values == NULL)return 1;
     fus_arr_attach(new_frame->values, 1);
-    new_frame->values->label = builtin;
+
+    if(type == FUS_SERIALIZER_FRAME_TYPE_OBJ)new_frame->values->label = FUS_BUILTIN_OBJ;
+    else if(type == FUS_SERIALIZER_FRAME_TYPE_CODE)new_frame->values->label = FUS_BUILTIN_CODE;
+    else if(type == FUS_SERIALIZER_FRAME_TYPE_FUN)new_frame->values->label = FUS_BUILTIN_FUN;
 
     new_frame->vars = fus_obj_create();
     if(new_frame->vars == NULL)return 1;
@@ -57,18 +58,18 @@ int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_val
     serializer->frame = frame->parent;
 
     if(value_ptr != NULL){
-        int type = frame->type;
-        if(type == FUS_SERIALIZER_FRAME_TYPE_PAREN){
-            int n_values = fus_arr_len(values);
-            if(n_values != 1){
-                SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Paren with %i values (should be 1)\n", n_values);
-                return 2;
+        switch(frame->type){
+            case FUS_SERIALIZER_FRAME_TYPE_PAREN: {
+                int n_values = fus_arr_len(values);
+                if(n_values != 1){
+                    SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Paren with %i values (should be 1)\n", n_values);
+                    return 2;
+                }
+                *value_ptr = fus_arr_get_first(values);
+                break;
             }
-            *value_ptr = fus_arr_get_first(values);
-        }else if(type == FUS_SERIALIZER_FRAME_TYPE_ARR){
-            enum fus_builtin_e builtin = frame->builtin;
-            if(builtin == FUS_BUILTIN_VOID)*value_ptr = fus_value_arr(values);
-            else if(builtin == FUS_BUILTIN_OBJ){
+            case FUS_SERIALIZER_FRAME_TYPE_ARR: *value_ptr = fus_value_arr(values); break;
+            case FUS_SERIALIZER_FRAME_TYPE_OBJ: {
                 int n_values = fus_arr_len(values);
                 if(n_values % 2 != 0){
                     SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Obj with %i values (should be multiple of 2)\n", n_values);
@@ -82,16 +83,13 @@ int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_val
                     }
                 }
                 *value_ptr = fus_value_arr(values);
+                break;
             }
-            else if(builtin == FUS_BUILTIN_CODE)*value_ptr = fus_value_arr(values);
-            else if(builtin == FUS_BUILTIN_FUN)*value_ptr = fus_value_arr(values);
-            else{
-                SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Unrecognized frame builtin: %i\n", builtin);
+            case FUS_SERIALIZER_FRAME_TYPE_CODE: *value_ptr = fus_value_arr(values); break;
+            case FUS_SERIALIZER_FRAME_TYPE_FUN: *value_ptr = fus_value_arr(values); break;
+            default:
+                SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Unrecognized frame type: %i\n", frame->type);
                 return 2;
-            }
-        }else{
-            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Unrecognized frame type: %i\n", type);
-            return 2;
         }
         fus_arr_detach(frame->values, 1, false);
     } else fus_arr_detach(frame->values, 1, true);
@@ -169,46 +167,44 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
     }else if(token.s_len == 6 && strncmp(token.s, "%false", 6) == 0){
         RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_bool(false)));
     }else if(token.s_len == 1 && token.s[0] == '('){
-        RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_PAREN, FUS_BUILTIN_VOID));
+        RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_PAREN));
     }else if(token.s_len == 2 && strncmp(token.s, "'(", 2) == 0){
-        RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_ARR, FUS_BUILTIN_VOID));
+        RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_ARR));
     }else if(token.s_len == 2 && strncmp(token.s, "$(", 2) == 0){
-        RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_ARR, FUS_BUILTIN_OBJ));
+        RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_OBJ));
     }else if(token.s_len == 1 && token.s[0] == ')'){
         if(
-            serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_PAREN || (
-                serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_ARR && (
-                    serializer->frame->builtin == FUS_BUILTIN_VOID ||
-                    serializer->frame->builtin == FUS_BUILTIN_OBJ
-            ))
+            serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_PAREN ||
+            serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_ARR ||
+            serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_OBJ
         ){
             struct fus_value_t value;
             RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
             RET_IF_NZ(fus_serializer_push_value(serializer, value));
         }else{
-            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Wrong closing symbol: '%.*s'\n", token.s_len, token.s);
+            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Wrong closing symbol: ')'\n");
             return 2;
         }
     }else if(token.s_len == 1 && token.s[0] == '['){
-        RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_ARR, FUS_BUILTIN_FUN));
+        RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_FUN));
     }else if(token.s_len == 1 && token.s[0] == ']'){
-        if(serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_ARR && serializer->frame->builtin == FUS_BUILTIN_FUN){
+        if(serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_FUN){
             struct fus_value_t value;
             RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
             RET_IF_NZ(fus_serializer_push_value(serializer, value));
         }else{
-            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Wrong closing symbol: '%.*s'\n", token.s_len, token.s);
+            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Wrong closing symbol: ']'\n");
             return 2;
         }
     }else if(token.s_len == 1 && token.s[0] == '{'){
-        RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_ARR, FUS_BUILTIN_CODE));
+        RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_CODE));
     }else if(token.s_len == 1 && token.s[0] == '}'){
-        if(serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_ARR && serializer->frame->builtin == FUS_BUILTIN_CODE){
+        if(serializer->frame->type == FUS_SERIALIZER_FRAME_TYPE_CODE){
             struct fus_value_t value;
             RET_IF_NZ(fus_serializer_pop_frame(serializer, &value));
             RET_IF_NZ(fus_serializer_push_value(serializer, value));
         }else{
-            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Wrong closing symbol: '%.*s'\n", token.s_len, token.s);
+            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Wrong closing symbol: '}'\n");
             return 2;
         }
     }else if(token.s[0] == '"'){
@@ -241,25 +237,16 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
 
         RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_sym(y)));
     }else if(token.s_len >= 2 && token.s[0] == '%'){
-        if(token.s_len >= 3 && token.s[token.s_len-1] == '('){
-            int i = fus_builtin_find(token.s+1, token.s_len-2);
-            if(i < 0){
-                SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Can't parse builtin: %.*s\n", token.s_len-1, token.s);
-                return 2;
-            }
-            RET_IF_NZ(fus_serializer_push_frame(serializer, FUS_SERIALIZER_FRAME_TYPE_ARR, i));
+        int i;
+        if(i = fus_action_find(token.s+1, token.s_len-1), i >= 0){
+            RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_action(i)));
+        }else if(i = fus_builtin_find(token.s+1, token.s_len-1), i >= 0){
+            RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_builtin(i)));
+        }else if(i = fus_type_find(token.s+1, token.s_len-1), i >= 0){
+            RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_type(i)));
         }else{
-            int i;
-            if(i = fus_builtin_find(token.s+1, token.s_len-1), i >= 0){
-                RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_builtin(i)));
-            }else if(i = fus_action_find(token.s+1, token.s_len-1), i >= 0){
-                RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_action(i)));
-            }else if(i = fus_type_find(token.s+1, token.s_len-1), i >= 0){
-                RET_IF_NZ(fus_serializer_push_value(serializer, fus_value_type(i)));
-            }else{
-                SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Can't parse builtin/action/type: %.*s\n", token.s_len, token.s);
-                return 2;
-            }
+            SERIALIZER_ERR_INFO(serializer); fprintf(stderr, "Can't parse builtin/action/type: %.*s\n", token.s_len, token.s);
+            return 2;
         }
     }else if(token.s_len >= 2 && token.s[0] == '=' && isnamechar(token.s[1])){
         if(!check_name(token.s + 1, token.s_len - 1)){
@@ -297,7 +284,7 @@ int fus_serializer_serialize_step(struct fus_serializer_t *serializer, struct fu
     return 0;
 }
 
-int fus_serializer_argparse(int frame_type, enum fus_builtin_e builtin, int n_args, char *args[], struct fus_serializer_t **serializer_ptr){
+int fus_serializer_argparse(int frame_type, int n_args, char *args[], struct fus_serializer_t **serializer_ptr){
 
     struct fus_nametable_t *nametable = fus_nametable_create();
     if(nametable == NULL)return 1;
@@ -305,7 +292,7 @@ int fus_serializer_argparse(int frame_type, enum fus_builtin_e builtin, int n_ar
     struct fus_serializer_t *serializer = *serializer_ptr = fus_serializer_create(nametable);
     if(serializer == NULL)return 1;
 
-    RET_IF_NZ(fus_serializer_push_frame(serializer, frame_type, builtin));
+    RET_IF_NZ(fus_serializer_push_frame(serializer, frame_type));
 
     for(int i = 1; i < n_args; i++){
         if(strcmp(args[i], "-f") == 0){

@@ -144,6 +144,8 @@ void fus_arr_repr_open(FILE *f, struct fus_arr_t *a){
         fprintf(f, "$(");
     }else if(label == FUS_BUILTIN_CODE){
         fprintf(f, "{");
+    //}else if(label == FUS_BUILTIN_FUN && !fus_fun_is_continuation(a)){
+    //    fprintf(f, "[");
     }else{
         fprintf(f, "%%%s(", fus_builtin_get_name(label));
     }
@@ -153,6 +155,8 @@ void fus_arr_repr_close(FILE *f, struct fus_arr_t *a){
     enum fus_builtin_e label = fus_arr_get_label(a);
     if(label == FUS_BUILTIN_CODE){
         fprintf(f, "}");
+    //}else if(label == FUS_BUILTIN_FUN && !fus_fun_is_continuation(a)){
+    //    fprintf(f, "]");
     }else{
         fprintf(f, ")");
     }
@@ -212,6 +216,9 @@ int fus_value_repr_maxdepth(FILE *f, struct fus_value_t value, struct fus_nameta
             if(maxdepth >= 0 && walk.state == FUS_WALK_STATE_OPEN && walk.depth > maxdepth){
                 fus_value_repr_atom(f, walk.value, nametable);
                 RET_IF_NZ(fus_walk_dont_open(&walk));
+            //}else if(fus_arr_get_label(walk.value.u.a) == FUS_BUILTIN_FUN && !fus_fun_is_continuation(a)){
+            //    fus_value_repr_atom(f, fus_arr_get_first(walk.value.u.a), nametable);
+            //    RET_IF_NZ(fus_walk_dont_open(&walk));
             }else{
                 was_open = true;
                 fus_arr_repr_open(f, walk.value.u.a);

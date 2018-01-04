@@ -13,7 +13,9 @@
 
 #include "str.h"
 #include "arr.h"
+
 #include "obj.h"
+#include "fun.h"
 
 struct fus_action_info_t;
 struct fus_nametable_t;

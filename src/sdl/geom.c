@@ -193,7 +193,7 @@ int fus_geom_draw_prismel(struct fus_geom_frame_t *frame, SDL_Renderer *renderer
     {
         int i = rot_minor;
         struct fus_arr_t *image;
-        RET_IF_NZ(fus_value_scan(fus_arr_get(prismel, i+1), "a", &image));
+        RET_IF_NZ(fus_value_scan(fus_arr_get(prismel, i), "a", &image));
         int image_len = fus_arr_len(image);
         for(int j = 0; j < image_len; j++){
             SDL_Rect r;
@@ -335,9 +335,6 @@ int fus_geom_render(struct fus_arr_t *code_root,
     struct fus_geom_frame_t *frame = fus_geom_frame_create(code_root, NULL);
     frame->global_rot += rot;
 
-    /* skip the `code at the front */
-    frame->code_index++;
-
     #define GET_SYM(s) fus_nametable_get_y(nametable, s, strlen(s))
 
     #define ASSERT_STACK_NONEMPTY(frame, nametable) if(fus_arr_len(frame->stack) == 0){ \
@@ -475,21 +472,16 @@ int fus_geom_render(struct fus_arr_t *code_root,
                 struct fus_arr_t *new_code;
                 RET_IF_NZ(fus_value_scan(value_tos, "a", &new_code));
 
-                int code_type;
-                RET_IF_NZ(fus_value_scan(fus_arr_get_first(new_code), "y", &code_type));
-                if(code_type == GET_SYM("code")){
+                if(fus_arr_get_label(new_code) == FUS_BUILTIN_CODE){
                     struct fus_geom_frame_t *new_frame = fus_geom_frame_create(new_code, frame);
                     if(new_frame == NULL)return 1;
-
-                    /* skip the `code at the front */
-                    new_frame->code_index++;
 
                     frame = new_frame;
                     depth++;
                     continue;
-                }else if(code_type == GET_SYM("prismel")){
+                }else{
                     RET_IF_NZ(fus_geom_draw_prismel(frame, renderer, new_code));
-                }else{ERR_INFO(); fprintf(stderr, "Unrecognized code type: %s\n", fus_nametable_get_name(nametable, code_type)); return 2;}
+                }
             /*
             }else if(y == GET_SYM("sq")){
                 RET_IF_NZ(fus_geom_draw_sq(frame, renderer));

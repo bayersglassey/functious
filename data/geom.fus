@@ -30,19 +30,19 @@
 ###############################################################################
 # PRISMELS
 
-'(`prismel
+'(
     '('( 0 -2 2 2))
     '('(-1 -2 3 1) '( 0 -3 1 3))
     '('(-2 -2 3 1) '(-1 -3 1 3))
 ) =sq
 
-'(`prismel
+'(
     '('( 0 -1 2 1))
     '('( 0 -2 1 2))
     '('(-1 -2 2 1))
 ) =tri
 
-'(`prismel
+'(
     '('( 1 -1 2 1))
     '('( 0 -1 1 1) '( 1 -2 1 1) '( 2 -3 1 1))
     '('( 0 -3 1 2))
@@ -53,55 +53,55 @@
 ###############################################################################
 # MULTIPLES OF BASIC SHAPES
 
-'(`code
+{
     `rem "dbsq"
     `lit sq `call
     `lit A `setpos `lit sq `call
     `lit AD `setpos `lit sq `call
     `lit D `setpos `lit sq `call
-) =dbsq
+} =dbsq
 
-'(`code
+{
     `rem "dbtri"
     `lit tri `call
     `lit A `setpos `lit tri `call
     `lit C `setpos `lit tri `call
     `lit 10 `setrot `lit tri `call
-) =dbtri
+} =dbtri
 
-'(`code
+{
     `rem "dbdiam"
     `lit diam `call
     `lit A `setpos `lit diam `call
     `lit AB `setpos `lit diam `call
     `lit B `setpos `lit diam `call
-) =dbdiam
+} =dbdiam
 
 
 
 ###############################################################################
 # MULTICOLOURED MULTIPLES OF BASIC SHAPES
 
-'(`code
+{
     `rem "dbtri_x"
     `lit red `setcolor `lit tri `call
     `lit A `setpos `lit grn `setcolor `lit tri `call
     `lit C `setpos `lit blu `setcolor `lit tri `call
     `lit 10 `setrot `lit wht `setcolor `lit tri `call
-) =dbtri_x
-'(`code
+} =dbtri_x
+{
     `rem "quadtri_x"
     `lit dbtri_x `call
     `lit AA `setpos `lit dbtri_x `call
     `lit CC `setpos `lit dbtri_x `call
     `lit AACC `setpos `lit 6 `setrot `lit dbtri_x `call
-) =quadtri_x
+} =quadtri_x
 
 
 ###############################################################################
 # DIAM THING
 
-'(`code
+{
     `rem "diamthing"
 
     #    -+---+
@@ -129,16 +129,16 @@
         `lit B  `setpos `get `A `mul `lit 0 `setrot `get `sq `call
         `lit D  `setpos `get `A `mul `lit 1 `setrot `get `sq `call
 
-) =diamthing
+} =diamthing
 
 
 ###############################################################################
 # DODECA
 
-'(`code
+{
     `rem "dodeca"
 
-    '(`code
+    {
         `rem "sixth"
 
         #   +-
@@ -155,18 +155,18 @@
         `lit C `setpos `get `A `mul
             `lit 10 `setrot `get `c1 `setcolor `get `sq `call
             `lit  1 `setrot `get `c2 `setcolor `get `tri `call
-    ) =sixth
+    } =sixth
 
-    '(`code `rem "third" `lit sixth `call `lit 2 `setrot `lit sixth `call) =third
+    { `rem "third" `lit sixth `call `lit 2 `setrot `lit sixth `call} =third
 
     `lit third `call `lit 4 `setrot `lit third `call `lit 8 `setrot `lit third `call
-) =dodeca
+} =dodeca
 
 
 ###############################################################################
 # MAIN
 
-'(`code
+{
     `rem "main"
 
     # Should we get rid of `setmul in favour of "manual" use of `mul with a var?..
@@ -192,5 +192,5 @@
     #`lit quadtri_x `call
     #`lit dodeca `call
     `lit diamthing `call
-)
+}
 

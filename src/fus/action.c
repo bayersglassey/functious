@@ -115,6 +115,10 @@ int fus_action_callback_apply(struct fus_runtime_t *runtime, struct fus_value_t 
     RET_IF_NZ(fus_arr_push_r(stack, ins[1]));
     return 0;
 }
+int fus_action_callback_return(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
+    ERR_INFO(); fprintf(stderr, "IMPLEMENT PLZ\n");
+    return 2;
+}
 
 /* int ops */
 int fus_action_callback_pos(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
@@ -293,7 +297,7 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
 
     FUS_ACTION_INFO_INIT(NONE, "none", "", false, "", "", 0, NULL)
 
-    FUS_ACTION_INFO_INIT(LITERAL, "literal", "", false, "", "*", 1, &fus_action_callback_literal)
+    FUS_ACTION_INFO_INIT(LITERAL, "lit", "", false, "", "*", 1, &fus_action_callback_literal)
     FUS_ACTION_INFO_INIT(MKLAMBDA, "mklambda", "", false, "", "f", 1, &fus_action_callback_mklambda)
     FUS_ACTION_INFO_INIT(MKARR, "mkarr", "", false, "", "", 1, &fus_action_callback_mkarr)
     FUS_ACTION_INFO_INIT(MKOBJ, "mkobj", "$", false, "", "o", 0, NULL)
@@ -304,8 +308,8 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
 
     FUS_ACTION_INFO_INIT(IS_ERR , "is_err", "", false, "*", "b", 0, &fus_action_callback_is_err)
 
-    FUS_ACTION_INFO_INIT(GETVAR, "getvar", "", true, "", "*", 1, &fus_action_callback_getvar)
-    FUS_ACTION_INFO_INIT(SETVAR, "setvar", "=", true, "*", "", 1, &fus_action_callback_setvar)
+    FUS_ACTION_INFO_INIT(GETVAR, "get", "", true, "", "*", 1, &fus_action_callback_getvar)
+    FUS_ACTION_INFO_INIT(SETVAR, "set", "=", true, "*", "", 1, &fus_action_callback_setvar)
 
     FUS_ACTION_INFO_INIT(DUP, "dup", "", false, "*", "00", 0, NULL)
     FUS_ACTION_INFO_INIT(DROP, "drop", "", false, "*", "", 0, NULL)
@@ -315,6 +319,7 @@ void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     FUS_ACTION_INFO_INIT(OVER, "over", "", false, "**", "010", 0, NULL)
 
     FUS_ACTION_INFO_INIT(APPLY, "apply", "@", false, "f*", "*", 0, &fus_action_callback_apply)
+    FUS_ACTION_INFO_INIT(RETURN, "ret", "", false, "", "", 0, &fus_action_callback_return)
     FUS_ACTION_INFO_INIT(SYSCALL, "syscall", "%call", false, "*", "", 0, NULL)
 
     FUS_ACTION_INFO_INIT(POS, "pos", "+", false, "i", "0", 0, &fus_action_callback_pos)

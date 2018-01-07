@@ -6,7 +6,7 @@
 #include "util/util.h"
 #include "fus/value.h"
 #include "fus/serializer.h"
-#include "geom.h"
+#include "geom/geom.h"
 
 
 #define SCW 640

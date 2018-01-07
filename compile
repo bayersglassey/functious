@@ -24,6 +24,7 @@ SRC_FNAMES="src/util/*.c src/fus/*.c src/$APP/*.c"
 if test "$APP" = "sdl"; then
     echo "SDL DETECTED!"
     CFLAGS+=" $(sdl2-config --cflags --libs)"
+    SRC_FNAMES="$SRC_FNAMES src/geom/*.c"
 fi
 
 "$GCC" -o main -I./src $CFLAGS $SRC_FNAMES

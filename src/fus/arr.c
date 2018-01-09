@@ -101,6 +101,10 @@ struct fus_arr_t *fus_arr_create(int n){
     return a;
 }
 
+bool fus_value_is_arr(struct fus_value_t value, enum fus_builtin_e label){
+    return value.type == FUS_TYPE_ARR && fus_arr_get_label(value.u.a) == label;
+}
+
 
 
 

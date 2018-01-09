@@ -8,6 +8,7 @@
 #include "value_header.h"
 #include "builtin.h"
 
+struct fus_value_t;
 struct fus_arr_t;
 
 void fus_arr_init(struct fus_arr_t *a);
@@ -16,6 +17,7 @@ void fus_arr_attach(struct fus_arr_t *a, int refcount);
 bool fus_arr_detach(struct fus_arr_t *a, int refcount, bool free_if_no_refs);
 int fus_arr_mkunique(struct fus_arr_t **a_ptr);
 struct fus_arr_t *fus_arr_create(int n);
+bool fus_value_is_arr(struct fus_value_t value, enum fus_builtin_e label);
 
 int fus_arr_len(struct fus_arr_t *a);
 struct fus_value_t fus_arr_get(struct fus_arr_t *a, int i);

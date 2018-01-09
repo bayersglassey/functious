@@ -144,8 +144,6 @@ void fus_arr_repr_open(FILE *f, struct fus_arr_t *a){
         fprintf(f, "$(");
     }else if(label == FUS_BUILTIN_CODE){
         fprintf(f, "{");
-    //}else if(label == FUS_BUILTIN_FUN && !fus_fun_is_continuation(a)){
-    //    fprintf(f, "[");
     }else{
         fprintf(f, "%%%s(", fus_builtin_get_name(label));
     }
@@ -155,8 +153,6 @@ void fus_arr_repr_close(FILE *f, struct fus_arr_t *a){
     enum fus_builtin_e label = fus_arr_get_label(a);
     if(label == FUS_BUILTIN_CODE){
         fprintf(f, "}");
-    //}else if(label == FUS_BUILTIN_FUN && !fus_fun_is_continuation(a)){
-    //    fprintf(f, "]");
     }else{
         fprintf(f, ")");
     }

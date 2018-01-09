@@ -10,7 +10,7 @@
 #include "value.h"
 #include "arr.h"
 #include "obj.h"
-#include "fun.h"
+//#include "fun.h"
 #include "serializer.h"
 
 #define SERIALIZER_ERR_INFO(serializer) ERR_INFO(); fus_serializer_print_lineinfo(stderr, serializer)
@@ -88,9 +88,12 @@ int fus_serializer_pop_frame(struct fus_serializer_t *serializer, struct fus_val
             }
             case FUS_SERIALIZER_FRAME_TYPE_CODE: *value_ptr = fus_value_arr(values); break;
             case FUS_SERIALIZER_FRAME_TYPE_FUN: {
+                /*
                 struct fus_arr_t *f = fus_fun_create(values);
                 if(f == NULL)return 1;
                 *value_ptr = fus_value_arr(f);
+                */
+                *value_ptr = fus_value_arr(values);
                 break;
             }
             default: {

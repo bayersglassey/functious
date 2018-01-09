@@ -54,6 +54,11 @@ int step(struct fus_arr_t *fun){
     /* This function will modify the 'fun' arr, so be sure to pass
     it one which has been "made unique" via mkunique, if necessary. */
 
+
+    /**************************************************************************
+        Set up variables
+    **************************************************************************/
+
     struct fus_value_t *fields = fus_arr_get_ptr(fun, 0);
 
     struct fus_arr_t *stack = fields[FUN_FIELD_STACK].u.a;
@@ -64,10 +69,20 @@ int step(struct fus_arr_t *fun){
     int stack_len = fus_arr_len(stack);
     int code_len = fus_arr_len(code);
 
+
+    /**************************************************************************
+        Local returns
+    **************************************************************************/
+
     if(code_index >= code_len){
         /* NEED TO CHECK WHETHER WE CAN DO A "LOCAL RETURN" */
         return 3;
     }
+
+
+    /**************************************************************************
+        Get action
+    **************************************************************************/
 
     struct fus_value_t *action_values = fus_arr_get_ptr(code, code_index);
     struct fus_value_t action_value = action_values[0];
@@ -82,6 +97,11 @@ int step(struct fus_arr_t *fun){
 
     code_index++;
     fields[FUN_FIELD_CODE_INDEX].u.i = code_index;
+
+
+    /**************************************************************************
+        Execute action
+    **************************************************************************/
 
     switch(action){
         case FUS_BUILTIN_LIT: {

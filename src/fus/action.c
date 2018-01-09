@@ -262,6 +262,7 @@ int fus_action_callback_obj_set(struct fus_runtime_t *runtime, struct fus_value_
     return fus_obj_set_sym(outs[0].u.a, NULL, args[0].u.y, ins[1]);
 }
 
+/* debug ops */
 int fus_action_callback_print(struct fus_runtime_t *runtime, struct fus_value_t ins[], struct fus_value_t outs[], struct fus_value_t *args){
     fus_value_repr(stdout, ins[0], runtime->nametable, 2); printf("\n");
     return 0;
@@ -285,6 +286,7 @@ int fus_action_callback_breakpoint(struct fus_runtime_t *runtime, struct fus_val
     runtime->debug_paused = true;
     return 0;
 }
+
 
 void fus_action_infos_init(struct fus_action_info_t action_infos[FUS_ACTIONS]){
     for(int i = 0; i < FUS_ACTIONS; i++){

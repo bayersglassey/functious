@@ -32,13 +32,13 @@ int main(int n_args, char *args[]){
 
     int e = 0;
     while(e == 0){
-        fus_value_repr(stdout, fus_value_arr(fun), serializer->nametable, 0); printf("\n");
-        e = step(fun);
+        e = step(fun, serializer->nametable);
     }
-    if(e == 3)printf("RETURNING:\n");
-    else printf("EXITING WITH CODE %i:\n", e);
-    fus_value_repr(stdout, fus_value_arr(fun), serializer->nametable, 0); printf("\n");
 
-    printf("OK!\n");
+    if(e != 3){
+        printf("\nEXITING WITH CODE %i:\n", e);
+        fus_value_repr(stdout, fus_value_arr(fun), serializer->nametable, 2); printf("\n");
+    }
+
     return 0;
 }

@@ -33,6 +33,12 @@ Or should there be a FUN_FIELD_TYPE, and then:
 */
 
 
+const int stack_indent = 2;
+const int stack_max_depth = -1;
+const int code_indent = 0;
+const int code_max_depth = 0;
+
+
 
 struct fus_arr_t *create_fun(struct fus_arr_t *code){
     struct fus_arr_t *fun = fus_arr_create(FUN_FIELDS);
@@ -50,7 +56,7 @@ struct fus_arr_t *create_fun(struct fus_arr_t *code){
 
 
 
-int step(struct fus_arr_t *fun){
+int step(struct fus_arr_t *fun, struct fus_nametable_t *nametable){
     /* This function will modify the 'fun' arr, so be sure to pass
     it one which has been "made unique" via mkunique, if necessary. */
 
@@ -68,6 +74,13 @@ int step(struct fus_arr_t *fun){
 
     int stack_len = fus_arr_len(stack);
     int code_len = fus_arr_len(code);
+    int local_stack_len = stack_len - stack_index;
+
+    printf("\n");
+    printf("s %i/%i, %i: ", stack_index, stack_len, local_stack_len);
+        fus_value_repr_maxdepth(stdout, fus_value_arr(stack), nametable, stack_indent, stack_max_depth); printf("\n");
+    printf("c %i/%i: ", code_index, code_len);
+        fus_value_repr_maxdepth(stdout, fus_value_arr(code), nametable, code_indent, code_max_depth); printf("\n");
 
 
     /**************************************************************************
@@ -75,8 +88,26 @@ int step(struct fus_arr_t *fun){
     **************************************************************************/
 
     if(code_index >= code_len){
-        /* NEED TO CHECK WHETHER WE CAN DO A "LOCAL RETURN" */
-        return 3;
+        if(stack_index > 0){
+            int new_stack_len = stack_index - FUN_FRAME_FIELDS;
+            struct fus_value_t *frame_fields = fus_arr_get_ptr(stack, new_stack_len);
+
+            stack_index = frame_fields[FUN_FRAME_FIELD_STACK_INDEX].u.i;
+            code = frame_fields[FUN_FRAME_FIELD_CODE].u.a;
+            code_index = frame_fields[FUN_FRAME_FIELD_CODE_INDEX].u.i;
+
+            fields[FUN_FIELD_STACK_INDEX].u.i = stack_index;
+            fields[FUN_FIELD_CODE].u.a = code;
+            fields[FUN_FIELD_CODE_INDEX].u.i = code_index;
+
+            fus_arr_resize(stack, new_stack_len, false /* should be true! */);
+
+            printf("<-\n");
+            return 0;
+        }else{
+            printf("OK\n");
+            return 3;
+        }
     }
 
 
@@ -94,6 +125,7 @@ int step(struct fus_arr_t *fun){
     }
 
     enum fus_builtin_e action = action_value.u.n;
+    printf("a=%s\n", fus_builtin_get_name(action));
 
     code_index++;
     fields[FUN_FIELD_CODE_INDEX].u.i = code_index;
@@ -122,8 +154,6 @@ int step(struct fus_arr_t *fun){
             }
             struct fus_arr_t *call_code = call_value.u.a;
 
-            int local_stack_len = stack_len - stack_index;
-
             fus_arr_resize(stack, stack_len + FUN_FRAME_FIELDS, true);
             struct fus_value_t *frame_fields = fus_arr_get_ptr(stack, stack_index + local_stack_len);
 
@@ -138,6 +168,8 @@ int step(struct fus_arr_t *fun){
             fields[FUN_FIELD_STACK_INDEX].u.i = stack_index;
             fields[FUN_FIELD_CODE].u.a = code;
             fields[FUN_FIELD_CODE_INDEX].u.i = code_index;
+
+            printf("->\n");
             break;
         }
         default: {

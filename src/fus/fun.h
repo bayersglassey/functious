@@ -2,6 +2,7 @@
 #define _FUS_FUN_H_
 
 
+#include "fus/nametable.h"
 #include "fus/value.h"
 
 struct fus_value_t;
@@ -34,6 +35,6 @@ enum fus_fun_frame_field_e {
 
 struct fus_arr_t *create_fun(struct fus_arr_t *code);
 
-int step(struct fus_arr_t *fun);
+int step(struct fus_arr_t *fun, struct fus_nametable_t *nametable);
 
 #endif

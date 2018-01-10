@@ -1,4 +1,20 @@
 
+Jan 8
+-----
+
+"Labels" are just weird.
+If we already have FUS_TYPE_TYPE, what's the point of using FUS_TYPE_BUILTIN
+like a type "for arrs"?
+Better to rename BUILTIN to ACTION (which is what we really want it for) and
+then have a few different "arr-like" types: ARR, CODE, FUN, etc.
+(So... back to how things were before. But we can get them to share a common
+fus_value_arrlike() constructor, etc.)
+
+
+fus/fun.c:
+    We need to check our reference management! (Attach/detach properly)
+
+
 Jan 2
 -----
 

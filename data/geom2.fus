@@ -1,0 +1,182 @@
+
+###############################################################################
+# VECTORS
+
+'(0 0 0 0) =O
+'(1 0 0 0) =A
+'(0 1 0 0) =B
+'(0 0 1 0) =C
+'(0 0 0 1) =D
+'(2 0 0 0) =AA
+'(1 1 0 0) =AB
+'(1 0 0 1) =AC
+'(1 0 0 1) =AD
+'(0 1 0 1) =BD
+'(0 0 2 0) =CC
+'(4 0 0 0) =AAAA
+'(2 0 2 0) =AACC
+
+
+###############################################################################
+# COLORS
+
+'(  0   0   0) =blk
+'(255   0   0) =red
+'(  0 255   0) =grn
+'(  0   0 255) =blu
+'(255 255 255) =wht
+
+
+###############################################################################
+# PRISMELS
+
+'(
+    '('( 0 -2 2 2))
+    '('(-1 -2 3 1) '( 0 -3 1 3))
+    '('(-2 -2 3 1) '(-1 -3 1 3))
+) =sq
+
+'(
+    '('( 0 -1 2 1))
+    '('( 0 -2 1 2))
+    '('(-1 -2 2 1))
+) =tri
+
+'(
+    '('( 1 -1 2 1))
+    '('( 0 -1 1 1) '( 1 -2 1 1) '( 2 -3 1 1))
+    '('( 0 -3 1 2))
+) =diam
+
+
+###############################################################################
+# VECTOR UTILS
+
+{
+    %rem "vec_add"
+    # (a a -- a)
+
+    %vars '(`v `w `i)
+    0 =v 1 =w 2 =i
+
+    %set v
+    %set w
+
+    %lit 0
+    %call {
+        %dup %lit 4 %i.le %while
+        %set i
+        %get v
+            %get v %get i %a.get
+            %get w %get i %a.get
+            %i.add
+            %get i
+            %a.set
+        %set v
+        %get i %lit 1 %i.add %loop
+    }
+    %drop
+
+    %get w
+} =vec_add
+
+{
+    %rem "vec_mul"
+    # (a a -- a a)
+
+    %vars '(`v `w
+        `va `vb `vc `vd
+        `wa `wb `wc `wd
+    )
+    0 =v 1 =w
+
+    %set v
+    %set w
+
+    2 =va 3 =vb 4 =vc 5 =vd
+    6 =wa 7 =wb 8 =wc 9 =wd
+
+    %get v
+        %a.pop_l %set va
+        %a.pop_l %set vb
+        %a.pop_l %set vc
+        %a.pop_l %set vd
+    %drop
+
+    %get w
+        %a.pop_l %set wa
+        %a.pop_l %set wb
+        %a.pop_l %set wc
+        %a.pop_l %set wd
+    %drop
+
+    %get v
+        %get va %get wa %i.mul
+        %get vb %get wd %i.mul %i.sub
+        %get vc %get wc %i.mul %i.sub
+        %get vd %get wb %i.mul %i.sub
+        %get vd %get wd %i.mul %i.sub
+        %lit 0 %a.set
+
+        %get va %get wb %i.mul
+        %get vb %get wa %i.mul %i.sub
+        # ETC...
+        %lit 1 %a.set
+
+        # ETC...
+        %lit 2 %a.set
+
+        # ETC...
+        %lit 3 %a.set
+} =vec_mul
+
+
+###############################################################################
+# PATTERNS AS ITERATORS
+
+# The iterators return things like: '(pos rot flip color prismel)
+
+[
+    %rem "dbsq"
+    # $(A c sq tri diam) -- %iter
+
+    %vars '(`A `c `sq `tri `diam)
+    0 =A 1 =c 2 =sq 3 =tri 4 =diam
+    %o.pop `A %set A
+    %o.pop `c %set c
+    %o.pop `sq %set sq
+    %o.pop `tri %set tri
+    %o.pop `diam %set diam
+
+    %iter {
+        %a.new
+            %lit '(0 0 0 0) %get A %call vec_mul %a.push_r
+            %lit 0 %a.push_r
+            %lit %false %a.push_r
+            %get c %a.push_r
+            %get sq %a.push_r
+        %yield
+        %a.new
+            %lit '(1 0 0 0) %get A %call vec_mul %a.push_r
+            %lit 0 %a.push_r
+            %lit %false %a.push_r
+            %get c %a.push_r
+            %get sq %a.push_r
+        %yield
+        %a.new
+            %lit '(0 0 0 1) %get A %call vec_mul %a.push_r
+            %lit 0 %a.push_r
+            %lit %false %a.push_r
+            %get c %a.push_r
+            %get sq %a.push_r
+        %yield
+        %a.new
+            %lit '(1 0 0 1) %get A %call vec_mul %a.push_r
+            %lit 0 %a.push_r
+            %lit %false %a.push_r
+            %get c %a.push_r
+            %get sq %a.push_r
+        %yield
+    }
+] =dbsq
+

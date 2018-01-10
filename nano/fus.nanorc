@@ -20,7 +20,7 @@ color brightmagenta "\<[[:alpha:]_][[:alnum:]_]*:"
 color brightmagenta "=?:[[:alpha:]_][[:alnum:]_]*\>"
 
 # Builtins
-color brightblue "(`|=?\.(|@|\.)|)%[[:alpha:]_][[:alnum:]_]*(:|\>)"
+color brightblue "(`|=?\.(|@|\.)|)%[[:alpha:]_][[:alnum:]_.]*(:|\>)"
 
 # Imports
 color brightred "~[^[:space:]]*"
